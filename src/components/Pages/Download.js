@@ -9,7 +9,7 @@ import Chip from "@mui/material/Chip";
 import {FaMagnifyingGlassArrowRight} from "react-icons/fa6";
 import {useSelector} from "react-redux";
 import {selectSensorLocations} from "../../store/slices/sensorDataSlice";
-import {Checkbox, FormControlLabel, FormLabel, ListItemText, Paper, Radio, RadioGroup, Switch} from "@mui/material";
+import {Alert, Checkbox, CircularProgress, FormControlLabel, FormLabel, ListItemText, Paper, Radio, RadioGroup, Switch} from "@mui/material";
 import Typography from "@mui/material/Typography";
 import FormControl from "@mui/material/FormControl";
 import Box from "@mui/material/Box";
@@ -26,6 +26,7 @@ import {LocalizationProvider} from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
+import {fetchDownloadData, pickerToEpoch, saveFile, toCsv, toGeoJson} from "../../utils/dataDownload";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -67,7 +68,6 @@ const Download = () => {
   const sorted = [...uniqueLocations].sort((a, b) => a.name.localeCompare(b.name));
 
   const ALL_METRICS = ['PM2.5', 'NO2', 'AQI'];
-  const ALL_SENSORS = ['Sensor-01', 'Sensor-02', 'Sensor-03', 'Sensor-04'];
   const TIME_TYPES = ['Hour', 'Day', 'Week', 'Month', 'Season', 'Year'];
 
   // 1. Metrics (AQI checked by default)
@@ -89,6 +89,10 @@ const Download = () => {
   // 6. Timezone Localization toggle for America/Chicago
   const [localizeChicago, setLocalizeChicago] = useState(true);
 
+  // 7. Export progress / result feedback
+  const [exporting, setExporting] = useState(false);
+  const [status, setStatus] = useState(null); // { severity, message }
+
   const toggleMetric = (metric) => {
     setSelectedMetrics((prev) =>
       prev.includes(metric) ? prev.filter((m) => m !== metric) : [...prev, metric]
@@ -100,39 +104,61 @@ const Download = () => {
     setSelectedTypes(typeof value === 'string' ? value.split(',') : value);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const effectiveSensors = selectedSensors.length === 0 ? ALL_SENSORS : selectedSensors;
+    setStatus(null);
 
+    if (selectedMetrics.length === 0) {
+      setStatus({ severity: 'error', message: 'Please select at least one metric.' });
+      return;
+    }
+    if (selectedTypes.length === 0) {
+      setStatus({ severity: 'error', message: 'Please select at least one data granularity type.' });
+      return;
+    }
     // Strict validation to ensure user doesn't pick an end date prior to start date
     if (startDateTime && endDateTime && endDateTime.isBefore(startDateTime)) {
-      alert("End date/time cannot be before start date/time.");
+      setStatus({ severity: 'error', message: 'End date/time cannot be before start date/time.' });
       return;
     }
 
-    // DST-aware transformation via Day.js plugins
-    const processedStart = startDateTime
-      ? localizeChicago
-        ? startDateTime.tz('America/Chicago', true).format()
-        : startDateTime.utc().format()
-      : null;
+    // Empty => all sensors
+    const effectiveSensors = selectedSensors.length === 0 ? sorted : selectedSensors;
+    if (effectiveSensors.length === 0) {
+      setStatus({ severity: 'error', message: 'Sensor locations are still loading. Please try again in a moment.' });
+      return;
+    }
 
-    const processedEnd = endDateTime
-      ? localizeChicago
-        ? endDateTime.tz('America/Chicago', true).format()
-        : endDateTime.utc().format()
-      : null;
+    setExporting(true);
+    try {
+      const data = await fetchDownloadData({
+        metrics: selectedMetrics,
+        locations: effectiveSensors,
+        types: selectedTypes,
+        // DST-aware: picker values are interpreted as Chicago wall-clock time (or UTC)
+        start: pickerToEpoch(startDateTime, localizeChicago),
+        end: pickerToEpoch(endDateTime, localizeChicago),
+        localize: localizeChicago,
+      });
 
-    const payload = {
-      metrics: selectedMetrics,
-      sensors: effectiveSensors,
-      types: selectedTypes,
-      format,
-      dateRange: { start: processedStart, end: processedEnd },
-      timezone: localizeChicago ? 'America/Chicago' : 'UTC',
-    };
+      if (data.records.length === 0) {
+        setStatus({ severity: 'warning', message: 'No data matched your selection. Try widening the timeframe or choosing other options.' });
+        return;
+      }
 
-    console.log('Export Payload:', payload);
+      const filename = `chicago_air_quality_${dayjs().format('YYYYMMDD_HHmmss')}`;
+      if (format === 'GeoJSON') {
+        saveFile(toGeoJson(data), `${filename}.geojson`, 'application/geo+json');
+      } else {
+        saveFile(toCsv(data), `${filename}.csv`, 'text/csv');
+      }
+      setStatus({ severity: 'success', message: `Exported ${data.records.length.toLocaleString()} readings.` });
+    } catch (err) {
+      console.error('Failed to export data:', err);
+      setStatus({ severity: 'error', message: 'Failed to download data. Please try again.' });
+    } finally {
+      setExporting(false);
+    }
   };
 
 
@@ -211,7 +237,7 @@ const Download = () => {
                       value={selectedSensors}
                       onChange={(event, newValue) => setSelectedSensors(newValue)}
                       getOptionLabel={(option) => option.name}
-                      isOptionEqualToValue={(option, value) => option.id === value.id}
+                      isOptionEqualToValue={(option, value) => option.datasourceId === value.datasourceId}
                       filterSelectedOptions // Hides already selected sensors from the menu dropdown
                       renderInput={(params) => (
                         <TextField
@@ -310,8 +336,15 @@ const Download = () => {
                     />
                   </FormControl>
 
-                  <Button type="submit" variant="contained" size="large" fullWidth>
-                    Export Data
+                  {status && (
+                    <Alert severity={status.severity} sx={{ mb: 2 }} onClose={() => setStatus(null)}>
+                      {status.message}
+                    </Alert>
+                  )}
+
+                  <Button type="submit" variant="contained" size="large" fullWidth disabled={exporting}
+                          startIcon={exporting ? <CircularProgress size={20} color="inherit" /> : null}>
+                    {exporting ? 'Preparing download...' : 'Export Data'}
                   </Button>
                 </Box>
               </Paper>
