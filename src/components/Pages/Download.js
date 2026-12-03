@@ -26,6 +26,7 @@ import {LocalizationProvider} from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
+import {allDataFormatTopicIds, DataFormatSection} from "./DataFormatSection";
 import {fetchDownloadData, pickerToEpoch, saveFile, toCsv, toGeoJson} from "../../utils/dataDownload";
 
 dayjs.extend(utc);
@@ -93,6 +94,14 @@ const Download = () => {
   const [exporting, setExporting] = useState(false);
   const [status, setStatus] = useState(null); // { severity, message }
 
+  // 8. Expanded topics in the "Downloaded Data Format" section
+  const [expandedFormatIds, setExpandedFormatIds] = useState([]);
+  const areAllFormatTopicsExpanded = allDataFormatTopicIds.every((id) => expandedFormatIds.includes(id));
+  const toggleAllFormatTopics = () => setExpandedFormatIds(areAllFormatTopicsExpanded ? [] : allDataFormatTopicIds);
+  const toggleFormatTopic = (id, shouldExpand) => {
+    setExpandedFormatIds((current) => shouldExpand ? [...new Set([...current, id])] : current.filter((c) => c !== id));
+  };
+
   const toggleMetric = (metric) => {
     setSelectedMetrics((prev) =>
       prev.includes(metric) ? prev.filter((m) => m !== metric) : [...prev, metric]
@@ -152,7 +161,7 @@ const Download = () => {
       } else {
         saveFile(toCsv(data), `${filename}.csv`, 'text/csv');
       }
-      setStatus({ severity: 'success', message: `Exported ${data.records.length.toLocaleString()} readings.` });
+      setStatus({ severity: 'success', message: `Exported ${data.records.length.toLocaleString()} reading${data.records.length === 1 ? '' : 's'}.` });
     } catch (err) {
       console.error('Failed to export data:', err);
       setStatus({ severity: 'error', message: 'Failed to download data. Please try again.' });
@@ -194,7 +203,7 @@ const Download = () => {
                            topRowText={'Customize your'}
                            bottomRowTextBlack={'Data'}
                            bottomRowTextRed={'Download'}
-                           buttonOnClick={() => scrollTo()}
+                           buttonOnClick={() => scrollTo('data-format')}
                            buttonText={'About the Format'}
                            buttonIcon={<FaMagnifyingGlassArrowRight style={{ marginLeft: '.5rem' }} />}
             />
@@ -353,12 +362,19 @@ const Download = () => {
         </WhiteBackground>
 
 
-        <GradientBackground $largeScreen={largeScreen} style={{ marginBottom: 0, paddingBottom: largeScreen ? '5rem' : '4rem' }}>
+        <GradientBackground id={'data-format'} $largeScreen={largeScreen} style={{ marginBottom: 0, paddingBottom: largeScreen ? '5rem' : '4rem' }}>
           <ContentContainer>
             <SectionHeader imgSrc={'/icons/chiair/aq-faq.svg'}
                            topRowText={'Downloaded'}
                            bottomRowTextBlack={'Data'}
                            bottomRowTextRed={'Format'}
+                           buttonOnClick={toggleAllFormatTopics}
+                           buttonText={areAllFormatTopicsExpanded ? 'Collapse all' : 'Expand all'}
+            />
+
+            <DataFormatSection largeScreen={largeScreen}
+                               expandedIds={expandedFormatIds}
+                               onToggle={toggleFormatTopic}
             />
 
           </ContentContainer>

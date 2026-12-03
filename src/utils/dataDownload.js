@@ -25,9 +25,9 @@ export const METRIC_DATASETS = {
 // Location properties copied into each exported row / feature
 const LOCATION_FIELDS = ['datasourceId', 'name', 'community', 'comarea', 'ward', 'zip'];
 
-// Each metric dataset has columns: type ("hour" | "day" | "week" | "month"), date, and one column per sensor datasourceId.
+// Each metric dataset has columns: type ("hour" | "day" | ... | "year"), date, and one column per sensor datasourceId.
 // Date formats per type (all UTC):
-//    hour  => "2026-11-20 18:00:00"
+//    hour  => "2026-11-20 18:00:00" (the hour STARTING at this time, i.e. 18:00-19:00 UTC; Clarity's startOfPeriod)
 //    day   => "2026-11-19"
 //    week  => "2026-W46" (ISO week)
 //    month => "2026-10"
@@ -43,12 +43,16 @@ const isoWeekStart = (year, week) => {
   return jan4 - jan4Weekday * 86400000 + (week - 1) * 7 * 86400000;
 };
 
+const ONE_HOUR = 3600000;
+
 // Returns the [start, end) of the period that a row covers, in epoch ms (UTC)
+// Hours are labeled by their start (startOfPeriod), and longer periods are built from those labels, so every period
+// is simply the UTC calendar range named by its label (e.g. day "2026-11-19" = 2026-11-19 00:00 to 2026-11-20 00:00 UTC)
 export const getPeriodRange = (type, date) => {
   switch (type) {
     case 'hour': {
       const start = Date.parse(date.replace(' ', 'T') + 'Z');
-      return [start, start + 3600000];
+      return [start, start + ONE_HOUR];
     }
     case 'day': {
       const start = Date.parse(`${date}T00:00:00Z`);
@@ -137,7 +141,7 @@ export const fetchDownloadData = async ({ metrics, locations, types, start, end,
   const inRange = (type, date) => {
     const [periodStart, periodEnd] = getPeriodRange(type, date);
     // Include any period that overlaps the requested range
-    return (start == null || periodEnd > start) && (end == null || periodStart <= end);
+    return (start == null || periodEnd > start) && (end == null || periodStart < end);
   };
 
   const results = await Promise.all(datasets.map(d => fetchMetricDataset(d, sensorIds)));
