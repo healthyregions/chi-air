@@ -15,6 +15,7 @@ import MapTooltipContent from "./MapTooltipContent";
 import { scaleColor } from "../../utils";
 import {
   colors,
+  chicagoBounds,
   parsedOverlays,
   pm2_5Ranges
 } from "../../config";
@@ -70,6 +71,13 @@ const MapContainer = styled.div`
       display: none;
     }
     width: 100%;
+  }
+  @media (max-width: 599.98px) {
+    /* Fill the space above the DataPanel (see #mainContainer in index.css) */
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
   }
   @media (max-width: 768px) {
     div.mapboxgl-ctrl-bottom-right {
@@ -519,6 +527,14 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       event.preventDefault();
     });
   }, []);
+
+  // Mapbox only resizes its canvas on window resize, but on mobile the map
+  // container also changes height when the DataPanel opens/closes beside it.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => mapRef?.current?.resize());
+    observer.observe(mapContainerRef.current);
+    return () => observer.disconnect();
+  }, [mapRef]);
 
   useEffect(() => {
     let handler = (e) => {
@@ -1036,6 +1052,13 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
           overlayHover.object &&
             handleMapClick({ x: null, y: null, object: null }, null);
           setCensorPopupFeature(null)
+        }}
+        onLoad={() => {
+          // Fit Chicago to the map's real size (on mobile, the area above the
+          // DataPanel), unless the URL already specifies a position.
+          if (!(lat && lon) && !zoom) {
+            mapRef?.current?.fitBounds(chicagoBounds, { duration: 0 });
+          }
         }}
         onViewportLoad={(e) => {
           queryViewport({

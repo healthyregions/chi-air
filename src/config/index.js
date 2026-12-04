@@ -5,6 +5,12 @@ import rawOverlays from './overlays.json';
 export const defaultData = 'chives-data.geojson';
 export const defaultVariable = "";
 
+// [[west, south], [east, north]] box that the map initially fits
+export const chicagoBounds = [
+  [-87.971649, 41.609282],
+  [-87.521896, 42.040624],
+];
+
 // No further processing needed
 export const variableCategories = rawCategories;
 export const parsedOverlays = rawOverlays;
