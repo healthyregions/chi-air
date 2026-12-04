@@ -193,9 +193,19 @@ const NavInlineButton = styled.button`
 `;*/
 
 
-function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
+function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
   const dispatch = useDispatch();
   const largeScreen = useMediaQuery('(min-width: 600px)');
+
+  // Target of the camera flight in progress, if any. Cleared on moveend.
+  // Lets the ResizeObserver below restart a flight that a resize interrupted.
+  const flyTargetRef = useRef(null);
+  const handlePanMap = useCallback((viewState) => {
+    handlePanMapProp(viewState);
+    // Set after starting the flight: flyTo stops any earlier flight first,
+    // and that fires the moveend that clears the previous target.
+    flyTargetRef.current = viewState;
+  }, [handlePanMapProp]);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const lon = searchParams.get('lon');
@@ -370,7 +380,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         const lon = properties?.['locationLongitude'];
         const lat = properties?.['locationLatitude'];
         const z = 7;
-        id && setSearchParams({ lon, lat: lat - 0.02, z, key: 'sensor' });
+        id && setSearchParams({ lon, lat, z, key: 'sensor' });
       }
     },
     beforeId: "water",
@@ -531,18 +541,37 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
   // Mapbox only resizes its canvas on window resize, but on mobile the map
   // container also changes height when the DataPanel opens/closes beside it.
   // Keep the same geographic center across the resize, so opening/closing
-  // the panel doesn't shift what the user is looking at.
+  // the panel doesn't shift what the user is looking at. Skip that while the
+  // camera is animating (e.g. flying to a clicked sensor, which also opens the
+  // panel): setCenter would cancel the animation.
   useEffect(() => {
+    let refly;
     const observer = new ResizeObserver(() => {
       const map = mapRef?.current;
       if (!map) return;
+      if (map.isMoving()) {
+        map.resize();
+        // flyTo keeps aiming at the screen point that was the center when it
+        // started, so a resize mid-flight lands the target off-center. Once
+        // the resizing settles, restart the flight toward the same target.
+        clearTimeout(refly);
+        refly = setTimeout(() => {
+          if (flyTargetRef.current && mapRef?.current?.isMoving()) {
+            handlePanMap(flyTargetRef.current);
+          }
+        }, 50);
+        return;
+      }
       const center = map.getCenter();
       map.resize();
       map.setCenter(center);
     });
     observer.observe(mapContainerRef.current);
-    return () => observer.disconnect();
-  }, [mapRef]);
+    return () => {
+      clearTimeout(refly);
+      observer.disconnect();
+    };
+  }, [mapRef, handlePanMap]);
 
   useEffect(() => {
     let handler = (e) => {
@@ -1068,6 +1097,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
             mapRef?.current?.fitBounds(chicagoBounds, { duration: 0 });
           }
         }}
+        onMoveEnd={() => { flyTargetRef.current = null; }}
         onViewportLoad={(e) => {
           queryViewport({
             ...(e?.viewState || {}),
