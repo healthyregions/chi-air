@@ -530,8 +530,16 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
 
   // Mapbox only resizes its canvas on window resize, but on mobile the map
   // container also changes height when the DataPanel opens/closes beside it.
+  // Keep the same geographic center across the resize, so opening/closing
+  // the panel doesn't shift what the user is looking at.
   useEffect(() => {
-    const observer = new ResizeObserver(() => mapRef?.current?.resize());
+    const observer = new ResizeObserver(() => {
+      const map = mapRef?.current;
+      if (!map) return;
+      const center = map.getCenter();
+      map.resize();
+      map.setCenter(center);
+    });
     observer.observe(mapContainerRef.current);
     return () => observer.disconnect();
   }, [mapRef]);
