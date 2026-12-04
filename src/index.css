@@ -73,6 +73,15 @@ body {
   height:  100%;
 }
 
+/* On mobile, stack the map and DataPanel instead of overlaying the panel on the map */
+@media (max-width: 599.98px) {
+  #mainContainer {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+  }
+}
+
 #mainContainer.loading {
   opacity:0.7;
 }
