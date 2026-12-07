@@ -28,7 +28,7 @@
     "@mui/material": "^7.0.0",
     "@mui/styled-engine-sc": "^7.0.0",
     "@mui/x-charts": "^9.0.0",
-    "@mui/x-date-pickers": "^9.16.0",
+    "@mui/x-date-pickers": "^9.17.0",
     "@react-icons/all-files": "^4.1.0",
     "@react-spring/web": "^10.1.2",
     "@reduxjs/toolkit": "^2.11.2",
