@@ -15,6 +15,7 @@ import MapTooltipContent from "./MapTooltipContent";
 import { scaleColor } from "../../utils";
 import {
   colors,
+  chicagoBounds,
   parsedOverlays,
   pm2_5Ranges
 } from "../../config";
@@ -115,6 +116,13 @@ const MapContainer = styled.div`
       display: none;
     }
     width: 100%;
+  }
+  @media (max-width: 599.98px) {
+    /* Fill the space above the DataPanel (see #mainContainer in index.css) */
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
   }
   @media (max-width: 768px) {
     div.mapboxgl-ctrl-bottom-right {
@@ -230,10 +238,20 @@ const NavInlineButton = styled.button`
 `;*/
 
 
-function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
+function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
   const dispatch = useDispatch();
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+
+  // Target of the camera flight in progress, if any. Cleared on moveend.
+  // Lets the ResizeObserver below restart a flight that a resize interrupted.
+  const flyTargetRef = useRef(null);
+  const handlePanMap = useCallback((viewState) => {
+    handlePanMapProp(viewState);
+    // Set after starting the flight: flyTo stops any earlier flight first,
+    // and that fires the moveend that clears the previous target.
+    flyTargetRef.current = viewState;
+  }, [handlePanMapProp]);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const lon = searchParams.get('lon');
@@ -408,7 +426,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         const lon = properties?.['locationLongitude'];
         const lat = properties?.['locationLatitude'];
         const z = 7;
-        id && setSearchParams({ lon, lat: lat - 0.02, z, key: 'sensor' });
+        id && setSearchParams({ lon, lat, z, key: 'sensor' });
       }
     },
     beforeId: "water",
@@ -565,6 +583,41 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       event.preventDefault();
     });
   }, []);
+
+  // Mapbox only resizes its canvas on window resize, but on mobile the map
+  // container also changes height when the DataPanel opens/closes beside it.
+  // Keep the same geographic center across the resize, so opening/closing
+  // the panel doesn't shift what the user is looking at. Skip that while the
+  // camera is animating (e.g. flying to a clicked sensor, which also opens the
+  // panel): setCenter would cancel the animation.
+  useEffect(() => {
+    let refly;
+    const observer = new ResizeObserver(() => {
+      const map = mapRef?.current;
+      if (!map) return;
+      if (map.isMoving()) {
+        map.resize();
+        // flyTo keeps aiming at the screen point that was the center when it
+        // started, so a resize mid-flight lands the target off-center. Once
+        // the resizing settles, restart the flight toward the same target.
+        clearTimeout(refly);
+        refly = setTimeout(() => {
+          if (flyTargetRef.current && mapRef?.current?.isMoving()) {
+            handlePanMap(flyTargetRef.current);
+          }
+        }, 50);
+        return;
+      }
+      const center = map.getCenter();
+      map.resize();
+      map.setCenter(center);
+    });
+    observer.observe(mapContainerRef.current);
+    return () => {
+      clearTimeout(refly);
+      observer.disconnect();
+    };
+  }, [mapRef, handlePanMap]);
 
   useEffect(() => {
     let handler = (e) => {
@@ -1083,6 +1136,14 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
             handleMapClick({ x: null, y: null, object: null }, null);
           setCensorPopupFeature(null)
         }}
+        onLoad={() => {
+          // Fit Chicago to the map's real size (on mobile, the area above the
+          // DataPanel), unless the URL already specifies a position.
+          if (!(lat && lon) && !zoom) {
+            mapRef?.current?.fitBounds(chicagoBounds, { duration: 0 });
+          }
+        }}
+        onMoveEnd={() => { flyTargetRef.current = null; }}
         onViewportLoad={(e) => {
           queryViewport({
             ...(e?.viewState || {}),
