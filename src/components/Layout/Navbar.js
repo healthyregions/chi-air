@@ -1,4 +1,3 @@
-import { useDispatch } from 'react-redux';
 import {NavLink, useNavigate} from 'react-router-dom';
 import styled from 'styled-components';
 import { colors } from '../../config';
@@ -6,8 +5,7 @@ import Grid from "@mui/material/Grid";
 import {DropdownButton} from "../VariablePanel/DropdownButton";
 import {MdArrowOutward, MdHomeFilled, MdOutlineTranslate} from "react-icons/md";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import {setLocale} from "../../store/slices/sensorDataSlice";
-import {useCookies} from "react-cookie";
+import {useTranslation} from "react-i18next";
 import {getLocaleLabel, LButton, locales, productName} from "../VariablePanel/common";
 import {useState} from "react";
 import {FaCaretDown} from "react-icons/fa";
@@ -177,14 +175,11 @@ const StyledNavLink = styled(NavLink)`
 `;
 
 const NavBar = ({ asFooter=false }) => {
-  const dispatch = useDispatch();
+  const { t, i18n } = useTranslation('common');
   const navigate = useNavigate();
   const largeScreen = useMediaQuery('(min-width: 600px)');
-  const [cookies] = useCookies(['googtrans']);
 
-  const onLocaleChange = (locale) => {
-    dispatch(setLocale(locale));
-  };
+  const onLocaleChange = (locale) => i18n.changeLanguage(locale);
   const [nav, setNav] = useState(false);
   //const [navBackgroundColor, setNavBackgroundColor] = useState("transparent");
 
@@ -204,14 +199,14 @@ const NavBar = ({ asFooter=false }) => {
   // }, []);
 
   const aboutItems = [
-    { title: "Team", url: "/team" },
-    { title: "Info & FAQ", url: "/about" },
-    { title: "Contact Us", url: "/contact" },
+    { title: t('nav.team'), url: "/team" },
+    { title: t('nav.infoFaq'), url: "/about" },
+    { title: t('nav.contactUs'), url: "/contact" },
   ];
 
   const mapsAndMoreItems = [
-    { title: `${productName} Map`, url: "/map" },
-    { title: "All Resources", url: "/resources" },
+    { title: t('nav.productMap', { productName }), url: "/map" },
+    { title: t('nav.allResources'), url: "/resources" },
   ];
 
   const lgScreenFontSize = '24px';
@@ -230,20 +225,20 @@ const NavBar = ({ asFooter=false }) => {
             <Grid size='grow'>
               <Grid spacing={2} container justifyContent={largeScreen ? 'initial' : 'center'} alignItems={'center'}>
                 <DropdownButton style={{fontSize}} ButtonComponent={LButton} icon={<MdOutlineTranslate/>}
-                                label={getLocaleLabel(cookies['googtrans'])} options={locales} onChange={onLocaleChange}
+                                label={getLocaleLabel(i18n.resolvedLanguage)} options={locales} onChange={onLocaleChange}
                                 dropup={asFooter} />
                 <LButton disableRipple sx={{'&:hover': {backgroundColor: '#00000000'}}} style={{fontSize}}
                          onClick={() => navigate('/')}><MdHomeFilled/></LButton>
-                <NavDropdownButton dropdownElId={`maps-dd${asFooter ? '-footer' : ''}`} title={'Maps & more'} items={mapsAndMoreItems}
+                <NavDropdownButton dropdownElId={`maps-dd${asFooter ? '-footer' : ''}`} title={t('nav.mapsAndMore')} items={mapsAndMoreItems}
                                    style={{fontSize}} dropup={asFooter} />
-                <NavDropdownButton dropdownElId={`about-dd${asFooter ? '-footer' : ''}`} title={'About'} items={aboutItems}
+                <NavDropdownButton dropdownElId={`about-dd${asFooter ? '-footer' : ''}`} title={t('nav.about')} items={aboutItems}
                                    style={{fontSize}} dropup={asFooter} />
               </Grid>
             </Grid>
             <Grid alignItems={'end'} justifyContent={'right'}
                   style={{cursor: largeScreen ? '' : 'pointer', padding: largeScreen ? '' : '2rem 4rem'}}>
               <img width={largeScreen ? 400 : '100%'} style={{minWidth: largeScreen ? '' : '8rem'}}
-                   src={'/icons/chiair-logo.svg'} alt={'Chicago Air Quality'}/>
+                   src={'/icons/chiair-logo.svg'} alt={t('nav.logoAlt')}/>
             </Grid>
           </Grid>}
 
@@ -268,13 +263,13 @@ const NavBar = ({ asFooter=false }) => {
                 <li>
                   <StyledNavLink to="/" onClick={handleNav}>
                     <img width={'100%'} style={{ textDecoration:'none', padding: '2rem' }}
-                         src={'/icons/chiair-logo.svg'} alt={'Chicago Air Quality'}/>
+                         src={'/icons/chiair-logo.svg'} alt={t('nav.logoAlt')}/>
                   </StyledNavLink>
                 </li>
 
                 <li style={{ padding: '16px 32px' }}>
                   <StyledNavLink to={'/'} style={{ fontSize }} onClick={handleNav}>
-                    <MdHomeFilled style={{ marginRight: '0.25rem' }} /> Home
+                    <MdHomeFilled style={{ marginRight: '0.25rem' }} /> {t('nav.home')}
                   </StyledNavLink>
                 </li>
 
@@ -282,7 +277,7 @@ const NavBar = ({ asFooter=false }) => {
                 <li>
                   <NavDropdownMobile
                     style={{ fontSize }}
-                    title="Maps & more"
+                    title={t('nav.mapsAndMore')}
                     dropdownElId="maps-dd-mobile"
                     items={mapsAndMoreItems}
                   />
@@ -292,7 +287,7 @@ const NavBar = ({ asFooter=false }) => {
                 <li>
                   <NavDropdownMobile
                     style={{ fontSize }}
-                    title="About"
+                    title={t('nav.about')}
                     dropdownElId="about-dd-mobile"
                     items={aboutItems}
                   />
@@ -300,7 +295,7 @@ const NavBar = ({ asFooter=false }) => {
 
                 <li>
                   <DropdownButton style={{fontSize}} ButtonComponent={LButton} icon={<MdOutlineTranslate/>}
-                                  label={getLocaleLabel(cookies['googtrans'])} options={locales} onChange={onLocaleChange}
+                                  label={getLocaleLabel(i18n.resolvedLanguage)} options={locales} onChange={onLocaleChange}
                                   dropup={false} />
                 </li>
               </ul>

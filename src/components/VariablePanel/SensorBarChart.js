@@ -5,7 +5,7 @@ import {useEffect, useMemo, useRef, useState} from "react";
 import { animated } from '@react-spring/web';
 import {FaChevronCircleLeft} from "react-icons/fa";
 import {FaChevronCircleRight} from "react-icons/fa";
-import {formatDate, formatWeekDate, LButton, shortDateFormat} from "./common";
+import {formatDate, getIsoWeekRange, LButton} from "./common";
 import {useDispatch, useSelector} from "react-redux";
 import {
   selectClickedSensor,
@@ -13,6 +13,7 @@ import {
   setSelectedTimeIndex
 } from "../../store/slices/sensorDataSlice";
 import {scaleColor} from "../../utils";
+import {useTranslation} from "react-i18next";
 //import {useDrawingArea, useXScale, useYScale} from "@mui/x-charts";
 //import styled from "styled-components";
 
@@ -64,9 +65,26 @@ import {scaleColor} from "../../utils";
 //   );
 // }
 
+// Display-only date formatters, localized to the current UI language
+const getShortDateFormat = (lng) => new Intl.DateTimeFormat(lng, {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+// Axis tick label: month + day only (no year), split across two lines
+const getTickDateFormat = (lng) => new Intl.DateTimeFormat(lng, {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const formatTick = (fmt, d) => fmt.format(d).replaceAll(' ', "\n");
+
 
 export const SensorBarChart = ({ context = 'recent', selectedParameter, margin = {left:30,top:30}, style = {}, showScroll = false, pageSize = 20, metricData, averageType }) => {
   const [page, setPage] = useState(0);
+  const { t, i18n } = useTranslation('panel');
+  const lng = i18n.resolvedLanguage;
+  const shortDateFormat = useMemo(() => getShortDateFormat(lng), [lng]);
+  const tickDateFormat = useMemo(() => getTickDateFormat(lng), [lng]);
   const clickedSensor = useSelector(selectClickedSensor);
   const dispatch = useDispatch();
   //const metricIndex = useSelector(selectMetricIndex);
@@ -106,7 +124,7 @@ export const SensorBarChart = ({ context = 'recent', selectedParameter, margin =
     } else if (selectedParameter === 'mean_pm25' || selectedParameter === 'clarity_pm25') {
       return `${Number(v)?.toFixed(1)} μg/m³`;
     } else {
-      return `ERR`;
+      return t('chart.error');
     }
   }
 
@@ -217,41 +235,44 @@ export const SensorBarChart = ({ context = 'recent', selectedParameter, margin =
           const shortStartDate = shortDateFormat.format(utc);
 
           // Format xAxisLabel - strip off the year but show this in tooltip
-          const xAxisLabel = shortStartDate.split(',')[0].replaceAll(' ', "\n");
+          const xAxisLabel = formatTick(tickDateFormat, utc);
           return context.location === 'tick' ? xAxisLabel : shortStartDate;
         } else if (averageType === 'week') {
-          const [weekStartDate, weekEndDate] = formatWeekDate(v);
+          const segments = v?.split('-W');
+          const year = segments[0];
+          const weekNum = segments[1];
+
+          const {startDate, endDate} = getIsoWeekRange(year, weekNum);
+
+          // Format ISO dates to be more human-readable
+          const startOfWeek = new Date(startDate.toISOString().split('T')[0]);
+          const endOfWeek = new Date(endDate.toISOString().split('T')[0]);
+          const shortStartDate = shortDateFormat.format(startOfWeek);
+          const shortEndDate = shortDateFormat.format(endOfWeek);
 
           // Format xAxisLabel strip off the year but show this in tooltip
-          const xAxisLabel = weekStartDate.split(',')[0].replaceAll(' ', "\n");
+          const xAxisLabel = formatTick(tickDateFormat, startOfWeek);
 
-          return context.location === 'tick' ? xAxisLabel : `${weekStartDate.toString()} - ${weekEndDate.toString()}`;
+          return context.location === 'tick' ? xAxisLabel : `${shortStartDate.toString()} - ${shortEndDate.toString()}`;
         } else if (averageType === 'month') {
           const segments = v?.split('-');
           const year = segments[0];
           const month = segments[1];
-          switch (Number(month)) {
-            case 1: return context.location === 'tick' ? `Jan\n${year}` : `January ${year}`;
-            case 2: return context.location === 'tick' ? `Feb\n${year}` : `February ${year}`;
-            case 3: return context.location === 'tick' ? `Mar\n${year}` : `March ${year}`;
-            case 4: return context.location === 'tick' ? `Apr\n${year}` : `April ${year}`;
-            case 5: return context.location === 'tick' ? `May\n${year}` : `May ${year}`;
-            case 6: return context.location === 'tick' ? `June\n${year}` : `June ${year}`;
-            case 7: return context.location === 'tick' ? `July\n${year}` : `July ${year}`;
-            case 8: return context.location === 'tick' ? `Aug\n${year}` : `August ${year}`;
-            case 9: return context.location === 'tick' ? `Sep\n${year}` : `September ${year}`;
-            case 10: return context.location === 'tick' ? `Oct\n${year}` : `October ${year}`;
-            case 11: return context.location === 'tick' ? `Nov\n${year}` : `November ${year}`;
-            case 12: return context.location === 'tick' ? `Dec\n${year}` : `December ${year}`;
-            default:
-              console.error(`Encountered unsupported month=${month}: ` + v)
-              return 'Unknown'
+          const monthNum = Number(month);
+          if (!(monthNum >= 1 && monthNum <= 12)) {
+            console.error(`Encountered unsupported month=${month}: ` + v)
+            return t('chart.unknown');
           }
+          // Localized month names (e.g. "Jan\n2026" / "January 2026")
+          const monthDate = new Date(Date.UTC(Number(year), monthNum - 1, 1));
+          return context.location === 'tick'
+            ? `${new Intl.DateTimeFormat(lng, { month: 'short', timeZone: 'UTC' }).format(monthDate)}\n${year}`
+            : new Intl.DateTimeFormat(lng, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthDate);
         } else if (averageType === 'season') {
           const segments = v?.split('-');
           const year = segments[0];
           const season = segments[1];
-          const seasonName = season.substring(0,1).toUpperCase() + season.substring(1);
+          const seasonName = t(`chart.seasons.${season?.toLowerCase()}`, { defaultValue: season.substring(0,1).toUpperCase() + season.substring(1) });
           return context.location === 'tick' ? `${seasonName}\n${year} ` : `${seasonName} ${year}`
         } else if (averageType === 'year') {
           return v;
@@ -393,7 +414,7 @@ export const SensorBarChart = ({ context = 'recent', selectedParameter, margin =
 
       <Grid container>
         <Grid size={{ xs: 12 }} textAlign={'center'} style={{ fontFamily: 'Lexend', color: '#444444' }}>
-          { averageType === 'week' && <>Start of Week</> }
+          { averageType === 'week' && <>{t('chart.startOfWeek')}</> }
         </Grid>
       </Grid>
     </>

@@ -14,6 +14,7 @@ import {NavLink, useNavigate} from "react-router-dom";
 import {useSelectorAsState, WhiteBackground} from "../VariablePanel/common";
 import Grid from "@mui/material/Grid";
 import Button from "@mui/material/Button";
+import {useTranslation, Trans} from "react-i18next";
 
 
 const brandColors = {
@@ -114,6 +115,7 @@ const MapButton = styled(Button)`
 `;
 
 const Error = () => {
+  const { t } = useTranslation('common');
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const largeScreen = useMediaQuery('(min-width: 600px)');
@@ -136,7 +138,7 @@ const Error = () => {
         <ContentContainer>
           <Grid container spacing={3} justifyContent={'right'} textAlign={'right'}>
             <Grid size={6} style={{ fontFamily: 'Lexend', fontSize: '48px', fontWeight: 700, color: '#005899' }}>
-              Page Not Found
+              {t('errorPage.title')}
             </Grid>
           </Grid>
           {/*            <Grid container spacing={3} justifyContent={'right'} textAlign={'right'} marginTop={'2rem'}>
@@ -146,20 +148,16 @@ const Error = () => {
            </Grid> */}
           <Grid container spacing={3} textAlign={'right'} marginTop={'2rem'}>
             <ErrorBodyText offset={5} size={7} style={{ fontFamily: 'Space Grotesk', fontSize: '18px'}}>
-              Error 404 - Sorry we can't find the page you're looking for.
-              <br/><br/>
-              Let's get you back on track. Check air quality in your neighborhood by
-              exploring the map, or search a Chicago address or a community area, zip
-              code, or ward to get started.
+              <Trans t={t} i18nKey="errorPage.body" />
             </ErrorBodyText>
           </Grid>
           <Grid container spacing={3} justifyContent={'end'} textAlign={'right'} marginTop={'2rem'}>
             <HomepageButton disableRipple component={NavLink} to={'/'} variant={"text"} size={"large"} style={{ fontFamily: 'Lexend', fontSize: '24px'}}>
-              Homepage
+              {t('errorPage.homepage')}
             </HomepageButton>
 
             <MapButton component={NavLink} to={'/map'} variant={"contained"} size={"large"} style={{ fontFamily: 'Lexend', fontSize: '24px'}}>
-              Explore Map &rarr;
+              {t('errorPage.exploreMap')}
             </MapButton>
           </Grid>
         </ContentContainer>

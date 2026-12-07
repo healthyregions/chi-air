@@ -2,6 +2,7 @@ import styled from 'styled-components';
 import { colors } from '../../config';
 import {useEffect, useState} from "react";
 import {productName} from "../VariablePanel/common";
+import {useTranslation} from "react-i18next";
 
 const PreloaderPage = styled.div`
     background:${colors.gray};
@@ -23,6 +24,7 @@ const PreloaderPage = styled.div`
     }
 `
 
+// Playful rotating messages, shown in English only. Other languages show the translated common:loading.message
 const PRELOADER_MESSAGES = [
   "Fetching latest data...",
   "Optimizing performance...",
@@ -66,6 +68,8 @@ const PRELOADER_MESSAGES = [
 ];
 
 const LoadingMessage = () => {
+  const { t, i18n } = useTranslation('common');
+  const isEnglish = (i18n.resolvedLanguage || 'en').startsWith('en');
   const [messageIndex, setMessageIndex] = useState(0);
 
   useEffect(() => {
@@ -165,7 +169,7 @@ const LoadingMessage = () => {
         </div>
 
         {/* Dynamic Chicago-Style Progress Indicator */}
-        <p key={messageIndex} style={styles.loadingText}>{PRELOADER_MESSAGES?.[messageIndex]}</p>
+        <p key={messageIndex} style={styles.loadingText}>{isEnglish ? PRELOADER_MESSAGES?.[messageIndex] : t('loading.message')}</p>
         <div style={styles.track}>
           <div style={{
             ...styles.progressBar,

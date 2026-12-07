@@ -26,6 +26,7 @@ import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import isBetween from 'dayjs/plugin/isBetween';
 import {DISPLAY_TZ, formatChicagoTimestamp, formatWeekDate, fromIso} from "./common";
+import {useTranslation} from "react-i18next";
 
 // Extend dayjs with the required plugins
 dayjs.extend(utc);
@@ -149,6 +150,8 @@ const SliderLabel = styled.span`
 `;
 
 export const HistoricalTimeslider = () => {
+  const { t, i18n } = useTranslation('panel');
+  const lng = i18n.resolvedLanguage;
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
 
@@ -181,24 +184,19 @@ export const HistoricalTimeslider = () => {
       return formatChicagoTimestamp(fromIso(date));
     } else if (averageType === 'day') {
       const format = { month: 'short', day: 'numeric', year: 'numeric' };
-      return dayjs(date)?.toDate().toLocaleDateString('en-US', format);
+      return dayjs(date)?.toDate().toLocaleDateString(lng, format);
     } else if (averageType === 'week') {
       const [weekStartDate,] = formatWeekDate(date);
-      return 'Week of ' + weekStartDate;
+      return t('timeslider.weekOf', { date: weekStartDate });
     } else if (averageType === 'month') {
       const startOfMonth = dayjs(date).tz("utc").startOf('month');
-      return 'Month of ' + startOfMonth.format('MMMM YYYY');
+      const month = new Intl.DateTimeFormat(lng, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(startOfMonth.toDate());
+      return t('timeslider.monthOf', { date: month });
     } else if (averageType === 'season') {
       const [year: string, season: string] = date?.split('-');
-      const s = season?.toLowerCase();
-      if (s === 'spring') {
-        return `Spring ${year}`;
-      } else if (s === 'summer') {
-        return `Summer ${year}`;
-      } else if (s === 'winter') {
-        return `Winter ${year}`;
-      } else if (s === 'fall') {
-        return `Fall ${year}`;
+      const s = season?.toLowerCase() === 'autumn' ? 'fall' : season?.toLowerCase();
+      if (['spring', 'summer', 'winter', 'fall'].includes(s)) {
+        return `${t(`chart.seasons.${s}`)} ${year}`;
       }
     } else if (averageType === 'year') {
       return date;
@@ -351,21 +349,13 @@ export const HistoricalTimeslider = () => {
   const sliderMax = filteredValues?.length - 1;
   const labelPosition = sliderMax > 0 ? Math.min(1, Math.max(0, value / sliderMax)) : 0.5;
 
-  const prettyAverageType = ((type) => {
-    if (type === 'season') {
-      return 'seasonal';
-    } else if (type === 'day') {
-      return 'daily';
-    }
-    return `${type}ly`;
-  })(averageType);
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
       <TimesliderContainer $large={largeScreen} $open={panelState.history}>
         <Grid container spacing={0} alignItems={'center'} justifyContent={'space-between'}>
           <Grid size={{ xs: 6 }} style={{ fontFamily: 'Lexend', fontWeight: 400, fontSize: '18px', color: '#444444' }}>
-            Change Over Time
+            {t('timeslider.title')}
           </Grid>
           <Grid size={{ xs: 5 }}>
             <FormControl id="avgTypeSelectSlider" variant="outlined" fullWidth>
@@ -376,16 +366,16 @@ export const HistoricalTimeslider = () => {
                 variant={"outlined"}
                 sx={{ color: '#444444' }}
                 value={averageType}
-                renderValue={(value) => prettyAverageType[0]?.toUpperCase() + prettyAverageType.substring(1)}
+                renderValue={(value) => t(`timeslider.averageType.${value}`)}
                 //label={"Type"}
                 onChange={(e) => dispatch(setAverageType(e.target.value))}
               >
-                <MenuItem value="hour">Hourly</MenuItem>
-                <MenuItem value="day" disabled={metricIndex.day <= 0}>Daily</MenuItem>
-                <MenuItem value="week" disabled={metricIndex.week <= 0}>Weekly</MenuItem>
-                <MenuItem value="month" disabled={metricIndex.month <= 0}>Monthly</MenuItem>
-                <MenuItem value="season" disabled={metricIndex.season <= 0}>Seasonal</MenuItem>
-                <MenuItem value="year" disabled={metricIndex.year <= 0}>Yearly</MenuItem>
+                <MenuItem value="hour">{t('timeslider.averageType.hour')}</MenuItem>
+                <MenuItem value="day" disabled={metricIndex.day <= 0}>{t('timeslider.averageType.day')}</MenuItem>
+                <MenuItem value="week" disabled={metricIndex.week <= 0}>{t('timeslider.averageType.week')}</MenuItem>
+                <MenuItem value="month" disabled={metricIndex.month <= 0}>{t('timeslider.averageType.month')}</MenuItem>
+                <MenuItem value="season" disabled={metricIndex.season <= 0}>{t('timeslider.averageType.season')}</MenuItem>
+                <MenuItem value="year" disabled={metricIndex.year <= 0}>{t('timeslider.averageType.year')}</MenuItem>
               </Select>
             </FormControl>
           </Grid>
@@ -419,7 +409,7 @@ export const HistoricalTimeslider = () => {
               />
             </Grid>
             <Grid size={{ xs: 8 }}>
-              <Slider aria-label="History"
+              <Slider aria-label={t('timeslider.ariaLabel')}
                       // Value format & display
                       getAriaValueText={valuetext}
                       valueLabelFormat={(value) => valuetext(value, filteredValues?.length)}
@@ -464,11 +454,11 @@ export const HistoricalTimeslider = () => {
                       }}
               />
               {filteredValues?.length > 0 ? <Grid container justifyContent={'center'} textAlign={'center'} style={{ fontFamily: 'Space Grotesk', fontSize:'0.6rem', color: '#444444' }}>
-                Results: {filteredValues?.length}
+                {t('timeslider.results', { count: filteredValues?.length })}
               </Grid> : <></>}
               {filteredValues?.length === 0 ? <Grid container justifyContent={'center'} textAlign={'center'} style={{ fontFamily: 'Space Grotesk', fontSize:'0.6rem', color: colors.chicagoRed }}>
-                No {prettyAverageType} results found within selected dates.<br/>
-                Click the Start/End Date to choose a new range.
+                {t(`timeslider.noResults.${averageType}`)}<br/>
+                {t('timeslider.chooseRange')}
               </Grid> : <></>}
             </Grid>
             <Grid size={{ xs: 2 }} textAlign={'end'}>
