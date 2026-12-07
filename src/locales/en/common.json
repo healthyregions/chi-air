@@ -7,7 +7,8 @@
     "team": "Team",
     "infoFaq": "Info & FAQ",
     "contactUs": "Contact Us",
-    "logoAlt": "Chicago Air Quality"
+    "logoAlt": "Chicago Air Quality",
+    "home": "Home"
   },
   "footer": {
     "home": "Home",
@@ -15,12 +16,12 @@
     "about": "About"
   },
   "errorPage": {
-    "title": "Error 404",
-    "subtitle": "We can't get you where you're going.",
-    "body": "Sorry, we can't find the page you're looking for. It may have moved or recently changed.<br/><br/>Please use the navigation bar or footer."
+    "title": "Page Not Found",
+    "body": "Error 404 - Sorry we can't find the page you're looking for.<br/><br/>Let's get you back on track. Check air quality in your neighborhood by exploring the map, or search a Chicago address or a community area, zip code, or ward to get started.",
+    "homepage": "Homepage",
+    "exploreMap": "Explore Map →"
   },
   "loading": {
-    "message": "loading...",
-    "imageAlt": "Preloader"
+    "message": "loading..."
   }
 }

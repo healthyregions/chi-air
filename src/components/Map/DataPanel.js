@@ -36,20 +36,29 @@ import {useTranslation} from "react-i18next";
 import {MdHomeFilled, MdOutlineTranslate} from "react-icons/md";
 
 /* position: ${({ $large }) => $large ? 'fixed' : 'absolute'}; */
+// On large screens the panel floats over the map. On mobile it sits in the
+// #mainContainer flex column below the map, so the map shrinks to fit above it.
 const DataPanelContainer = styled.div`
-    position: fixed;
+    position: ${({ $large }) => $large ? 'fixed' : 'relative'};
     width: ${({ $large }) => $large ? '500px' : '100%'};
+    box-sizing: ${({ $large }) => $large ? 'content-box' : 'border-box'};
     top: ${({ $large }) => $large ? '2rem' : ''};
-    bottom: ${({ $large }) => $large ? '' : '0'};
-    left: ${({ $large }) => $large ? '' : '0'};
-    right: ${({ $large }) => $large ? '2rem' : '0'};
+    right: ${({ $large }) => $large ? '2rem' : ''};
     z-index: ${({ $large }) => $large ? 5 : 51};
-    display: ${({ $large, $otherPanels, $dataLength }) => $large && ($otherPanels || $dataLength === 0) ? 'none' : 'initial'};
+    display: ${({ $large, $otherPanels, $dataLength }) => $large ? (($otherPanels || $dataLength === 0) ? 'none' : 'initial') : 'flex'};
+    flex-direction: column;
+    flex: 0 0 auto;
+    max-height: ${({ $large, $open }) => $large ? '' : ($open ? '60dvh' : '0')};
 
     transition:250ms all;
-    transform: ${({ $large, $open }) => $open ? 'none' : ($large ? 'translateX(calc(100% + 4.5rem))' : 'translateY(calc(100%))')};
-    
-    padding: ${({ $large }) => $large ? '36px 29px' : '2em 1rem'};
+    transform: ${({ $large, $open }) => $open || !$large ? 'none' : 'translateX(calc(100% + 4.5rem))'};
+
+    padding: ${({ $large, $open }) => $large ? '36px 29px' : ($open ? '2em 1rem' : '0 1rem')};
+
+  .data-panel-content {
+    min-height: 0;
+    overflow-y: ${({ $large }) => $large ? 'visible' : 'auto'};
+  }
     background: linear-gradient(180deg, #e3f4fb 0%, #ffffff 80%);
     border: ${({ $large }) => $large ? '1px solid rgba(65, 182, 230, 1)' : ''};
     border-top: ${({ $large }) => $large ? '' : '1px solid rgba(65, 182, 230, 1)'};
@@ -68,16 +77,12 @@ const DataPanelContainer = styled.div`
     background-color: ${colors.white};
     box-shadow: 2px 0 2px ${colors.gray}44;
     border:1px solid ${colors.chicagoBlue};
-    // border-radius:20px;
+    border-radius: 100px;
     cursor: pointer;
     transition:500ms all;
     svg {
       width:15px;
       height:15px;
-      margin:12.5px 0 0 0;
-      @media (max-width:600px){
-        margin:5px;
-      }
       fill:${colors.gray};
       transform:rotate(180deg);
       transition:500ms all;
@@ -176,6 +181,7 @@ const DataPanel = ({ mapRef }) => {
 
   return (
     <DataPanelContainer $large={largeScreen} $open={!!panelState.info} id="data-panel">
+      <div className="data-panel-content">
       <Grid container spacing={2} alignItems={'center'} justifyContent={'space-between'} flexWrap={'nowrap'}>
         <Grid size={9}><img src={'/icons/chiair-logo.svg'} alt={t('dataPanel.logoAlt')} width={254} height={41}/></Grid>
         <Grid><DropdownButton size={'large'} ButtonComponent={LButton} truncate={3} label={getLocaleLabel(i18n.resolvedLanguage)} onChange={onLocaleChange} icon={<MdOutlineTranslate />}  options={locales} /></Grid>
@@ -183,6 +189,7 @@ const DataPanel = ({ mapRef }) => {
 
       <Grid container spacing={8} alignItems={'center'} justifyContent={'space-between'} marginBottom={'1rem'}>
         <LButton
+          disableRipple
           component={NavLink}
           size={'large'}
           to="/"
@@ -192,7 +199,7 @@ const DataPanel = ({ mapRef }) => {
         >
           <MdHomeFilled style={{ width: '15px', height: '15px' }} /> {t('dataPanel.home')}
         </LButton>
-        <LButton variant={'text'} size={'large'} onClick={() => pushPage(['Map Layers'])}>{t('dataPanel.addCommunityContext')}</LButton>
+        <LButton disableRipple variant={'text'} size={'large'} onClick={() => pushPage(['Map Layers'])}>{t('dataPanel.addCommunityContext')}</LButton>
       </Grid>
 
       {currentPage === 'root' && <>
@@ -255,6 +262,8 @@ const DataPanel = ({ mapRef }) => {
       {breadcrumbs?.includes('Map Layers') && <>
         <MapLayersPanel pop={popPage} push={pushPage} breadcrumbs={breadcrumbs} />
       </>}
+
+      </div>
 
       {/* <Popover />     */}
       <button onClick={handleOpenClose} id="showHideRight" className={panelState.info ? 'active' : 'hidden'}><FaGripLines /></button>

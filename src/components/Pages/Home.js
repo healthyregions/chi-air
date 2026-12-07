@@ -11,8 +11,8 @@ import {FaExternalLinkAlt} from "react-icons/fa";
 import {FaChevronDown} from "react-icons/fa";
 import {SectionHeader} from "../VariablePanel/SectionHeader";
 import {
-  GradientBackground, platformName,
-  productName,
+  GradientBackground,
+  platformName,
   useSelectorAsState,
   WhiteBackground
 } from "../VariablePanel/common";
@@ -24,6 +24,7 @@ import {
 } from "../../store/slices/sensorDataSlice";
 import {useDispatch, useSelector} from "react-redux";
 import {useTranslation, Trans} from "react-i18next";
+import {MdArrowOutward} from "react-icons/md";
 
 const brandColors = {
   chiDarkBlue: '#005899',
@@ -106,6 +107,7 @@ const HeroTitle = styled.h1`
 `;
 const HeroTitleAccent = styled.span`
     margin-left: 0.5rem;
+    margin-right: 0.20rem;
     font-family: Lexend,sans-serif;
     color: ${brandColors.chiDarkBlue};
     font-weight: 700;
@@ -223,6 +225,7 @@ const ContentContainer = styled.div`
     margin: 0 auto;    /* Centering the container */
     padding: 0 2rem;   /* Prevents text from touching edges */
     width: 100%;
+    color: #444444;
     box-sizing: border-box;
 `;
 
@@ -249,6 +252,10 @@ const headerDecorItems = [
 
 const searchBandHeader6LeftAnchor = 25.75;
 const searchBandHeader6RightAnchor = 25.75;
+
+// External link for <Trans>: receives the translated link text as children.
+// (Translation tags must not be named after void HTML elements such as <link>: the parser drops their content.)
+const TransAnchor = ({ children, ...props }) => <a {...props}>{children}</a>;
 
 export default function Home() {
   const { t } = useTranslation('home');
@@ -290,7 +297,7 @@ export default function Home() {
         <ContentContainer>
           <HeroSectionInner>
             <Grid container spacing={largeScreen ? 4 : 0} justifyContent={'end'}>
-              <Grid size={{ xs: 12, md: 1 }}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <HeroArtwork $largeScreen={largeScreen} $xlScreen={xlScreen}>
                   <HeroLight src={'/img/header/light.svg'} alt={''} $largeScreen={largeScreen} />
                   <HeroGroup src={'/img/header/group.svg'} alt={''} $largeScreen={largeScreen} />
@@ -299,14 +306,10 @@ export default function Home() {
                   <HeroSquirrel src={'/img/header/squirrel.svg'} alt={''} $largeScreen={largeScreen} />
                 </HeroArtwork>
               </Grid>
-              <Grid size={{ xs: 12, md: 11 }}>
+              <Grid size={{ xs: 12, md: 6 }} style={{ zIndex: 25 }}>
                 <HeroContent $largeScreen={largeScreen}>
                   <HeroTitle $largeScreen={largeScreen}>
-                    {
-                      productName?.split(' ')?.map((s, i) =>
-                        (i > 0) ? <HeroTitleAccent>{s}</HeroTitleAccent> : <>{s}</>
-                      )
-                    }
+                    { <><HeroTitleAccent>Our</HeroTitleAccent>Air</> }
                   </HeroTitle>
                   <HeroKicker $largeScreen={largeScreen}>
                     <Trans t={t} i18nKey={'hero.kicker'} values={{ platformName }}
@@ -385,14 +388,16 @@ export default function Home() {
             <Grid key={'resources-'+index} size={{ xs: 12, md: 3 }} style={{ cursor: 'pointer' }}
                   onClick={() => window.open(resource?.url, '_blank')}
                   justifyItems={'center'}>
-              <Grid container spacing={0} marginY={'1rem'}>
-                <img style={{ marginRight: '2rem'  }} src={'/icons/chiair/resources-backlayer.svg'} alt={''} />
-                <img style={{ position: 'absolute', marginLeft: '2rem' }} src={resource?.icon} alt={''} />
-              </Grid>
-              <Grid container spacing={3} alignItems={'center'} justifyContent={'center'}>
-                <ResourceLabel $largeScreen={largeScreen}>{t(`resources.${resource.id}.name`, { platformName })} <ResourceLinkIcon /></ResourceLabel>
-                <ResourceDescription>{t(`resources.${resource.id}.description`, { platformName })}</ResourceDescription>
-              </Grid>
+              <a href={resource.url} target={'_blank'} rel={'noreferrer noopener'} style={{ textDecoration: 'none' }}>
+                <Grid container spacing={0} marginY={'1rem'} justifyContent={'center'}>
+                  <img style={{ marginRight: '2rem'  }} src={'/icons/chiair/resources-backlayer.svg'} alt={''} />
+                  <img style={{ position: 'absolute', marginLeft: '2rem' }} src={resource?.icon} alt={''} />
+                </Grid>
+                <Grid container spacing={3} alignItems={'center'} justifyContent={'center'}>
+                  <ResourceLabel $largeScreen={largeScreen}>{t(`resources.${resource.id}.name`, { platformName })} <ResourceLinkIcon /></ResourceLabel>
+                  <ResourceDescription>{t(`resources.${resource.id}.description`, { platformName })}</ResourceDescription>
+                </Grid>
+              </a>
             </Grid>
           )}
           <Grid key={'resources-view-all'} size={{ xs: 12, md: 3 }} style={{ cursor: 'pointer' }}
@@ -421,7 +426,7 @@ export default function Home() {
         </ContentContainer>
       </WhiteBackground>
 
-      <GradientBackground $largeScreen={largeScreen} style={{ marginBottom: 0 }}>
+      <GradientBackground $largeScreen={largeScreen} style={{ marginBottom: 0, backgroundImage: 'url(img/bg-gradient.svg)', backgroundRepeat: 'no-repeat', backgroundSize: '100% 100%', backgroundPosition: 'bottom center' }}>
         <ContentContainer>
           <Grid container spacing={0} flexDirection={largeScreen ? 'row' : 'column-reverse'} justifyContent={'space-between'} alignItems={'flex-start'}>
             <img style={{ maxWidth: largeScreen ? '300px' : '100%', maxHeight: '500px' }} src={'/icons/chiair/aq-network-large-textless.svg'} alt={''} />
@@ -431,13 +436,13 @@ export default function Home() {
                 <div style={{ margin: '2rem 0 1rem' }}>
                   <Trans t={t} i18nKey={'network.paragraph2'} values={{ platformName }}
                          components={{
-                           link: <NavLink to={'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html'} target={'_blank'} style={{ textDecoration: 'none', color: '#005899', fontWeight: 700 }} />,
-                           icon: <FaExternalLinkAlt />,
+                           anchor: <TransAnchor href={'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html'} target={'_blank'} rel={'noreferrer noopener'} style={{ textDecoration: 'none', color: '#005899', fontWeight: 700, display: 'inline-flex', alignItems: 'center' }} />,
+                           icon: <MdArrowOutward />,
                          }} />
                 </div>
                 <div style={{ margin: '1rem 0 3rem' }}>
                   <Trans t={t} i18nKey={'network.paragraph3'}
-                         components={{ link: <NavLink to={'/about'} style={{ textWrap: 'nowrap', textDecoration: 'none', color: '#005899', fontWeight: 700 }} /> }} />
+                         components={{ anchor: <NavLink to={'/about'} style={{ textWrap: 'nowrap', textDecoration: 'none', color: '#005899', fontWeight: 700 }} /> }} />
                 </div>{!largeScreen && <br/> }
               </Grid>
               <Grid container spacing={8} justifyContent={'right'} marginBottom={'4rem'}>

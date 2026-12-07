@@ -25,6 +25,8 @@
     "emailRequired": "El correo electrónico es obligatorio",
     "emailInvalid": "Debe ser un correo electrónico válido",
     "phoneInvalid": "Debe ser un número de teléfono válido",
-    "messageRequired": "Por favor, escriba su mensaje"
+    "messageRequired": "Por favor, escriba su mensaje",
+    "humanCheckFailed": "No pudimos verificar que usted es una persona. Desactive cualquier bloqueador para challenges.cloudflare.com e inténtelo de nuevo.",
+    "sendFailed": "No se pudo enviar su mensaje. Inténtelo de nuevo más tarde."
   }
 }

@@ -7,7 +7,8 @@
     "team": "Equipo",
     "infoFaq": "Información y preguntas frecuentes",
     "contactUs": "Contáctenos",
-    "logoAlt": "Calidad del aire de Chicago"
+    "logoAlt": "Calidad del aire de Chicago",
+    "home": "Inicio"
   },
   "footer": {
     "home": "Inicio",
@@ -15,12 +16,12 @@
     "about": "Acerca de"
   },
   "errorPage": {
-    "title": "Error 404",
-    "subtitle": "No podemos llevarle a donde quiere ir.",
-    "body": "Lo sentimos, no encontramos la página que busca. Es posible que se haya movido o cambiado recientemente.<br/><br/>Por favor, use la barra de navegación o el pie de página."
+    "title": "Página no encontrada",
+    "body": "Error 404: lo sentimos, no encontramos la página que busca.<br/><br/>Volvamos al camino. Consulte la calidad del aire en su vecindario explorando el mapa, o busque una dirección de Chicago, un área comunitaria, un código postal o un distrito electoral para comenzar.",
+    "homepage": "Página de inicio",
+    "exploreMap": "Explorar mapa →"
   },
   "loading": {
-    "message": "cargando...",
-    "imageAlt": "Cargando"
+    "message": "cargando..."
   }
 }

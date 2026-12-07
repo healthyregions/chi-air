@@ -25,6 +25,8 @@
     "emailRequired": "请填写电子邮箱",
     "emailInvalid": "请输入有效的电子邮箱地址",
     "phoneInvalid": "请输入有效的电话号码",
-    "messageRequired": "请输入您的留言"
+    "messageRequired": "请输入您的留言",
+    "humanCheckFailed": "无法验证您是真人。请停用针对 challenges.cloudflare.com 的拦截程序后重试。",
+    "sendFailed": "无法发送您的消息。请稍后再试。"
   }
 }

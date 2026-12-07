@@ -25,6 +25,8 @@
     "emailRequired": "E-mail jest wymagany",
     "emailInvalid": "Podaj prawidłowy adres e-mail",
     "phoneInvalid": "Podaj prawidłowy numer telefonu",
-    "messageRequired": "Wpisz swoją wiadomość"
+    "messageRequired": "Wpisz swoją wiadomość",
+    "humanCheckFailed": "Nie udało się potwierdzić, że jesteś człowiekiem. Wyłącz blokowanie domeny challenges.cloudflare.com i spróbuj ponownie.",
+    "sendFailed": "Nie udało się wysłać wiadomości. Spróbuj ponownie później."
   }
 }

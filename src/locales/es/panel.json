@@ -67,14 +67,32 @@
     "unavailable": "No disponible",
     "linkCopied": "Enlace copiado",
     "copyLink": "Copiar enlace",
-    "exploreHistorical": "Explorar tendencias históricas y descargar"
+    "exploreHistorical": "Explorar tendencias históricas y descargar",
+    "loading": "CARGANDO",
+    "pleaseWait": "Espere por favor..."
   },
   "lastUpdated": {
     "tooltip": "Se actualiza cada hora: {{date}}",
     "updated": "actualizado",
     "updating": "actualizando",
     "loading": "Cargando",
-    "pleaseWait": "Espere por favor..."
+    "pleaseWait": "Espere por favor...",
+    "pastAverage": {
+      "hour": "promedio por hora anterior",
+      "day": "promedio diario anterior",
+      "week": "promedio semanal anterior",
+      "month": "promedio mensual anterior",
+      "season": "promedio estacional anterior",
+      "year": "promedio anual anterior"
+    },
+    "viewingPastAverage": {
+      "hour": "Viendo el promedio por hora anterior: {{date}}",
+      "day": "Viendo el promedio diario anterior: {{date}}",
+      "week": "Viendo el promedio semanal anterior: {{date}}",
+      "month": "Viendo el promedio mensual anterior: {{date}}",
+      "season": "Viendo el promedio estacional anterior: {{date}}",
+      "year": "Viendo el promedio anual anterior: {{date}}"
+    }
   },
   "breadcrumbs": {
     "details": "Detalles",
@@ -117,7 +135,6 @@
     "name": "Nombre"
   },
   "areaSelection": {
-    "findHeader": "<strong>Busque</strong> su comunidad, código postal o distrito electoral",
     "tabs": {
       "community": "Área comunitaria",
       "zip": "Código postal",
@@ -133,7 +150,8 @@
       "community": "Área comunitaria:",
       "zipCode": "Código postal:",
       "ward": "Distrito electoral:"
-    }
+    },
+    "orYour": "O su"
   },
   "chart": {
     "startOfWeek": "Inicio de la semana",
@@ -146,5 +164,29 @@
       "fall": "Otoño",
       "autumn": "Otoño"
     }
+  },
+  "timeslider": {
+    "title": "Cambio a lo largo del tiempo",
+    "averageType": {
+      "hour": "Por hora",
+      "day": "Diario",
+      "week": "Semanal",
+      "month": "Mensual",
+      "season": "Estacional",
+      "year": "Anual"
+    },
+    "ariaLabel": "Historial",
+    "results": "Resultados: {{count}}",
+    "noResults": {
+      "hour": "No se encontraron resultados por hora en las fechas seleccionadas.",
+      "day": "No se encontraron resultados diarios en las fechas seleccionadas.",
+      "week": "No se encontraron resultados semanales en las fechas seleccionadas.",
+      "month": "No se encontraron resultados mensuales en las fechas seleccionadas.",
+      "season": "No se encontraron resultados estacionales en las fechas seleccionadas.",
+      "year": "No se encontraron resultados anuales en las fechas seleccionadas."
+    },
+    "chooseRange": "Haga clic en la fecha de inicio o de fin para elegir un nuevo rango.",
+    "weekOf": "Semana del {{date}}",
+    "monthOf": "Mes de {{date}}"
   }
 }

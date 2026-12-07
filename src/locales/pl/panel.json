@@ -67,14 +67,32 @@
     "unavailable": "Niedostępne",
     "linkCopied": "Link skopiowany",
     "copyLink": "Kopiuj link",
-    "exploreHistorical": "Zobacz trendy historyczne i pobierz dane"
+    "exploreHistorical": "Zobacz trendy historyczne i pobierz dane",
+    "loading": "ŁADOWANIE",
+    "pleaseWait": "Proszę czekać..."
   },
   "lastUpdated": {
     "tooltip": "Aktualizowane co godzinę: {{date}}",
     "updated": "zaktualizowano",
     "updating": "aktualizowanie",
     "loading": "Ładowanie",
-    "pleaseWait": "Proszę czekać..."
+    "pleaseWait": "Proszę czekać...",
+    "pastAverage": {
+      "hour": "wcześniejsza średnia godzinowa",
+      "day": "wcześniejsza średnia dzienna",
+      "week": "wcześniejsza średnia tygodniowa",
+      "month": "wcześniejsza średnia miesięczna",
+      "season": "wcześniejsza średnia sezonowa",
+      "year": "wcześniejsza średnia roczna"
+    },
+    "viewingPastAverage": {
+      "hour": "Wyświetlana wcześniejsza średnia godzinowa: {{date}}",
+      "day": "Wyświetlana wcześniejsza średnia dzienna: {{date}}",
+      "week": "Wyświetlana wcześniejsza średnia tygodniowa: {{date}}",
+      "month": "Wyświetlana wcześniejsza średnia miesięczna: {{date}}",
+      "season": "Wyświetlana wcześniejsza średnia sezonowa: {{date}}",
+      "year": "Wyświetlana wcześniejsza średnia roczna: {{date}}"
+    }
   },
   "breadcrumbs": {
     "details": "Szczegóły",
@@ -117,7 +135,6 @@
     "name": "Nazwa"
   },
   "areaSelection": {
-    "findHeader": "<strong>Znajdź</strong> swoją dzielnicę, kod pocztowy lub okręg wyborczy",
     "tabs": {
       "community": "Dzielnica",
       "zip": "Kod pocztowy",
@@ -133,7 +150,8 @@
       "community": "Dzielnica:",
       "zipCode": "Kod pocztowy:",
       "ward": "Okręg wyborczy:"
-    }
+    },
+    "orYour": "Lub wybierz"
   },
   "chart": {
     "startOfWeek": "Początek tygodnia",
@@ -146,5 +164,29 @@
       "fall": "Jesień",
       "autumn": "Jesień"
     }
+  },
+  "timeslider": {
+    "title": "Zmiany w czasie",
+    "averageType": {
+      "hour": "Godzinowo",
+      "day": "Dziennie",
+      "week": "Tygodniowo",
+      "month": "Miesięcznie",
+      "season": "Sezonowo",
+      "year": "Rocznie"
+    },
+    "ariaLabel": "Historia",
+    "results": "Wyniki: {{count}}",
+    "noResults": {
+      "hour": "Nie znaleziono wyników godzinowych w wybranym zakresie dat.",
+      "day": "Nie znaleziono wyników dziennych w wybranym zakresie dat.",
+      "week": "Nie znaleziono wyników tygodniowych w wybranym zakresie dat.",
+      "month": "Nie znaleziono wyników miesięcznych w wybranym zakresie dat.",
+      "season": "Nie znaleziono wyników sezonowych w wybranym zakresie dat.",
+      "year": "Nie znaleziono wyników rocznych w wybranym zakresie dat."
+    },
+    "chooseRange": "Kliknij datę początkową lub końcową, aby wybrać nowy zakres.",
+    "weekOf": "Tydzień od {{date}}",
+    "monthOf": "Miesiąc: {{date}}"
   }
 }

@@ -67,14 +67,32 @@
     "unavailable": "Unavailable",
     "linkCopied": "Link copied",
     "copyLink": "Copy link",
-    "exploreHistorical": "Explore Historical Trends & Download"
+    "exploreHistorical": "Explore Historical Trends & Download",
+    "loading": "LOADING",
+    "pleaseWait": "Please Wait..."
   },
   "lastUpdated": {
     "tooltip": "Updated hourly: {{date}}",
     "updated": "updated",
     "updating": "updating",
     "loading": "Loading",
-    "pleaseWait": "Please Wait..."
+    "pleaseWait": "Please Wait...",
+    "pastAverage": {
+      "hour": "past hourly average",
+      "day": "past daily average",
+      "week": "past weekly average",
+      "month": "past monthly average",
+      "season": "past seasonal average",
+      "year": "past yearly average"
+    },
+    "viewingPastAverage": {
+      "hour": "Viewing past hourly average: {{date}}",
+      "day": "Viewing past daily average: {{date}}",
+      "week": "Viewing past weekly average: {{date}}",
+      "month": "Viewing past monthly average: {{date}}",
+      "season": "Viewing past seasonal average: {{date}}",
+      "year": "Viewing past yearly average: {{date}}"
+    }
   },
   "breadcrumbs": {
     "details": "Details",
@@ -117,7 +135,6 @@
     "name": "Name"
   },
   "areaSelection": {
-    "findHeader": "<strong>Find</strong> your community, zip code, or ward",
     "tabs": {
       "community": "Community",
       "zip": "Zip",
@@ -133,7 +150,8 @@
       "community": "Community:",
       "zipCode": "Zip code:",
       "ward": "Ward:"
-    }
+    },
+    "orYour": "Or your"
   },
   "chart": {
     "startOfWeek": "Start of Week",
@@ -146,5 +164,29 @@
       "fall": "Fall",
       "autumn": "Autumn"
     }
+  },
+  "timeslider": {
+    "title": "Change Over Time",
+    "averageType": {
+      "hour": "Hourly",
+      "day": "Daily",
+      "week": "Weekly",
+      "month": "Monthly",
+      "season": "Seasonal",
+      "year": "Yearly"
+    },
+    "ariaLabel": "History",
+    "results": "Results: {{count}}",
+    "noResults": {
+      "hour": "No hourly results found within selected dates.",
+      "day": "No daily results found within selected dates.",
+      "week": "No weekly results found within selected dates.",
+      "month": "No monthly results found within selected dates.",
+      "season": "No seasonal results found within selected dates.",
+      "year": "No yearly results found within selected dates."
+    },
+    "chooseRange": "Click the Start/End Date to choose a new range.",
+    "weekOf": "Week of {{date}}",
+    "monthOf": "Month of {{date}}"
   }
 }

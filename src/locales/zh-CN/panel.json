@@ -67,14 +67,32 @@
     "unavailable": "不可用",
     "linkCopied": "链接已复制",
     "copyLink": "复制链接",
-    "exploreHistorical": "查看历史趋势并下载"
+    "exploreHistorical": "查看历史趋势并下载",
+    "loading": "加载中",
+    "pleaseWait": "请稍候..."
   },
   "lastUpdated": {
     "tooltip": "每小时更新：{{date}}",
     "updated": "已更新",
     "updating": "正在更新",
     "loading": "正在加载",
-    "pleaseWait": "请稍候..."
+    "pleaseWait": "请稍候...",
+    "pastAverage": {
+      "hour": "过去的每小时平均值",
+      "day": "过去的每日平均值",
+      "week": "过去的每周平均值",
+      "month": "过去的每月平均值",
+      "season": "过去的季节平均值",
+      "year": "过去的年度平均值"
+    },
+    "viewingPastAverage": {
+      "hour": "正在查看过去的每小时平均值：{{date}}",
+      "day": "正在查看过去的每日平均值：{{date}}",
+      "week": "正在查看过去的每周平均值：{{date}}",
+      "month": "正在查看过去的每月平均值：{{date}}",
+      "season": "正在查看过去的季节平均值：{{date}}",
+      "year": "正在查看过去的年度平均值：{{date}}"
+    }
   },
   "breadcrumbs": {
     "details": "详情",
@@ -117,7 +135,6 @@
     "name": "名称"
   },
   "areaSelection": {
-    "findHeader": "<strong>查找</strong>您的社区、邮政编码或选区",
     "tabs": {
       "community": "社区",
       "zip": "邮编",
@@ -133,7 +150,8 @@
       "community": "社区：",
       "zipCode": "邮政编码：",
       "ward": "选区："
-    }
+    },
+    "orYour": "或选择您的"
   },
   "chart": {
     "startOfWeek": "每周开始日期",
@@ -146,5 +164,29 @@
       "fall": "秋季",
       "autumn": "秋季"
     }
+  },
+  "timeslider": {
+    "title": "随时间变化",
+    "averageType": {
+      "hour": "每小时",
+      "day": "每日",
+      "week": "每周",
+      "month": "每月",
+      "season": "每季",
+      "year": "每年"
+    },
+    "ariaLabel": "历史",
+    "results": "结果：{{count}}",
+    "noResults": {
+      "hour": "在所选日期内未找到每小时结果。",
+      "day": "在所选日期内未找到每日结果。",
+      "week": "在所选日期内未找到每周结果。",
+      "month": "在所选日期内未找到每月结果。",
+      "season": "在所选日期内未找到季节结果。",
+      "year": "在所选日期内未找到年度结果。"
+    },
+    "chooseRange": "点击开始/结束日期以选择新的范围。",
+    "weekOf": "{{date}} 当周",
+    "monthOf": "{{date}}"
   }
 }

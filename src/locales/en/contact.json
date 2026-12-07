@@ -25,6 +25,8 @@
     "emailRequired": "Email is required",
     "emailInvalid": "Must be a valid email address",
     "phoneInvalid": "Must be a valid phone number",
-    "messageRequired": "Please enter your message"
+    "messageRequired": "Please enter your message",
+    "humanCheckFailed": "Could not verify you are human. Please disable any blockers for challenges.cloudflare.com and try again.",
+    "sendFailed": "Could not send your message. Please try again later."
   }
 }
