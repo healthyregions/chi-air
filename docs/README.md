@@ -55,11 +55,10 @@ yarn start
 
 Fetch and build relevant data. You must run this prior to development. 
 
-This builds 4 main things:
-- Main data for the application
-- Map variable specification
-- Documentation for the docs / about page
-- Resource page entries and contributor logs for home page
+This builds:
+- Main tract-level data for the map (`public/geojson/chives-data.geojson`, plus `.pbf`, `.csv` and shapefile copies)
+- Map variable specification (`src/config/variables.json`)
+- Map overlays (`src/config/overlays.json`)
 
 This process is shown in context in the following diagram.
 
@@ -68,6 +67,25 @@ This process is shown in context in the following diagram.
 *Dev note: use `d2 docs/chives-build-data.d2 docs/chives-build-data.png --pad 20` to regenerate this diagram. [learn more about D2](https://d2lang.com/)*
 
 Data is pulled from the data management document described in the [Content Management System](#content-management-system) section below.
+
+## Code Layout
+
+```
+src/
+  index.js, App.js     entry point and routes
+  pages/               one file per route (Home, Map, About, Team, Resources, Contact, Download, NotFound)
+  components/
+    layout/            site chrome: Navbar, LoadingMessage
+    ui/                shared primitives: styled.js (LButton, LHeader, ...), DropdownButton, SectionHeader
+    map/               the map and the controls drawn on it (MapSection, Legend, Geocoder, AQColorScale, HistoricalTimeslider, ...)
+    panel/             the map's side DataPanel, its widgets, and sections/ for each panel view
+    data/              ParquetReaderComponent, which loads the sensor data into the store
+  hooks/               React hooks (useChivesData, useSelectorAsState, useTurnstile)
+  store/               Redux store; slices/mapSlice.js (variables, overlays, panels) and slices/sensorDataSlice.js
+  utils/               plain helpers: dates, sensors, boundaries, parquet, dataDownload, color/bin helpers
+  config/              branding, colors, AQI ranges, and generated variables.json / overlays.json
+  i18n/, locales/      translations (see TRANSLATIONS.md)
+```
 
 #### `yarn start`
 
@@ -162,6 +180,8 @@ This sheet holds the most detailed set of information for all of the variables t
 
 ### `Basemap Layers`
 
+*Not used by Our Air (inherited from ChiVes); `yarn build:data` no longer downloads this sheet.*
+
 A few custom layers are incorporated within the basemap for the main map view. This data is typically incorporated directly into the basemap style, so no data sheets are stored in Google Drive for this content.
 
 - `Variable Name` - name of variable
@@ -172,6 +192,8 @@ A few custom layers are incorporated within the basemap for the main map view. T
 - `Added By` - data attribution
 
 ### `Resources`
+
+*Not used by Our Air (inherited from ChiVes); `yarn build:data` no longer downloads this sheet.*
 
 This is the list of resources displayed in the /resources page.
 
@@ -186,6 +208,8 @@ This is the list of resources displayed in the /resources page.
 - `verified` - if verified by chives team
 
 ### `Contributor Logos`
+
+*Not used by Our Air (inherited from ChiVes); `yarn build:data` no longer downloads this sheet.*
 
 This is the list of contributor logos displayed on the home page.
 

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import {loadDataAndBins, selectStoredGeojson} from "../store/slices/legacyStoreSlice";
+import {loadDataAndBins, selectStoredGeojson} from "../store/slices/mapSlice";
 import { loadData } from "../utils/handleData";
 
 export const useChivesData = () => {
