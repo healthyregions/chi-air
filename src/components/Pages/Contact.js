@@ -4,7 +4,9 @@ import {Snackbar} from "@mui/material";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
 import Box from "@mui/material/Box";
-import {useState} from "react";
+import {useRef, useState} from "react";
+import {useTranslation} from "react-i18next";
+import useTurnstile from "../../hooks/useTurnstile";
 import {DesignSelect} from "../VariablePanel/DesignSelect";
 import {PageContainer, PageLead, PageTitle, PrimaryButton} from "../Layout/PageHero";
 
@@ -72,7 +74,9 @@ const FieldLabel = styled.label`
 const SubmitRow = styled.div`
     grid-column: 1 / -1;
     display: flex;
-    justify-content: flex-end;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
     margin-top: 14px;
 `;
 
@@ -97,18 +101,21 @@ const messageSx = {
   '& .MuiOutlinedInput-input': { padding: 0 },
 };
 
-const Contact = () => {
-  const googleFormUrl = `${process.env.REACT_APP_EMAIL_FORM_URL}`
-  const slackFormUrl = `${process.env.REACT_APP_SLACK_FORM_SUBMISSION_URL}`
+// The English `value` is what gets submitted to the Google Sheet / Slack, so it must stay English;
+// only the displayed label is translated (via `key`).
+const messageTypes = [
+  { key: 'general', value: 'General' },
+  { key: 'bugReport', value: 'Bug Report or Error' },
+  { key: 'dataQuestion', value: 'Data Question' },
+  { key: 'featureRequest', value: 'Feature Request' },
+  { key: 'technical', value: 'Technical or Open Source Questions' },
+  { key: 'press', value: 'Press or Media' },
+];
 
-  const messageTypes = [
-    'General',
-    'Bug Report or Error',
-    'Data Question',
-    'Feature Request',
-    'Technical or Open Source Questions',
-    'Press or Media'
-  ];
+const Contact = () => {
+  const { t } = useTranslation('contact');
+  const turnstileContainerRef = useRef(null);
+  const getTurnstileToken = useTurnstile(turnstileContainerRef, 'contact');
 
   // Form state
   const [formData, setFormData] = useState({
@@ -128,12 +135,14 @@ const Contact = () => {
   // Success confirmation
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const handleClose = () => {
     setSubmitted(false);
     setSubmitting(false);
   }
 
   // Error state + Validation
+  // formErrors holds translation keys (e.g. 'errors.nameRequired'), translated at render time.
   const emailRegexPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
   const phoneRegexPattern = /^(\+\d{1,2}\s?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}$/;
   const [formErrors, setFormErrors] = useState({
@@ -146,7 +155,7 @@ const Contact = () => {
 
   const isValidName = (propValue) => {
     if (!propValue) {
-      setFormErrors(prev => ({ ...prev, Contact_Name: 'Name is required' }));
+      setFormErrors(prev => ({ ...prev, Contact_Name: 'errors.nameRequired' }));
       return false;
     }
     setFormErrors(prev => ({ ...prev, Contact_Name: '' }));
@@ -155,10 +164,10 @@ const Contact = () => {
 
   const isValidEmail = (propValue) => {
     if (!propValue) {
-      setFormErrors(prev => ({ ...prev, Contact_Email: 'Email is required' }));
+      setFormErrors(prev => ({ ...prev, Contact_Email: 'errors.emailRequired' }));
       return false;
     } else if (!emailRegexPattern.test(propValue)) {
-      setFormErrors(prev => ({ ...prev, Contact_Email: 'Must be a valid email address' }));
+      setFormErrors(prev => ({ ...prev, Contact_Email: 'errors.emailInvalid' }));
       return false;
     }
     setFormErrors(prev => ({ ...prev, Contact_Email: '' }));
@@ -171,7 +180,7 @@ const Contact = () => {
       setFormErrors(prev => ({ ...prev, Contact_Phone: '' }));
       return true;
     } else if (!phoneRegexPattern.test(propValue)) {
-      setFormErrors(prev => ({ ...prev, Contact_Phone: 'Must be a valid phone number' }));
+      setFormErrors(prev => ({ ...prev, Contact_Phone: 'errors.phoneInvalid' }));
       return false;
     }
     setFormErrors(prev => ({ ...prev, Contact_Phone: '' }));
@@ -180,7 +189,7 @@ const Contact = () => {
 
   const isValidMessage = (propValue) => {
     if (!propValue) {
-      setFormErrors(prev => ({ ...prev, Message: 'Please enter your message' }));
+      setFormErrors(prev => ({ ...prev, Message: 'errors.messageRequired' }));
       return false;
     }
     setFormErrors(prev => ({ ...prev, Message: '' }));
@@ -219,43 +228,42 @@ const Contact = () => {
     }
   }
 
-  const generateURL = async (data, googleFormUrl) => {
-    let returnURL = `${googleFormUrl}?Date=${encodeURIComponent(new Date().toISOString().slice(0,10))}`
-    for (const property in data){
-      returnURL += `&${encodeURIComponent(property)}=${encodeURIComponent(data[property])}`
-    }
-    return returnURL
-  }
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isValid(formData)) {
       try {
         setSubmitting(true);
+        setSubmitError('');
 
-        // Send feedback to Google Sheet
-        const gSheetURL = await generateURL(formData, googleFormUrl);
-        await fetch(gSheetURL, {method: 'GET'});
-
-        // Send feedback notification to Slack channel
-        let slackText = `Submission from ${window.location.href}`
-        slackText += `\n*Name:* ${formData.Contact_Name}`
-        slackText += `\n*Email:* ${formData.Contact_Email}`
-        slackText += `\n*Phone:* ${formData.Contact_Phone}`
-        slackText += `\n*Message Category:* ${formData.Category}`
-        slackText += `\n---\n${formData.Message}`
-        await fetch(slackFormUrl, {
-          headers: {
-            'Content-Type': 'application/x-www-form-urlencoded'
-          },
+        // Get a Cloudflare Turnstile token; the Netlify Function verifies it and
+        // then forwards the message to the Google Sheet and Slack.
+        let turnstileToken;
+        try {
+          turnstileToken = await getTurnstileToken();
+        } catch (err) {
+          console.error(err);
+          throw new Error(t('errors.humanCheckFailed'));
+        }
+        const response = await fetch('/.netlify/functions/contact', {
           method: 'POST',
-          body: JSON.stringify({text: slackText})
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...formData, turnstileToken, pageUrl: window.location.href })
         });
+        if (!response.ok) {
+          const { error } = await response.json().catch(() => ({}));
+          // The server's reason is English-only: log it, and show the visitor a translated message
+          console.error('Contact form submission failed:', response.status, error);
+          throw new Error(t('errors.sendFailed'));
+        }
 
         // Clear out the form and notify the user
         setFormData({Category: 'General', Contact_Name: '', Contact_Email: '', Message: '', Contact_Phone: ''});
 
         // Notify the user of success
         setSubmitted(true);
+      } catch (err) {
+        console.error(err);
+        setSubmitError(err.message || t('errors.sendFailed'));
       } finally {
         setSubmitting(false);
       }
@@ -268,7 +276,7 @@ const Contact = () => {
     value: formData[name],
     onChange: handleChange,
     error: !!formErrors[name],
-    helperText: formErrors[name],
+    helperText: formErrors[name] && t(formErrors[name]),
     fullWidth: true,
     sx: fieldSx,
   });
@@ -286,39 +294,41 @@ const Contact = () => {
         </Circles>
 
         <PageContainer>
-          <PageTitle>Contact Us</PageTitle>
-          <PageLead>Hit a problem? Want to share feedback or feature suggestions?</PageLead>
+          <PageTitle>{t('title')}</PageTitle>
+          <PageLead>{t('intro')}</PageLead>
 
           <Form component="form" noValidate onSubmit={handleSubmit}>
             <Field $wide>
-              <FieldLabel htmlFor="message-type-select">Purpose</FieldLabel>
+              <FieldLabel htmlFor="message-type-select">{t('form.purpose')}</FieldLabel>
               <DesignSelect id="message-type-select" name="Category" width={'100%'} value={formData.Category}
                             onChange={(e) => handleChange({ target: { name: 'Category', value: e.target.value } })}>
-                {messageTypes?.map((type, index) =>
-                  <MenuItem key={`select-option-${index}`} value={type}>{type}</MenuItem>
+                {messageTypes.map((type) =>
+                  <MenuItem key={`select-option-${type.key}`} value={type.value}>{t(`messageTypes.${type.key}`)}</MenuItem>
                 )}
               </DesignSelect>
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="contact-Contact_Name">Name*</FieldLabel>
+              <FieldLabel htmlFor="contact-Contact_Name">{t('form.name')}*</FieldLabel>
               <TextField {...fieldProps('Contact_Name')} required autoComplete="name" />
             </Field>
             <Field>
-              <FieldLabel htmlFor="contact-Contact_Email">Email*</FieldLabel>
+              <FieldLabel htmlFor="contact-Contact_Email">{t('form.email')}*</FieldLabel>
               <TextField {...fieldProps('Contact_Email')} type="email" required autoComplete="email" />
             </Field>
             <Field $column={2}>
-              <FieldLabel htmlFor="contact-Contact_Phone">Phone (optional)</FieldLabel>
+              <FieldLabel htmlFor="contact-Contact_Phone">{t('form.phone')}</FieldLabel>
               <TextField {...fieldProps('Contact_Phone')} type="tel" autoComplete="tel" sx={{ ...fieldSx, '& .MuiOutlinedInput-root': { ...fieldSx['& .MuiOutlinedInput-root'], background: 'transparent' } }} />
             </Field>
             <Field $wide>
-              <FieldLabel htmlFor="contact-Message">Message</FieldLabel>
+              <FieldLabel htmlFor="contact-Message">{t('form.message')}</FieldLabel>
               <TextField {...fieldProps('Message')} required multiline minRows={5} maxRows={12} sx={messageSx} />
             </Field>
 
             <SubmitRow>
-              <PrimaryButton type="submit" variant="contained" loading={submitting}>Submit &rarr;</PrimaryButton>
+              {/* Cloudflare Turnstile: hidden unless the visitor needs to complete a challenge */}
+              <Box ref={turnstileContainerRef} sx={{ display: 'flex', justifyContent: 'center' }} />
+              <PrimaryButton type="submit" variant="contained" loading={submitting}>{t('form.submit')} &rarr;</PrimaryButton>
             </SubmitRow>
           </Form>
 
@@ -327,7 +337,14 @@ const Contact = () => {
             anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
             autoHideDuration={6000}
             onClose={handleClose}
-            message="Feedback has been sent"
+            message={t('form.sentConfirmation')}
+          />
+          <Snackbar
+            open={!!submitError}
+            anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+            autoHideDuration={8000}
+            onClose={() => setSubmitError('')}
+            message={submitError}
           />
         </PageContainer>
       </Hero>

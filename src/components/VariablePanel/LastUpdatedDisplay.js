@@ -1,11 +1,13 @@
 import {MdOutlineUpdate} from "react-icons/md";
 import {
+  selectSelectedTimeIndex,
   selectSensorGeojsonData,
   selectSensorParameter
 } from "../../store/slices/sensorDataSlice";
 import {useSelector} from "react-redux";
 import Tooltip from "@mui/material/Tooltip";
-import {formatLongDate, formatTime, getMetadata, parseUtcTimestamp} from "./common";
+import {formatLongDate, formatTime, getDateLabel, getMetadata, parseUtcTimestamp} from "./common";
+import {useTranslation} from "react-i18next";
 
 const textStyle = { fontWeight: 400, fontSize: '14px', color: '#444444', fontFamily: 'Space Grotesk' };
 const dottedStyle = { textDecoration: 'underline', textDecorationStyle: 'dotted', textDecorationColor: '#41B6E6' };
@@ -18,6 +20,17 @@ const dottedStyle = { textDecoration: 'underline', textDecorationStyle: 'dotted'
 export const LastUpdatedDisplay = ({ timestamp, datasourceId, label, detail, tooltip, style }) => {
   const geojsonData = useSelector(selectSensorGeojsonData);
   const selectedParameter = useSelector(selectSensorParameter);
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+  const { t } = useTranslation('panel');
+
+  // A date chosen in "Explore Over Time" replaces the latest reading
+  const pastType = selectedTimeIndex?.index ? selectedTimeIndex.type : undefined;
+  if (!label && pastType) {
+    const pastDate = getDateLabel(selectedTimeIndex.date, pastType).full;
+    label = t(`lastUpdated.pastAverage.${pastType}`);
+    detail = pastDate;
+    tooltip = t(`lastUpdated.viewingPastAverage.${pastType}`, { date: pastDate });
+  }
 
   const { latestRow } = getMetadata({ parameter: selectedParameter, geojsonData, datasourceId });
   const utc = parseUtcTimestamp(timestamp || latestRow?.['date']);
@@ -31,10 +44,10 @@ export const LastUpdatedDisplay = ({ timestamp, datasourceId, label, detail, too
           <Tooltip arrow title={tooltip || ''}><span style={dottedStyle}>{label}</span></Tooltip>
           {detail && <><br />{detail}</>}
         </span> : <span>
-          <Tooltip arrow title={hasDate ? `Updated hourly: ${utc.toUTCString()}` : ''}>
-            <span style={{ ...dottedStyle, marginRight: '0.25rem' }}>updat{hasDate ? 'ed' : 'ing'}</span>
+          <Tooltip arrow title={hasDate ? t('lastUpdated.tooltip', { date: utc.toUTCString() }) : ''}>
+            <span style={{ ...dottedStyle, marginRight: '0.25rem' }}>{hasDate ? t('lastUpdated.updated') : t('lastUpdated.updating')}</span>
           </Tooltip>
-          {hasDate ? `${formatTime(utc)}, ${formatLongDate(utc)}` : 'Loading, Please Wait...'}
+          {hasDate ? `${formatTime(utc)}, ${formatLongDate(utc)}` : `${t('lastUpdated.loading')}, ${t('lastUpdated.pleaseWait')}`}
         </span>}
       </span>
     </div>

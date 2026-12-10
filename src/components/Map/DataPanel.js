@@ -13,7 +13,7 @@ import {
   selectBreadcrumbs, setBreadcrumbs as setBreadcrumbsAction,
   selectClickedSensor, selectSelectedAreas,
   selectSelectedSensors, selectSensorLocations, selectSensorParameter,
-  setClickedSensor, setSelectedAreas, setSelectedSensors, selectSensorGeojsonData, setSensorParameter, setLocale, setLegendInfoOpen,
+  setClickedSensor, setSelectedAreas, setSelectedSensors, selectSensorGeojsonData, setSensorParameter, setLegendInfoOpen,
 } from "../../store/slices/sensorDataSlice";
 import {NavLink, useNavigate} from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
@@ -29,24 +29,33 @@ import FormControl from "@mui/material/FormControl";
 import {DesignSelect} from "../VariablePanel/DesignSelect";
 import MenuItem from "@mui/material/MenuItem";
 import {DropdownButton} from "../VariablePanel/DropdownButton";
-import {useCookies} from "react-cookie";
+import {useTranslation} from "react-i18next";
 import {MdHome, MdOutlineInfo, MdOutlineLayers, MdOutlineRestartAlt, MdOutlineTranslate} from "react-icons/md";
 
 /* position: ${({ $large }) => $large ? 'fixed' : 'absolute'}; */
+// On large screens the panel floats over the map. On mobile it sits in the
+// #mainContainer flex column below the map, so the map shrinks to fit above it.
 const DataPanelContainer = styled.div`
-    position: fixed;
+    position: ${({ $large }) => $large ? 'fixed' : 'relative'};
     width: ${({ $large }) => $large ? '500px' : '100%'};
+    box-sizing: ${({ $large }) => $large ? 'content-box' : 'border-box'};
     top: ${({ $large }) => $large ? '2rem' : ''};
-    bottom: ${({ $large }) => $large ? '' : '0'};
-    left: ${({ $large }) => $large ? '' : '0'};
-    right: ${({ $large }) => $large ? '2rem' : '0'};
+    right: ${({ $large }) => $large ? '2rem' : ''};
     z-index: ${({ $large }) => $large ? 5 : 51};
-    display: ${({ $large, $otherPanels, $dataLength }) => $large && ($otherPanels || $dataLength === 0) ? 'none' : 'initial'};
+    display: ${({ $large, $otherPanels, $dataLength }) => $large ? (($otherPanels || $dataLength === 0) ? 'none' : 'initial') : 'flex'};
+    flex-direction: column;
+    flex: 0 0 auto;
+    max-height: ${({ $large, $open }) => $large ? '' : ($open ? '60dvh' : '0')};
 
     transition:250ms all;
-    transform: ${({ $large, $open }) => $open ? 'none' : ($large ? 'translateX(calc(100% + 4.5rem))' : 'translateY(calc(100%))')};
-    
-    padding: ${({ $large }) => $large ? '32px 36px' : '2em 1rem'};
+    transform: ${({ $large, $open }) => $open || !$large ? 'none' : 'translateX(calc(100% + 4.5rem))'};
+
+    padding: ${({ $large, $open }) => $large ? '32px 36px' : ($open ? '2em 1rem' : '0 1rem')};
+
+  .data-panel-content {
+    min-height: 0;
+    overflow-y: ${({ $large }) => $large ? 'visible' : 'auto'};
+  }
     background: linear-gradient(180deg, #e3f4fb 0%, #ffffff 80%);
     border: ${({ $large }) => $large ? '1px solid rgba(65, 182, 230, 1)' : ''};
     border-top: ${({ $large }) => $large ? '' : '1px solid rgba(65, 182, 230, 1)'};
@@ -134,7 +143,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const largeScreen = useMediaQuery('(min-width: 600px)');
-  const [cookies] = useCookies(['googtrans']);
+  const { t, i18n } = useTranslation('map');
 
   // Legacy map controls
   const panelState = useSelector(selectPanelState);
@@ -194,9 +203,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
     }
   };
 
-  const onLocaleChange = (locale) => {
-    dispatch(setLocale(locale));
-  }
+  const onLocaleChange = (locale) => i18n.changeLanguage(locale);
 
   const paramDisplayName = selectedParameter === 'nowcast_aqi' ? 'AQI-PM2.5' : selectedParameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
 
@@ -214,8 +221,9 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
 
   return (
     <DataPanelContainer $large={largeScreen} $open={!!panelState.info} id="data-panel">
+      <div className="data-panel-content">
       <PanelRow>
-        <img src={'/icons/chiair-logo.svg'} alt={'Chicago Air Quality'} width={largeScreen ? 200 : 140} height={largeScreen ? 32 : 23}/>
+        <img src={'/icons/chiair-logo.svg'} alt={t('dataPanel.logoAlt')} width={largeScreen ? 200 : 140} height={largeScreen ? 32 : 23}/>
         <PanelRow style={{ gap: largeScreen ? '24px' : '16px' }}>
           <DropdownButton
             size={'large'}
@@ -225,19 +233,19 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
             onChange={onLocaleChange}
             icon={<MdOutlineTranslate size={16} />}
             options={locales}
-            buttonProps={{ title: `Language: ${getLocaleLabel(cookies['googtrans']) || 'English'}` }}
+            buttonProps={{ title: t('dataPanel.languageTitle', { language: getLocaleLabel(i18n.resolvedLanguage) || 'English' }) }}
           />
-          <PanelLink component={NavLink} to="/" variant="text" title="Go to Home page">
-            <MdHome size={16} /> Homepage
+          <PanelLink component={NavLink} to="/" variant="text" title={t('dataPanel.goHomeTitle')}>
+            <MdHome size={16} /> {t('dataPanel.homepage')}
           </PanelLink>
         </PanelRow>
       </PanelRow>
 
       <PanelRow style={{ marginTop: '18px' }}>
-        <PanelLink variant={'text'} disabled={!canReset} onClick={handleResetMap} title="Clear selections and reset the map">
-          <MdOutlineRestartAlt size={16} /> Reset Map
+        <PanelLink variant={'text'} disabled={!canReset} onClick={handleResetMap} title={t('dataPanel.resetMapTitle')}>
+          <MdOutlineRestartAlt size={16} /> {t('dataPanel.resetMap')}
         </PanelLink>
-        <PanelLink variant={'text'} onClick={() => pushPage(['Map Layers'])}>+ Community Context</PanelLink>
+        <PanelLink variant={'text'} onClick={() => pushPage(['Map Layers'])}>+ {t('dataPanel.communityContext')}</PanelLink>
       </PanelRow>
 
       <PanelDivider />
@@ -247,7 +255,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
         {(clickedSensor ? largeScreen : !(selectedSensors?.length > 0)) && <>
           <PanelRow style={{ justifyContent: 'flex-start', alignItems: 'flex-start', gap: 0 }}>
             <div style={{ width: largeScreen ? '222px' : '173px' }}>
-              <DropdownHeader htmlFor="paramSelect">Select pollutant</DropdownHeader>
+              <DropdownHeader htmlFor="paramSelect">{t('dataPanel.selectPollutant')}</DropdownHeader>
               <FormControl variant="outlined">
                 <DesignSelect
                   id="paramSelect"
@@ -270,13 +278,13 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
                 }}
                 style={{ marginTop: '11px', fontFamily: 'Space Grotesk, sans-serif', fontSize: '14px', fontWeight: 400, whiteSpace: 'nowrap' }}
               >
-                <MdOutlineInfo size={12} /> What is {paramDisplayName}?
+                <MdOutlineInfo size={12} /> {t('dataPanel.whatIsParam', { param: paramDisplayName })}
               </PanelLink>
             </div>
             <div>
               <DropdownHeader htmlFor="networkSelect">
-                Select sensor network
-                <Tooltip arrow title="The network of air quality sensors shown on the map">
+                {t('dataPanel.selectNetwork')}
+                <Tooltip arrow title={t('dataPanel.networkTooltip')}>
                   <span style={{ display: 'inline-flex' }}><MdOutlineInfo size={12} color={BRAND_DARK_BLUE} /></span>
                 </Tooltip>
               </DropdownHeader>
@@ -304,9 +312,11 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
         <MapLayersPanel pop={popPage} push={pushPage} breadcrumbs={breadcrumbs} />
       </>}
 
+      </div>
+
       {/* <Popover />     */}
-      <Tooltip arrow placement={'left'} title={largeScreen ? (panelState.info ? 'Hide main panel' : 'Show main panel') : ''}>
-        <button onClick={handleOpenClose} id="showHideRight" aria-label={'Main panel'} aria-pressed={!!panelState.info} className={panelState.info ? 'active' : 'hidden'}>
+      <Tooltip arrow placement={'left'} title={largeScreen ? (panelState.info ? t('dataPanel.hidePanel') : t('dataPanel.showPanel')) : ''}>
+        <button onClick={handleOpenClose} id="showHideRight" aria-label={t('dataPanel.mainPanel')} aria-pressed={!!panelState.info} className={panelState.info ? 'active' : 'hidden'}>
           {largeScreen ? <MdOutlineLayers size={20} /> : <FaGripLines className={'grip'} />}
         </button>
       </Tooltip>

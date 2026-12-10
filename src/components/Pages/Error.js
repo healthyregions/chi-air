@@ -1,5 +1,6 @@
 import styled from 'styled-components';
 import {NavLink} from "react-router-dom";
+import {Trans, useTranslation} from "react-i18next";
 import { NavBar } from '../';
 import {SearchBand} from "../Layout/SearchBand";
 import {PageContainer, PageLead, PageTitle, PrimaryButton, TextButton} from "../Layout/PageHero";
@@ -25,22 +26,20 @@ const Actions = styled.div`
   @media (max-width: 600px) { justify-content: center; gap: 24px; flex-wrap: wrap; }
 `;
 
-const Error = () => (
+const Error = () => {
+  const { t } = useTranslation('common');
+  return (
   <ErrorPage>
     <NavBar />
     <Hero>
       <PageContainer>
-        <PageTitle>Page Not Found</PageTitle>
+        <PageTitle>{t('errorPage.title')}</PageTitle>
         <PageLead>
-          <p>Error 404 - Sorry, we can’t find the page you’re looking for.</p>
-          <p>
-            Let’s get you back on track. Check air quality in your neighborhood by exploring the map,
-            or search a Chicago address or a community area, zip code, or ward to get started.
-          </p>
+          <p><Trans t={t} i18nKey="errorPage.body" /></p>
         </PageLead>
         <Actions>
-          <TextButton component={NavLink} to={'/'}>Homepage</TextButton>
-          <PrimaryButton component={NavLink} to={'/map'} variant={'contained'}>Explore Map &rarr;</PrimaryButton>
+          <TextButton component={NavLink} to={'/'}>{t('errorPage.homepage')}</TextButton>
+          <PrimaryButton component={NavLink} to={'/map'} variant={'contained'}>{t('errorPage.exploreMap')}</PrimaryButton>
         </Actions>
       </PageContainer>
     </Hero>
@@ -50,6 +49,7 @@ const Error = () => (
 
     <NavBar asFooter={true} />
   </ErrorPage>
-);
+  );
+};
 
 export default Error;

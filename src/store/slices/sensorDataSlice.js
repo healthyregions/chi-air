@@ -24,24 +24,17 @@ const initialState = {
 
   // User selections
   breadcrumbs: ['root'],
+  selectedTimeIndex: null,  // { index, date, type } once a time is chosen on the slider
   selectedAreas: {
     community: [],
     zip: [],
     ward: [],
   },
+  isLoading: true,
   selectedSensors: [],
   selectedParameter: 'nowcast_aqi',
   clickedSensor: undefined,
   averageType: 'hour',
-  locale: undefined,
-
-  // "Explore Over Time": while open, the map shows readings for exploreDate
-  // (a date of the current averageType) instead of the latest hour
-  exploreOpen: false,
-  exploreDate: undefined,
-  // { start, end } as YYYY-MM-DD; undefined uses a default range for the interval
-  exploreRange: undefined,
-
   // Legend: "How do I interpret this?" expanded
   legendInfoOpen: false,
 };
@@ -50,6 +43,14 @@ export const sensorDataSlice = createSlice({
   name: 'sensors',
   initialState,
   reducers: {
+    setIsLoading: (state, action) => ({
+      ...state,
+      isLoading: action.payload
+    }),
+    setSelectedTimeIndex: (state, action) => ({
+      ...state,
+      selectedTimeIndex: action.payload
+    }),
     setBreadcrumbs: (state, action) => ({
       ...state,
       breadcrumbs: action.payload
@@ -71,7 +72,7 @@ export const sensorDataSlice = createSlice({
         [action.payload.parameter]: {
           ...state.metrics?.[action.payload.parameter],
           data: Object.values(
-            [...state.metrics?.[action.payload.parameter]?.data, ...action.payload.data].reduce((acc, row) => {
+            [...(state.metrics?.[action.payload.parameter]?.data || []), ...(action.payload.data || [])].reduce((acc, row) => {
               // 1. Create a unique string key from the two columns
               const compositeKey = `${row.type}_${row.date}`;
 
@@ -97,33 +98,13 @@ export const sensorDataSlice = createSlice({
         ...action.payload,
       }
     }),
-    setLocale: (state, action) => ({
-      ...state,
-      locale: action.payload
-    }),
     setAverageType: (state, action) => ({
       ...state,
-      averageType: action.payload,
-      // Dates and ranges belong to an interval, so start fresh
-      exploreDate: undefined,
-      exploreRange: undefined,
-    }),
-    setExploreOpen: (state, action) => ({
-      ...state,
-      exploreOpen: action.payload,
-      exploreDate: action.payload ? state.exploreDate : undefined,
-    }),
-    setExploreDate: (state, action) => ({
-      ...state,
-      exploreDate: action.payload
+      averageType: action.payload
     }),
     setLegendInfoOpen: (state, action) => ({
       ...state,
       legendInfoOpen: action.payload
-    }),
-    setExploreRange: (state, action) => ({
-      ...state,
-      exploreRange: action.payload
     }),
     setClickedSensor: (state, action) => ({
       ...state,
@@ -179,22 +160,20 @@ export const sensorDataSlice = createSlice({
     },
   },
   selectors: {
+    selectSelectedTimeIndex: state => state.selectedTimeIndex,
     selectSensorLocations: state => state.locations,
     selectSelectedSensors: state => state.selectedSensors,
     selectSensorGeojsonData: state => state.geojsonData,
     selectClickedSensor: state => state.clickedSensor,
     selectAverageType: state => state.averageType,
-    selectLocale: state=> state.locale,
     selectSelectedAreas: state => state.selectedAreas,
     selectSensorParameter: state => state.selectedParameter,
     selectMetricIndex: state => state.metrics?.[state.selectedParameter]?.index,
     selectMetricData: state => state.metrics?.[state.selectedParameter]?.data,
     selectMetrics: state => state.metrics,
     selectBreadcrumbs: state => state.breadcrumbs,
-    selectExploreOpen: state => state.exploreOpen,
-    selectExploreDate: state => state.exploreDate,
-    selectExploreRange: state => state.exploreRange,
     selectLegendInfoOpen: state => state.legendInfoOpen,
+    selectIsLoading: state => state.isLoading,
   }
 });
 
@@ -208,16 +187,14 @@ export const {
   setSelectedSensors,
   setClickedSensor,
   setAverageType,
-  setLocale,
   setSelectedAreas,
   setSensorParameter,
   setMetricIndex,
   setMetricData,
   setBreadcrumbs,
-  setExploreOpen,
-  setExploreDate,
-  setExploreRange,
   setLegendInfoOpen,
+  setSelectedTimeIndex,
+  setIsLoading,
 } = sensorDataSlice.actions;
 
 // useSelector + a selector to read the state
@@ -227,16 +204,14 @@ export const {
   selectSensorGeojsonData,
   selectClickedSensor,
   selectAverageType,
-  selectLocale,
   selectSelectedAreas,
   selectSensorParameter,
   selectMetricIndex,
   selectMetricData,
   selectMetrics,
   selectBreadcrumbs,
-  selectExploreOpen,
-  selectExploreDate,
-  selectExploreRange,
   selectLegendInfoOpen,
+  selectSelectedTimeIndex,
+  selectIsLoading,
 } = sensorDataSlice.selectors
 

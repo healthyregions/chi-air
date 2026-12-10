@@ -1,7 +1,9 @@
 import styled from "styled-components";
 import {useSelector} from "react-redux";
-import {selectSensorParameter} from "../../store/slices/sensorDataSlice";
-import {MdOutlineWifiOff} from "react-icons/md";
+import {selectIsLoading, selectSensorParameter} from "../../store/slices/sensorDataSlice";
+import {MdOutlineUpdate, MdOutlineWifiOff} from "react-icons/md";
+import {useTranslation} from "react-i18next";
+import useConfigText from "../../i18n/useConfigText";
 import {getRange, getRangeTextColor, getUnits} from "./common";
 
 const Container = styled.div`
@@ -73,14 +75,26 @@ const Offline = styled.span`
 
 export const SensorValueDisplay = ({ showColor = true, style, value, wrapBadge = false }) => {
   const selectedParameter = useSelector(selectSensorParameter);
+  const loading = useSelector(selectIsLoading);
+  const { t } = useTranslation('panel');
+  const tc = useConfigText();
   const isOffline = value === undefined || value === null || value === '' || value === 'NaN' || value === 'None' || Number.isNaN(Number(value));
+
+  // No reading yet while data is still loading: don't report the sensor offline
+  if (isOffline && loading) {
+    return (
+      <Container style={style}>
+        <Offline style={{ color: '#005899' }}><MdOutlineUpdate size={18} /> {t('common.loadingPleaseWait')}</Offline>
+      </Container>
+    );
+  }
 
   if (isOffline) {
     return (
       <Container style={style}>
-        <Offline><MdOutlineWifiOff size={18} /> Sensor currently offline</Offline>
+        <Offline><MdOutlineWifiOff size={18} /> {t('sensor.offline')}</Offline>
         <ColorIndicator $color={'rgba(68, 68, 68, 0.2)'} $ring={'rgba(68, 68, 68, 0.3)'} />
-        <CategoryBadge $color={'rgba(68, 68, 68, 0.75)'} style={{ gridColumn: 2 }}>Unavailable</CategoryBadge>
+        <CategoryBadge $color={'rgba(68, 68, 68, 0.75)'} style={{ gridColumn: 2 }}>{t('sensor.unavailable')}</CategoryBadge>
       </Container>
     );
   }
@@ -97,7 +111,7 @@ export const SensorValueDisplay = ({ showColor = true, style, value, wrapBadge =
         <NumericalValue>{display}</NumericalValue>
         <Units>{getUnits(selectedParameter)}</Units>
       </Reading>
-      {range && <CategoryBadge $color={textColor} $wrap={wrapBadge}>{range.label}</CategoryBadge>}
+      {range && <CategoryBadge $color={textColor} $wrap={wrapBadge}>{tc('aqiLevels', range.label, 'label', range.label)}</CategoryBadge>}
     </Container>
   );
 };

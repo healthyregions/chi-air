@@ -8,11 +8,12 @@ import Slider from "@mui/material/Slider";
 import Tooltip from "@mui/material/Tooltip";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {MdOutlineCalendarMonth, MdOutlineCalendarToday} from "react-icons/md";
+import {useTranslation} from "react-i18next";
 import {
-  selectAverageType, selectExploreDate, selectExploreOpen, selectExploreRange,
-  selectMetricData, selectMetricIndex,
-  setAverageType, setExploreDate, setExploreOpen, setExploreRange
+  selectAverageType, selectMetricData, selectMetricIndex, selectSelectedTimeIndex,
+  setAverageType, setSelectedTimeIndex
 } from "../../store/slices/sensorDataSlice";
+import {selectPanelState, setPanelState} from "../../store/slices/legacyStoreSlice";
 import {
   averageTypeOptions, formatDayLabel, getDateLabel, getDefaultExploreRange, getPeriodStartDay
 } from "./common";
@@ -21,7 +22,6 @@ import {
 const TRACK_LEFT = 83;
 const TRACK_RIGHT = 88;
 const ERROR_RED = '#E4002B';
-const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 // Round button that opens/closes the card (Figma: calendar icon in a 36px circle).
 // It rides on the legend's edge, under the legend's key button (see AQColorScale).
@@ -51,6 +51,8 @@ const Card = styled.section`
     box-sizing: border-box;
     width: 500px;
     max-width: calc(100% - 1em);
+    // Phones: stop short of the map's zoom/geolocate buttons at the right edge
+    @media (max-width: 600px) { max-width: calc(100% - 1em - 44px); }
     border: 1px solid #41B6E6;
     border-radius: 8px;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 248, 252, 0.95) 100%);
@@ -117,7 +119,7 @@ const BottomRow = styled.div`
     padding: 0 21px 0 17px;
     height: 20px;
     gap: 8px;
-    @media (max-width: 600px) { padding: 0 12px; }
+    @media (max-width: 600px) { padding: 0 10px; gap: 4px; }
 `;
 
 const DateButton = styled.label`
@@ -130,7 +132,7 @@ const DateButton = styled.label`
     color: #444444;
     white-space: nowrap;
     cursor: pointer;
-    @media (max-width: 600px) { font-size: 14px; gap: 5px; }
+    @media (max-width: 600px) { font-size: 13px; gap: 4px; }
 
     svg { color: #005899; flex-shrink: 0; }
 
@@ -165,7 +167,7 @@ const Results = styled.span`
     font-size: 14px;
     color: ${({ $error }) => $error ? ERROR_RED : '#444444'};
     white-space: nowrap;
-    @media (max-width: 600px) { font-size: 12px; }
+    @media (max-width: 600px) { font-size: 11px; }
 `;
 
 const Message = styled.div`
@@ -188,21 +190,33 @@ const DatePicker = ({ label, value, onChange }) => (
 );
 
 // Slider label for one date, e.g. "April 2026" or "5:00 PM, 15 Nov 2026"
-const getThumbLabel = (date, averageType) => {
+const getThumbLabel = (date, averageType, lng) => {
   if (averageType === 'month') {
     const [y, m] = String(date).split('-').map(Number);
-    return `${MONTHS_LONG[m - 1]} ${y}`;
+    return new Intl.DateTimeFormat(lng, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, 1)));
   }
   return getDateLabel(date, averageType).full;
 };
 
-export const ExploreToggleButton = ({ style }) => {
+// The map shows the latest readings unless a date is chosen here (selectedTimeIndex)
+const useExploreOpen = () => {
   const dispatch = useDispatch();
-  const open = useSelector(selectExploreOpen);
+  const open = !!useSelector(selectPanelState)?.history;
+  const setOpen = (value) => {
+    dispatch(setPanelState({ history: value }));
+    // Closing returns the map to the latest readings
+    if (!value) { dispatch(setSelectedTimeIndex(null)); }
+  };
+  return [open, setOpen];
+};
+
+export const ExploreToggleButton = ({ style }) => {
+  const { t } = useTranslation('panel');
+  const [open, setOpen] = useExploreOpen();
   return (
-    <Tooltip arrow placement={'right'} title={open ? 'Close Explore Over Time' : 'Explore over time'}>
-      <ToggleButton style={style} $active={open} aria-pressed={open} aria-label={'Explore over time'}
-                    onClick={() => dispatch(setExploreOpen(!open))}>
+    <Tooltip arrow placement={'right'} title={open ? t('timeslider.close') : t('timeslider.open')}>
+      <ToggleButton style={style} $active={open} aria-pressed={open} aria-label={t('timeslider.open')}
+                    onClick={() => setOpen(!open)}>
         <MdOutlineCalendarMonth size={20} />
       </ToggleButton>
     </Tooltip>
@@ -215,36 +229,49 @@ export const ExploreToggleButton = ({ style }) => {
  */
 export const ExploreOverTime = () => {
   const dispatch = useDispatch();
+  const { t, i18n } = useTranslation('panel');
+  const lng = i18n.resolvedLanguage;
   const largeScreen = useMediaQuery('(min-width: 600px)');
-  const open = useSelector(selectExploreOpen);
-  const exploreDate = useSelector(selectExploreDate);
-  const storedRange = useSelector(selectExploreRange);
+  const [open] = useExploreOpen();
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
   const averageType = useSelector(selectAverageType);
   const metricIndex = useSelector(selectMetricIndex);
   const metricData = useSelector(selectMetricData);
 
-  // This interval's readings, oldest -> newest
+  // This interval's readings, oldest -> newest. `index` is the row in the Parquet file,
+  // which ParquetReaderComponent fetches for every sensor when a date is chosen.
   const rows = useMemo(() => (metricData || [])
+    .map((r, index) => ({ date: r.date, type: r.type, index }))
     .filter(r => r.type === averageType)
-    .map(r => ({ date: r.date, day: getPeriodStartDay(r.date, averageType) }))
+    .map(r => ({ ...r, day: getPeriodStartDay(r.date, averageType) }))
     .sort((a, b) => String(a.date).localeCompare(String(b.date))), [metricData, averageType]);
 
+  // Start/end dates (YYYY-MM-DD); undefined uses a default range for the interval
+  const [storedRange, setRange] = useState();
+  useEffect(() => setRange(undefined), [averageType]);
   const latestDay = rows[rows.length - 1]?.day;
   const range = useMemo(() => storedRange || getDefaultExploreRange(averageType, latestDay), [storedRange, averageType, latestDay]);
   const results = useMemo(() => rows.filter(r => r.day >= range.start && r.day <= range.end), [rows, range]);
   const loading = open && rows.length === 0;
 
-  // Keep the explored date inside the results (newest by default)
+  const selectedDate = selectedTimeIndex?.type === averageType ? selectedTimeIndex?.date : undefined;
+  const choose = (row) => row && dispatch(setSelectedTimeIndex({ index: row.index, date: row.date, type: row.type }));
+
+  // Keep the chosen date inside the results (newest by default)
   useEffect(() => {
     if (!open) { return; }
     if (!results.length) {
-      if (exploreDate) { dispatch(setExploreDate(undefined)); }
-    } else if (!results.find(r => r.date === exploreDate)) {
-      dispatch(setExploreDate(results[results.length - 1].date));
+      if (selectedTimeIndex) { dispatch(setSelectedTimeIndex(null)); }
+    } else if (!results.find(r => r.date === selectedDate)) {
+      const newest = results[results.length - 1];
+      dispatch(setSelectedTimeIndex({ index: newest.index, date: newest.date, type: newest.type }));
     }
-  }, [dispatch, open, results, exploreDate]);
+  }, [dispatch, open, results, selectedDate, selectedTimeIndex]);
 
-  const index = Math.max(0, results.findIndex(r => r.date === exploreDate));
+  // While dragging, only the label moves; the map's readings are fetched on release
+  const [dragIndex, setDragIndex] = useState(null);
+  const shownDate = dragIndex !== null ? results[dragIndex]?.date : selectedDate;
+  const index = Math.max(0, results.findIndex(r => r.date === shownDate));
   const percent = results.length > 1 ? index / (results.length - 1) : 0.5;
   // Centered over the thumb, but kept inside the card near either end of the track
   const areaRef = useRef();
@@ -259,22 +286,22 @@ export const ExploreOverTime = () => {
     const minLeft = card.left + 12 - area.left;
     const maxLeft = card.right - 12 - area.left - width;
     setLabelLeft(Math.round(Math.min(maxLeft, Math.max(minLeft, centered))));
-  }, [percent, exploreDate, averageType, largeScreen]);
+  }, [percent, shownDate, averageType, largeScreen]);
   const noResults = !loading && results.length === 0;
 
   if (!open) { return null; }
 
   return (
     <>
-      {<Card $large={largeScreen} aria-label={'Explore Over Time'}>
+      {<Card $large={largeScreen} aria-label={t('timeslider.exploreTitle')}>
         <HeaderRow>
-          <Title>Explore Over Time</Title>
+          <Title>{t('timeslider.exploreTitle')}</Title>
           <FormControl variant="outlined">
-            <DesignSelect id="exploreIntervalSelect" aria-label={'Interval'} width={largeScreen ? 157 : 130}
+            <DesignSelect id="exploreIntervalSelect" aria-label={t('timeslider.interval')} width={largeScreen ? 157 : 130}
                           value={averageType} onChange={(e) => dispatch(setAverageType(e.target.value))}>
               {averageTypeOptions.map(o => (
                 <MenuItem key={o.value} value={o.value} disabled={o.value !== 'hour' && !(metricIndex?.[o.value] > 0)}>
-                  {o.label}
+                  {t(`timeslider.averageType.${o.value}`)}
                 </MenuItem>
               ))}
             </DesignSelect>
@@ -282,29 +309,30 @@ export const ExploreOverTime = () => {
         </HeaderRow>
 
         <SliderArea ref={areaRef}>
-          {exploreDate && <ThumbLabel ref={labelRef} style={{ left: labelLeft }}>{getThumbLabel(exploreDate, averageType)}</ThumbLabel>}
+          {shownDate && <ThumbLabel ref={labelRef} style={{ left: labelLeft }}>{getThumbLabel(shownDate, averageType, lng)}</ThumbLabel>}
           <Slider
-            aria-label={'Date'}
+            aria-label={t('timeslider.date')}
             sx={sliderSx}
             min={0}
             max={Math.max(0, results.length - 1)}
             step={1}
             value={results.length > 1 ? index : 0}
             disabled={results.length < 2}
-            getAriaValueText={(i) => results[i] ? getThumbLabel(results[i].date, averageType) : ''}
-            onChange={(e, i) => results[i] && dispatch(setExploreDate(results[i].date))}
+            getAriaValueText={(i) => results[i] ? getThumbLabel(results[i].date, averageType, lng) : ''}
+            onChange={(e, i) => setDragIndex(i)}
+            onChangeCommitted={(e, i) => { setDragIndex(null); choose(results[i]); }}
           />
         </SliderArea>
 
         <BottomRow>
-          <DatePicker label={'Start date'} value={range.start}
-                      onChange={(start) => dispatch(setExploreRange({ ...range, start }))} />
-          <Results $error={noResults} role={'status'}>{loading ? 'Loading...' : `Results: ${results.length}`}</Results>
-          <DatePicker label={'End date'} value={range.end}
-                      onChange={(end) => dispatch(setExploreRange({ ...range, end }))} />
+          <DatePicker label={t('timeslider.startDate')} value={range.start}
+                      onChange={(start) => setRange({ ...range, start })} />
+          <Results $error={noResults} role={'status'}>{loading ? t('timeslider.loading') : t('timeslider.results', { count: results.length })}</Results>
+          <DatePicker label={t('timeslider.endDate')} value={range.end}
+                      onChange={(end) => setRange({ ...range, end })} />
         </BottomRow>
 
-        <Message>{noResults && 'Change start/end date or select a new interval'}</Message>
+        <Message>{noResults && t('timeslider.changeRange')}</Message>
       </Card>}
     </>
   );

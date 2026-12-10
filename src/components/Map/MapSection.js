@@ -16,6 +16,7 @@ import MapTooltipContent from "./MapTooltipContent";
 import { scaleColor } from "../../utils";
 import {
   colors,
+  chicagoBounds,
   parsedOverlays,
   pm2_5Ranges
 } from "../../config";
@@ -24,7 +25,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useChivesData } from "../../hooks/useChivesData";
 import { useChivesWorkerQuery } from "../../hooks/useChivesWorkerQuery";
 import { MapboxOverlay } from "@deck.gl/mapbox";
-import { useControl } from "react-map-gl";
+import { useControl, useMap } from "react-map-gl";
 import MapOverlayTooltipContent from "./MapOverlayTooltipContent";
 
 import {
@@ -36,17 +37,63 @@ import {
 import MapMarkerPopup from "./MapMarkerPopup";
 import {
   selectClickedSensor, selectSelectedAreas,
-  selectSelectedSensors,
+  selectSelectedSensors, selectSelectedTimeIndex,
   selectSensorGeojsonData, selectSensorParameter,
-  setClickedSensor, selectExploreOpen, selectExploreDate, selectAverageType
+  setClickedSensor
 } from "../../store/slices/sensorDataSlice";
 import {useSearchParams} from "react-router-dom";
-import {getBoundariesPath, getFeature} from "../VariablePanel/common";
+import {findSelectedRow, getBoundariesPath, getFeature} from "../VariablePanel/common";
 import useMediaQuery from "@mui/material/useMediaQuery";
+import {useTranslation} from "react-i18next";
 
 function DeckGLOverlay(props) {
   const overlay = useControl(() => new MapboxOverlay(props));
   overlay?.setProps(props);
+
+  // WORKAROUND: in interleaved mode, deck.gl draws into Mapbox's WebGL canvas, and luma.gl
+  // attaches to it with autoResize disabled. Its cached drawing-buffer size is never updated
+  // when Mapbox resizes the canvas (window resize, or browser zoom changing devicePixelRatio),
+  // so deck computes the wrong CSS-to-device pixel ratio and the layers render scaled/offset
+  // from the basemap. Keep luma's size in sync with Mapbox's canvas on every map resize.
+  // Still present in deck.gl 9.4 / luma.gl 9.4 - remove once fixed upstream.
+  const { current: mapRef } = useMap();
+  useEffect(() => {
+    const map = mapRef?.getMap();
+    if (!map || !overlay) return;
+
+    const syncCanvasSize = () => {
+      const canvasContext = overlay._deck?.device?.canvasContext;  // private API, see above
+      const canvas = map.getCanvas();
+      if (!canvasContext || !canvas) return;
+      if (canvasContext.drawingBufferWidth === canvas.width
+        && canvasContext.drawingBufferHeight === canvas.height
+        && canvasContext.cssWidth === canvas.clientWidth
+        && canvasContext.cssHeight === canvas.clientHeight) {
+        return;
+      }
+      // Assign fields directly: setDrawingBufferSize() would also write canvas.width/height,
+      // which reallocates (and clears) Mapbox's drawing buffer
+      Object.assign(canvasContext, {
+        cssWidth: canvas.clientWidth,
+        cssHeight: canvas.clientHeight,
+        devicePixelWidth: canvas.width,
+        devicePixelHeight: canvas.height,
+        drawingBufferWidth: canvas.width,
+        drawingBufferHeight: canvas.height,
+      });
+      map.triggerRepaint();
+    };
+
+    syncCanvasSize();
+    map.on('resize', syncCanvasSize);
+    // Initial load / style changes can recreate deck after this effect runs
+    map.on('load', syncCanvasSize);
+    return () => {
+      map.off('resize', syncCanvasSize);
+      map.off('load', syncCanvasSize);
+    };
+  }, [mapRef, overlay]);
+
   return null;
 }
 
@@ -71,6 +118,13 @@ const MapContainer = styled.div`
       display: none;
     }
     width: 100%;
+  }
+  @media (max-width: 599.98px) {
+    /* Fill the space above the DataPanel (see #mainContainer in index.css) */
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
   }
   @media (max-width: 768px) {
     div.mapboxgl-ctrl-bottom-right {
@@ -186,9 +240,21 @@ const NavInlineButton = styled.button`
 `;*/
 
 
-function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
+function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
   const dispatch = useDispatch();
   const largeScreen = useMediaQuery('(min-width: 600px)');
+  const { t } = useTranslation('map');
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+
+  // Target of the camera flight in progress, if any. Cleared on moveend.
+  // Lets the ResizeObserver below restart a flight that a resize interrupted.
+  const flyTargetRef = useRef(null);
+  const handlePanMap = useCallback((viewState) => {
+    handlePanMapProp(viewState);
+    // Set after starting the flight: flyTo stops any earlier flight first,
+    // and that fires the moveend that clears the previous target.
+    flyTargetRef.current = viewState;
+  }, [handlePanMapProp]);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const lon = searchParams.get('lon');
@@ -199,11 +265,6 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
   const selectedSensors = useSelector(selectSelectedSensors);
   const clickedSensor = useSelector(selectClickedSensor);
   const selectedAreas = useSelector(selectSelectedAreas);
-  const exploreOpen = useSelector(selectExploreOpen);
-  const exploreDate = useSelector(selectExploreDate);
-  const averageType = useSelector(selectAverageType);
-  // While exploring over time, sensors show the reading for the chosen date instead of the latest hour
-  const exploring = exploreOpen && !!exploreDate;
 
   // fetch pieces of state from store
   const { storedGeojson } = useChivesData();
@@ -316,7 +377,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         //return [79, 143, 197];
         return [200, 200, 200];
@@ -336,7 +397,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         return [229, 238, 245];
         //return [68, 68, 68];
@@ -368,7 +429,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         const lon = properties?.['locationLongitude'];
         const lat = properties?.['locationLatitude'];
         const z = 7;
-        id && setSearchParams({ lon, lat: lat - 0.02, z, key: 'sensor' });
+        id && setSearchParams({ lon, lat, z, key: 'sensor' });
       }
     },
     beforeId: "water",
@@ -392,7 +453,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
     pickable: true,
     stroked: true,
     filled: true,
-    extruded: false,
+    extruded: true,
     /*pointType: 'circle+text',
     getText: f => f?.properties?.name,
     getTextSize: 12,*/
@@ -402,7 +463,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         //return [79, 143, 197];
         return [100, 100, 100];
@@ -422,7 +483,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         //return [229, 238, 245];
         //return [68, 68, 68];
@@ -471,7 +532,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         return [200, 200, 200];
       }
@@ -490,7 +551,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         return [100,100,100];
       }
@@ -514,7 +575,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         popupContent: `{"id": "datasourceId"}`
       }})}
   }),
-  ], [dispatch, clickedSensor, geojsonData, selectedSensors, setSearchParams, selectedParameter, bins, largeScreen, exploring, exploreDate, averageType]);
+  ], [dispatch, selectedTimeIndex, clickedSensor, geojsonData, selectedSensors, setSearchParams, selectedParameter, bins, largeScreen]);
 
   useEffect(() => {
     setViewStateFn(setViewState);
@@ -525,6 +586,41 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       event.preventDefault();
     });
   }, []);
+
+  // Mapbox only resizes its canvas on window resize, but on mobile the map
+  // container also changes height when the DataPanel opens/closes beside it.
+  // Keep the same geographic center across the resize, so opening/closing
+  // the panel doesn't shift what the user is looking at. Skip that while the
+  // camera is animating (e.g. flying to a clicked sensor, which also opens the
+  // panel): setCenter would cancel the animation.
+  useEffect(() => {
+    let refly;
+    const observer = new ResizeObserver(() => {
+      const map = mapRef?.current;
+      if (!map) return;
+      if (map.isMoving()) {
+        map.resize();
+        // flyTo keeps aiming at the screen point that was the center when it
+        // started, so a resize mid-flight lands the target off-center. Once
+        // the resizing settles, restart the flight toward the same target.
+        clearTimeout(refly);
+        refly = setTimeout(() => {
+          if (flyTargetRef.current && mapRef?.current?.isMoving()) {
+            handlePanMap(flyTargetRef.current);
+          }
+        }, 50);
+        return;
+      }
+      const center = map.getCenter();
+      map.resize();
+      map.setCenter(center);
+    });
+    observer.observe(mapContainerRef.current);
+    return () => {
+      clearTimeout(refly);
+      observer.disconnect();
+    };
+  }, [mapRef, handlePanMap]);
 
   useEffect(() => {
     let handler = (e) => {
@@ -914,7 +1010,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
     return object && (object.title) &&
         (`${object.title} (${object.owner})\n` +
             (`${object.address}\n`) +
-            (`Monitors for: ${object.monitors.join(', ')}\n`));
+            (`${t('markerPopup.monitorsFor', { monitors: object.monitors.join(', ') })}\n`));
   }
 
   // Searched address: a pin with a 0.5 mi circle around it (Figma v3.2 "Address selected").
@@ -1072,6 +1168,14 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
             handleMapClick({ x: null, y: null, object: null }, null);
           setCensorPopupFeature(null)
         }}
+        onLoad={() => {
+          // Fit Chicago to the map's real size (on mobile, the area above the
+          // DataPanel), unless the URL already specifies a position.
+          if (!(lat && lon) && !zoom) {
+            mapRef?.current?.fitBounds(chicagoBounds, { duration: 0 });
+          }
+        }}
+        onMoveEnd={() => { flyTargetRef.current = null; }}
         onViewportLoad={(e) => {
           queryViewport({
             ...(e?.viewState || {}),
@@ -1108,7 +1212,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         <MapButtonContainer $infoPanel={panelState.info}>
           <NavInlineButtonGroup>
             <NavInlineButton
-              title="Geolocate"
+              title={t('mapControls.geolocate')}
               id="geolocate"
               onClick={() => handleGeolocate()}
             >
@@ -1118,21 +1222,21 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
 
           <NavInlineButtonGroup>
             <NavInlineButton
-              title="Zoom In"
+              title={t('mapControls.zoomIn')}
               id="zoomIn"
               onClick={() => handleZoom(0.5)}
             >
               {SVG.plus}
             </NavInlineButton>
             <NavInlineButton
-              title="Zoom Out"
+              title={t('mapControls.zoomOut')}
               id="zoomOut"
               onClick={() => handleZoom(-0.5)}
             >
               {SVG.minus}
             </NavInlineButton>
             <NavInlineButton
-              title="Reset Tilt"
+              title={t('mapControls.resetTilt')}
               id="resetTilt"
               $tilted={mapIsTilted}
               onClick={() => resetTilt()}
@@ -1146,7 +1250,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         <GeocoderContainer>
           <Geocoder
             id="Geocoder"
-            placeholder={"Search for address..."}
+            placeholder={t('geocoder.placeholder')}
             API_KEY={MAPBOX_ACCESS_TOKEN}
             onChange={handleGeocoder}
             height={36}
@@ -1200,11 +1304,11 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
               if (typeof value === 'object' && value?.sort) {
                 return (
                   <div key={`sensor-popup-${key}`}>
-                    Arrays Unsupported: {key}
+                    {t('sensorPopup.arraysUnsupported', { key })}
                   </div>
                 );
               } else if (typeof value === 'object' && !value?.sort) {
-                return (<div key={`sensor-popup-${key}`}>Objects Unsupported: {key}</div>);
+                return (<div key={`sensor-popup-${key}`}>{t('sensorPopup.objectsUnsupported', { key })}</div>);
               }
               return <li key={`sensor-popup-${key}`}>{key}: {value}</li>
             })}

@@ -1,5 +1,6 @@
 import {useEffect, useState} from 'react';
 import styled from 'styled-components';
+import {useTranslation} from 'react-i18next';
 
 // Figma v3.2 "Loading": five brand shapes in a row over a white-to-light-blue gradient.
 // Designer's note: pick any 3 random shapes, rotate clockwise by 90deg at 500ms using ease-in.
@@ -52,11 +53,12 @@ const Shape = ({ turn, children }) => (
 );
 
 const LoadingMessage = () => {
+  const { t } = useTranslation('common');
   const turns = useTurns(5);
 
   return (
   <Page role="status" aria-live="polite">
-    <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Loading…</span>
+    <span style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>{t('loading.message')}</span>
     <Row>
       {/* Diamond: light top half, dark bottom half */}
       <Shape turn={turns[0]}>

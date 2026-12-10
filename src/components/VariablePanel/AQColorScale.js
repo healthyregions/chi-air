@@ -13,6 +13,8 @@ import {LHeader} from "./common";
 import OverlaysColorLegend from "./OverlaysColorLegend";
 import Legend from "../Map/Legend";
 import {ExploreToggleButton} from "./ExploreOverTime";
+import {useTranslation} from "react-i18next";
+import useConfigText from "../../i18n/useConfigText";
 
 // "How do I interpret this?" (Figma v3.2 note: AQI info moved here from the main panel)
 const InfoToggle = styled.button`
@@ -53,7 +55,7 @@ const ColorScaleContainer = styled.div`
   border: 1px solid rgba(65, 182, 230, 1);
   width: 433px;
   left: ${({ $open }) => $open ? '2rem' : '0'};
-  top: ${({ $large }) => $large ? '2rem' : '0'};
+  top: ${({ $large }) => $large ? '2rem' : 'auto'};
   background: rgba( 255, 255, 255, 0.85 );
   box-shadow: 0 8px 32px 0 rgba( 31, 38, 135, 0.85 );
   backdrop-filter: blur( 20px );
@@ -117,6 +119,8 @@ export const AQColorScale = () => {
   const selectedParameter = useSelector(selectSensorParameter);
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const mapParams = useSelector(selectMapParams);
+  const { t } = useTranslation('panel');
+  const tc = useConfigText();
 
   const infoOpen = useSelector(selectLegendInfoOpen);
   const handleOpenClose = () => dispatch(setPanelState({ key: !panelState.key }));
@@ -125,23 +129,23 @@ export const AQColorScale = () => {
     <ColorScaleContainer $large={largeScreen} $open={panelState.key}>
       <Grid container spacing={0} style={{ fontFamily: 'Lexend', fontWeight: 200 }} justifyContent={'center'}>
         <Grid justifyContent={'end'}>
-          {selectedParameter === 'nowcast_aqi' && <LHeader>EPA PM 2.5 Air Quality Index</LHeader>}
-          {selectedParameter === 'clarity_pm25' && <LHeader>Fine Particulate Matter </LHeader>}
-          {selectedParameter === 'clarity_no2' && <LHeader>Nitrogen Dioxide</LHeader>}
+          {selectedParameter === 'nowcast_aqi' && <LHeader>{t('colorScale.title.aqi')}</LHeader>}
+          {selectedParameter === 'clarity_pm25' && <LHeader>{t('colorScale.title.pm25')}</LHeader>}
+          {selectedParameter === 'clarity_no2' && <LHeader>{t('colorScale.title.no2')}</LHeader>}
         </Grid>
       </Grid>
       <Grid container spacing={0} style={{ fontFamily: 'Lexend', fontWeight: 200, marginBottom: '1rem', marginTop:'0.5rem' }}>
         {selectedParameter === 'nowcast_aqi' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={'EPA’s PM2.5 Air Quality Index (AQI)'}>AQI-PM2.5</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.aqi')}>AQI-PM2.5</Tooltip>
         </Grid>}
         {selectedParameter === 'clarity_pm25' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={'Particle Matter from fine particulates, 2.5 micrometers or less in diameter'}>PM2.5</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.pm25')}>PM2.5</Tooltip>
         </Grid>}
         {selectedParameter === 'clarity_no2' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={'Nitrogen Dioxide'}>NO₂</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.no2')}>NO₂</Tooltip>
         </Grid>}
         <Grid size={1}></Grid>
-        <Grid size={8}>Level of Health Concern</Grid>
+        <Grid size={8}>{t('colorScale.levelOfHealthConcern')}</Grid>
       </Grid>
 
       { pm2_5Ranges?.map(({ pm25_min, pm25_max, aqi_min, aqi_max, no2_min, no2_max, label, color, border}, index) =>
@@ -155,7 +159,8 @@ export const AQColorScale = () => {
               style={{
                 display: 'block',
                 backgroundColor: color,
-                border: `1px solid ${border}`,
+                opacity: '75%',
+                border: `2px solid ${border}`,
                 borderRadius: '10px',
                 width: '16px',
                 height: '16px',
@@ -163,7 +168,7 @@ export const AQColorScale = () => {
             ></span>
           </Grid>
           <Grid size={8}>
-            <span style={{padding:0, margin:'0 0 0 .25em', fontWeight: 800, color: (label === 'Good' || label === 'Moderate') ? border : color}}>{label}</span>
+            <span style={{padding:0, margin:'0 0 0 .25em', fontWeight: 800, color: (label === 'Good' || label === 'Moderate') ? border : color}}>{tc('aqiLevels', label, 'label', label)}</span>
           </Grid>
         </Grid>
       )}
@@ -173,12 +178,12 @@ export const AQColorScale = () => {
       <OverlaysColorLegend></OverlaysColorLegend>
 
       <InfoToggle $open={infoOpen} aria-expanded={infoOpen} aria-controls={'legend-info'} onClick={() => dispatch(setLegendInfoOpen(!infoOpen))}>
-        <MdChevronRight size={20} /> How do I interpret this?
+        <MdChevronRight size={20} /> {t('colorScale.howToInterpret')}
       </InfoToggle>
       {infoOpen && <InfoBody id={'legend-info'}><ParameterExplanation parameter={selectedParameter} /></InfoBody>}
 
-      <Tooltip arrow placement={'right'} title={panelState.key ? 'Hide legend' : 'Show legend'}>
-        <button onClick={handleOpenClose} id="showHideRight" aria-label={'Legend'} aria-pressed={!!panelState.key} className={panelState.key ? 'active' : 'hidden'}><MdOutlineList size={20} /></button>
+      <Tooltip arrow placement={'right'} title={panelState.key ? t('colorScale.hideLegend') : t('colorScale.showLegend')}>
+        <button onClick={handleOpenClose} id="showHideRight" aria-label={t('colorScale.legend')} aria-pressed={!!panelState.key} className={panelState.key ? 'active' : 'hidden'}><MdOutlineList size={20} /></button>
       </Tooltip>
       <ExploreToggleButton style={largeScreen
         ? { top: '68px', right: panelState.key ? '-18px' : '-58px', transition: '500ms all' }

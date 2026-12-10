@@ -4,8 +4,10 @@ import {
   selectSelectedSensors, selectSensorGeojsonData,
   selectSensorLocations, selectSensorParameter,
   setAverageType, setClickedSensor,
-  selectExploreOpen, selectExploreDate, setExploreDate
+  selectSelectedTimeIndex, setSelectedTimeIndex
 } from "../../../store/slices/sensorDataSlice";
+import {selectPanelState} from "../../../store/slices/legacyStoreSlice";
+import {useTranslation} from "react-i18next";
 import styled from "styled-components";
 import FormControl from "@mui/material/FormControl";
 import Select from "@mui/material/Select";
@@ -143,6 +145,7 @@ const convertGeoJsonToCsv = (geojsonData, selectedParameter, separator = ',') =>
 };
 
 const CopyLinkToClipboard = () => {
+  const { t } = useTranslation('panel');
   const [copied, setCopied] = useState(false);
   const timer = useRef();
 
@@ -162,17 +165,18 @@ const CopyLinkToClipboard = () => {
 
   return (
     <div style={{ position: 'relative' }}>
-      <Tooltip arrow title={copied ? '' : 'Copy link to this sensor'}>
-        <IconButton onClick={copyLink} aria-label={'Copy link to this sensor'}>
+      <Tooltip arrow title={copied ? '' : t('sensor.copyLinkSensor')}>
+        <IconButton onClick={copyLink} aria-label={t('sensor.copyLinkSensor')}>
           <MdLink size={28} style={{ transform: 'rotate(-45deg)' }} />
         </IconButton>
       </Tooltip>
-      {copied && <CopiedBadge role={'status'}><MdCheckCircle size={16} color={'#41B6E6'} /> Copied</CopiedBadge>}
+      {copied && <CopiedBadge role={'status'}><MdCheckCircle size={16} color={'#41B6E6'} /> {t('sensor.copied')}</CopiedBadge>}
     </div>
   );
 };
 
 const DownloadMenu = ({ selectedParameter, geojsonData, compact = false }) => {
+  const { t } = useTranslation('panel');
   const [anchorEl, setAnchorEl] = useState(null);
   const close = () => setAnchorEl(null);
 
@@ -184,14 +188,14 @@ const DownloadMenu = ({ selectedParameter, geojsonData, compact = false }) => {
 
   return (
     <>
-      <PanelLink variant={'text'} onClick={(e) => setAnchorEl(e.currentTarget)} aria-label={'Download'} title={compact ? 'Download' : undefined}>
-        {!compact && 'Download'} <MdOutlineFileDownload size={compact ? 20 : 16} />
+      <PanelLink variant={'text'} onClick={(e) => setAnchorEl(e.currentTarget)} aria-label={t('details.download')} title={compact ? t('details.download') : undefined}>
+        {!compact && t('details.download')} <MdOutlineFileDownload size={compact ? 20 : 16} />
       </PanelLink>
       <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={close}>
-        <ListSubheader>Downloads all data from current session</ListSubheader>
+        <ListSubheader>{t('details.downloadSession')}</ListSubheader>
         <MenuItem onClick={() => { downloadCsv(); close(); }}>CSV</MenuItem>
         <MenuItem onClick={() => { downloadGeoJson(); close(); }}>GeoJSON</MenuItem>
-        <ListSubheader>Downloads all data for current indicator</ListSubheader>
+        <ListSubheader>{t('details.downloadIndicator')}</ListSubheader>
         <MenuItem onClick={() => { downloadParquet(); close(); }}>Parquet</MenuItem>
       </Menu>
     </>
@@ -200,6 +204,7 @@ const DownloadMenu = ({ selectedParameter, geojsonData, compact = false }) => {
 
 export const ClickedSensorPanel = () => {
   const dispatch = useDispatch();
+  const { t } = useTranslation('panel');
   const [, setSearchParams] = useSearchParams();
   const largeScreen = useMediaQuery('(min-width: 600px)');
 
@@ -216,9 +221,10 @@ export const ClickedSensorPanel = () => {
   const [selectedDate, setSelectedDate] = useState();
   useEffect(() => setSelectedDate(undefined), [clickedSensor, averageType, selectedParameter]);
   // While exploring over time, the chart highlights the date shown on the map (and vice versa)
-  const exploreOpen = useSelector(selectExploreOpen);
-  const exploreDate = useSelector(selectExploreDate);
-  useEffect(() => { if (exploreOpen && exploreDate) { setSelectedDate(exploreDate); } }, [exploreOpen, exploreDate, clickedSensor]);
+  const exploreOpen = !!useSelector(selectPanelState)?.history;
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+  const exploreDate = selectedTimeIndex?.index && selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
+  useEffect(() => { if (exploreDate) { setSelectedDate(exploreDate); } }, [exploreDate, clickedSensor]);
 
   const clickedLocation = getLocation(locations, clickedSensor);
   const { latestValue } = getMetadata({ parameter: selectedParameter, datasourceId: clickedSensor, geojsonData });
@@ -227,7 +233,6 @@ export const ClickedSensorPanel = () => {
     ?.filter(d => d.type === averageType)
     ?.map(r => ({ date: r.date, value: r[clickedSensor] })) || [];
   const selectedRow = selectedDate ? chartData.find(d => d.date === selectedDate) : undefined;
-  const intervalOption = averageTypeOptions.find(o => o.value === averageType);
 
   // The latest hourly reading shows "updated ..."; anything else describes the reading shown
   const showingLatestHour = averageType === 'hour' && !selectedRow;
@@ -247,8 +252,8 @@ export const ClickedSensorPanel = () => {
   return (
     <>
       <HeaderRow>
-        <Tooltip arrow title={'Back'}>
-          <IconButton aria-label={'Back'} onClick={() => dispatch(setClickedSensor()) && setSearchParams({})}>
+        <Tooltip arrow title={t('sensor.back')}>
+          <IconButton aria-label={t('sensor.back')} onClick={() => dispatch(setClickedSensor()) && setSearchParams({})}>
             <MdArrowCircleLeft size={33} />
           </IconButton>
         </Tooltip>
@@ -257,11 +262,11 @@ export const ClickedSensorPanel = () => {
       </HeaderRow>
 
       {canPage && <IndentedRow $align={'center'} style={{ justifyContent: 'flex-start', gap: '0.5rem', marginTop: '4px' }}>
-        <IconButton aria-label={'Previous sensor'} onClick={() => pageSensor(-1)}><MdChevronLeft size={20} /></IconButton>
+        <IconButton aria-label={t('sensor.previous')} onClick={() => pageSensor(-1)}><MdChevronLeft size={20} /></IconButton>
         <span style={{ fontFamily: 'Space Grotesk', fontSize: '14px', color: '#444444' }}>
-          Sensor {selectedSensors.indexOf(clickedSensor) + 1} of {selectedSensors.length}
+          {t('sensor.position', { index: selectedSensors.indexOf(clickedSensor) + 1, count: selectedSensors.length })}
         </span>
-        <IconButton aria-label={'Next sensor'} onClick={() => pageSensor(1)}><MdChevronRight size={20} /></IconButton>
+        <IconButton aria-label={t('sensor.next')} onClick={() => pageSensor(1)}><MdChevronRight size={20} /></IconButton>
       </IndentedRow>}
 
       <IndentedRow style={{ marginTop: canPage ? '12px' : '21px' }}>
@@ -269,9 +274,9 @@ export const ClickedSensorPanel = () => {
           ? <LastUpdatedDisplay datasourceId={clickedSensor} style={{ margin: 0 }} />
           : <LastUpdatedDisplay
               style={{ margin: 0 }}
-              label={`past ${intervalOption?.adjective} average`}
+              label={t(`lastUpdated.pastAverage.${averageType}`)}
               detail={displayedLabel.full}
-              tooltip={`Average reading for ${displayedLabel.full}`}
+              tooltip={t(`lastUpdated.viewingPastAverage.${averageType}`, { date: displayedLabel.full })}
             />}
         <DownloadMenu selectedParameter={selectedParameter} geojsonData={geojsonData} compact={!largeScreen} />
       </IndentedRow>
@@ -282,14 +287,14 @@ export const ClickedSensorPanel = () => {
           {(() => {
             const options = averageTypeOptions.map(o => (
               <MenuItem key={o.value} value={o.value} disabled={o.value !== 'hour' && !(metricIndex?.[o.value] > 0)}>
-                {o.label}
+                {t(`timeslider.averageType.${o.value}`)}
               </MenuItem>
             ));
             const onChange = (e) => dispatch(setAverageType(e.target.value));
             // Phones: a text link ("Hourly ▾"); larger screens: the boxed Figma dropdown
             return largeScreen
-              ? <DesignSelect id="averageTypeSelect" aria-label={'Interval'} width={157} value={averageType} onChange={onChange}>{options}</DesignSelect>
-              : <Select id="averageTypeSelect" aria-label={'Interval'} variant={'outlined'} sx={compactIntervalSelectSx} value={averageType} onChange={onChange}>{options}</Select>;
+              ? <DesignSelect id="averageTypeSelect" aria-label={t('timeslider.interval')} width={157} value={averageType} onChange={onChange}>{options}</DesignSelect>
+              : <Select id="averageTypeSelect" aria-label={t('timeslider.interval')} variant={'outlined'} sx={compactIntervalSelectSx} value={averageType} onChange={onChange}>{options}</Select>;
           })()}
         </FormControl>
       </IndentedRow>
@@ -301,7 +306,11 @@ export const ClickedSensorPanel = () => {
         selectedDate={selectedDate}
         onSelect={(row) => {
           setSelectedDate(row.date);
-          if (exploreOpen) { dispatch(setExploreDate(row.date)); }
+          if (exploreOpen) {
+            // Show the same date on the map (index = the row in the Parquet file)
+            const index = metricData?.findIndex(r => r.type === averageType && r.date === row.date);
+            if (index >= 0) { dispatch(setSelectedTimeIndex({ index, date: row.date, type: averageType })); }
+          }
         }}
         showValues={averageType !== 'hour'}
       />

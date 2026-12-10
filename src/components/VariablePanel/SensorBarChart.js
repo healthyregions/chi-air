@@ -2,6 +2,7 @@ import styled from "styled-components";
 import Tooltip from "@mui/material/Tooltip";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {MdChevronLeft, MdChevronRight} from "react-icons/md";
+import {useTranslation} from "react-i18next";
 import {formatValueWithUnits, getDateLabel, getRange, getRangeTextColor} from "./common";
 
 // Figma v3.2: 10px bars, 4px apart, max 105px tall, labels below every 6th bar
@@ -117,6 +118,7 @@ const EmptyMessage = styled.div`
  */
 export const SensorBarChart = ({ data = [], averageType, selectedParameter, selectedDate, onSelect = () => {}, pageSize = 25, showValues = false }) => {
   const [page, setPage] = useState(0);
+  const { t } = useTranslation('panel');
 
   // Reset to the newest page when the interval or pollutant changes
   const prevKey = useRef();
@@ -136,14 +138,14 @@ export const SensorBarChart = ({ data = [], averageType, selectedParameter, sele
   const maxValue = useMemo(() => pageData.reduce((max, d) => Math.max(max, Number(d.value)), 0), [pageData]);
 
   if (pageData.length === 0) {
-    return <EmptyMessage>No readings available for this interval.</EmptyMessage>;
+    return <EmptyMessage>{t('chart.noReadings')}</EmptyMessage>;
   }
 
   const selected = selectedDate ?? readings[0]?.date;
 
   return (
     <ChartRow>
-      <PageButton aria-label={'Show older readings'} disabled={page >= numPages - 1} onClick={() => setPage(page + 1)}>
+      <PageButton aria-label={t('chart.older')} disabled={page >= numPages - 1} onClick={() => setPage(page + 1)}>
         <MdChevronLeft size={24} />
       </PageButton>
 
@@ -179,7 +181,7 @@ export const SensorBarChart = ({ data = [], averageType, selectedParameter, sele
         </AxisLabels>
       </Plot>
 
-      <PageButton aria-label={'Show newer readings'} disabled={page === 0} onClick={() => setPage(page - 1)}>
+      <PageButton aria-label={t('chart.newer')} disabled={page === 0} onClick={() => setPage(page - 1)}>
         <MdChevronRight size={24} />
       </PageButton>
     </ChartRow>

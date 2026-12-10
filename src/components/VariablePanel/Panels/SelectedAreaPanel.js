@@ -4,12 +4,13 @@ import {MdArrowCircleLeft} from "react-icons/md";
 import {useDispatch, useSelector} from "react-redux";
 import {
   removeSensorsFromSelection,
-  selectMetricData, selectSelectedAreas, selectSelectedSensors,
+  selectMetricData, selectSelectedAreas, selectSelectedSensors, selectSelectedTimeIndex,
   selectSensorGeojsonData, selectSensorParameter,
   setClickedSensor, setSelectedAreas
 } from "../../../store/slices/sensorDataSlice";
+import {useTranslation} from "react-i18next";
 import {
-  formatLongDate, formatTime, getMetadata, getRange, getRangeTextColor, parseUtcTimestamp, useSelectorAsState
+  formatLongDate, formatTime, getDateLabel, getMetadata, getRange, getRangeTextColor, parseUtcTimestamp, useSelectorAsState
 } from "../common";
 import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
 
@@ -126,24 +127,28 @@ const titleCase = (value) => String(value || '').split(' ')
   .map(word => word ? word[0].toUpperCase() + word.substring(1).toLowerCase() : word).join(' ');
 
 // "Greater Grand Crossing", "Zip code 60609" or "Ward 12"
-const getAreaTitle = (selections) => {
+const getAreaTitle = (selections, t) => {
   const names = [
     ...(selections?.community || []).map(titleCase),
-    ...(selections?.zip || []).map(z => `Zip code ${z}`),
-    ...(selections?.ward || []).map(w => `Ward ${w}`),
+    ...(selections?.zip || []).map(z => t('selectedArea.zipTitle', { zip: z })),
+    ...(selections?.ward || []).map(w => t('areaSelection.wardOption', { number: w })),
   ];
-  return names.length ? names.join(', ') : 'Sensors in location';
+  return names.length ? names.join(', ') : t('selectedArea.sensorsInLocation');
 };
 
 const isOffline = (value) => value === undefined || value === null || value === '' || Number.isNaN(Number(value));
 
 export const SelectedAreaPanel = () => {
   const dispatch = useDispatch();
+  const { t } = useTranslation('panel');
   const [selections, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
   const selectedSensors = useSelector(selectSelectedSensors);
   const selectedParameter = useSelector(selectSensorParameter);
   const metricData = useSelector(selectMetricData);
   const geojsonData = useSelector(selectSensorGeojsonData);
+  // A date chosen in "Explore Over Time" replaces the latest readings
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+  const rowType = selectedTimeIndex?.index ? selectedTimeIndex.type : 'hour';
 
   // Readings for every sensor arrive with the first hourly row
   const firstHourlyRow = metricData?.find((r) => r.type === 'hour');
@@ -159,38 +164,39 @@ export const SelectedAreaPanel = () => {
   return (
     <>
       <HeaderRow>
-        <Tooltip arrow title={'Back'}>
-          <BackButton aria-label={'Back'} onClick={goBack}><MdArrowCircleLeft size={33} /></BackButton>
+        <Tooltip arrow title={t('sensor.back')}>
+          <BackButton aria-label={t('sensor.back')} onClick={goBack}><MdArrowCircleLeft size={33} /></BackButton>
         </Tooltip>
-        <AreaName>{getAreaTitle(selections)}</AreaName>
+        <AreaName>{getAreaTitle(selections, t)}</AreaName>
       </HeaderRow>
 
       <Indented>
         <LastUpdatedDisplay timestamp={firstHourlyRow?.date} style={{ margin: '22px 0 0' }} />
 
-        {loading ? <p style={{ fontFamily: 'Space Grotesk', fontSize: '14px' }}>Loading, Please Wait...</p> : <TableScroller>
+        {loading ? <p style={{ fontFamily: 'Space Grotesk', fontSize: '14px' }}>{t('common.loadingPleaseWait')}</p> : <TableScroller>
           <Table>
             <thead>
               <tr>
                 <th colSpan={2}>{valueHeader}</th>
-                <th>Sensor name</th>
-                <th>Last updated</th>
+                <th>{t('selectedArea.sensorName')}</th>
+                <th>{rowType === 'hour' ? t('selectedArea.lastUpdated') : t(`lastUpdated.pastAverage.${rowType}`)}</th>
               </tr>
             </thead>
             <tbody>
               {selectedSensors?.map((s) => {
-                const { feature, latestRow, latestValue } = getMetadata({ parameter: selectedParameter, geojsonData, datasourceId: s });
+                const { feature, latestRow, latestValue } = getMetadata({ parameter: selectedParameter, geojsonData, datasourceId: s, selectedTimeIndex });
                 const offline = isOffline(latestValue);
                 const range = offline ? undefined : getRange(Number(latestValue), selectedParameter);
                 const textColor = offline ? OFFLINE_COLOR : getRangeTextColor(range);
                 const display = offline ? '?' : (selectedParameter === 'nowcast_aqi' ? Math.round(Number(latestValue)) : Number(latestValue).toFixed(1));
                 const utc = parseUtcTimestamp(latestRow?.date);
-                const updated = utc && !Number.isNaN(utc.getTime()) ? `${formatTime(utc)}, ${formatLongDate(utc)}` : '';
+                const updated = rowType !== 'hour' ? getDateLabel(latestRow?.date, rowType).full
+                  : utc && !Number.isNaN(utc.getTime()) ? `${formatTime(utc)}, ${formatLongDate(utc)}` : '';
                 const name = feature?.properties?.name || s;
                 return (
                   <tr key={`selected-sensor-${s}`} onClick={() => dispatch(setClickedSensor(s))}>
                     <td><Dot $color={offline ? OFFLINE_DOT : range?.color} $border={offline ? OFFLINE_DOT : range?.border} /></td>
-                    <td><Value $color={textColor} title={offline ? 'Sensor currently offline' : undefined}>{display}</Value></td>
+                    <td><Value $color={textColor} title={offline ? t('sensor.offline') : undefined}>{display}</Value></td>
                     <td><NameLink onClick={(e) => { e.stopPropagation(); dispatch(setClickedSensor(s)); }}>{name}</NameLink></td>
                     <td><Updated>{updated}</Updated></td>
                   </tr>

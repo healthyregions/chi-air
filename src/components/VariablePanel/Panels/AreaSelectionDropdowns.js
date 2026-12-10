@@ -18,6 +18,7 @@ import Box from "@mui/material/Box";
 import InputBase from "@mui/material/InputBase";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
+import {useTranslation} from "react-i18next";
 
 // Figma v3.2 "Geocoder search suggestions": search row, light-blue divider, then options in Lexend
 // with the typed text in grey and the rest of the name in blue
@@ -41,7 +42,7 @@ const HomeDropdownCard = styled.div`
   left: ${({ $isHomeVariant, $largeScreen, $type }) => {
       if (!$isHomeVariant || !$largeScreen) return 0;
       if ($type === 'community') return 0;
-      if ($type === 'ward') return '15rem';
+      if ($type === 'ward') return '22rem';
       if ($type === 'zip') return '12rem';
       return 0;
   }};
@@ -135,7 +136,7 @@ const HomeDropdownEmpty = styled.div`
 `;
 
 const ASDHeader = styled(SGBody)`
-    padding: .4rem 0 0 .4rem;
+    padding: 0 .4rem;
     font-size: 12px;
     font-weight: ${({ $variant }) => $variant === 'home' ? 400 : 200};
     font-family: Space Grotesk,serif;
@@ -150,6 +151,7 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
   const navigate = useNavigate();
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const mapParams = useSelector(selectMapParams);
+  const { t } = useTranslation('panel');
 
   // Keep track of our anchor element
   const [anchorEl, setAnchorEl] = useState(null);
@@ -205,16 +207,19 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
   const hasSelection = selections?.zip?.length > 0 || selections?.community?.length > 0 || selections?.ward?.length > 0;
   const isHomeVariant = variant === 'home';
 
-  const prettyTypeName = useCallback((t) => t === 'zip' ? isHomeVariant ? 'Zip code' : 'Zip' : t === 'community' ? 'Community' : isHomeVariant ? 'Ward' : 'Wards', [isHomeVariant]);
+  const prettyTypeName = useCallback((key) => key === 'zip'
+    ? (isHomeVariant ? t('areaSelection.tabs.zipCode') : t('areaSelection.tabs.zip'))
+    : key === 'community' ? t('areaSelection.tabs.community') : (isHomeVariant ? t('areaSelection.tabs.ward') : t('areaSelection.tabs.wards')), [isHomeVariant, t]);
 
   const options = useMemo(() => {
     return [...new Set(locations?.filter(l => !!l[type])?.map(l => l[type]))];
   }, [type, locations]);
 
   // When displaying, we need to transform / pretty print our possible values
-  const format = (value, type) => {
+  // (display only - selection always uses the raw value, see filteredOptions)
+  const format = useCallback((value, type) => {
     if (type === 'ward') {
-      return `Ward ${value}`;
+      return t('areaSelection.wardOption', { number: value });
     } else if (type === 'community') {
       // capitalize each word
       const words = value?.split(' ');
@@ -223,32 +228,23 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
       })?.join(' ');
     }
     return value;
-  }
+  }, [t]);
 
-  // When user selects an option, we need to undo the transformation above to select their choice
-  const unformat = (value, type) => {
-    if (type === 'ward') {
-      return value.split(' ')?.[1];
-    } else if (type === 'community') {
-      return value?.toUpperCase();
-    }
-    return value;
-  }
-
+  // Each option keeps its raw value (used for selection / lookups) next to its display label,
+  // so translated labels (e.g. "Distrito electoral 12") never need to be parsed back.
   const filteredOptions = useMemo(() => {
-    const ops = options.map(o => o.split(' ').map(o => format(o, type)).join(' '));
+    const ops = options.map(raw => ({ raw, label: format(raw, type) }));
+    const sorted = type !== 'ward'
+      ? ops.sort((a, b) => a.label < b.label ? -1 : a.label > b.label ? 1 : 0)
+      : ops.sort((a, b) => Number(a.raw) - Number(b.raw));
 
     if (!searchTerm) {
-      return type !== 'ward' ? ops.sort() : ops.sort((a, b) => {
-        return Number(a?.split(' ')[1]) - Number(b?.split(' ')[1])
-      });
+      return sorted;
     }
 
     const normalizedSearch = searchTerm.toLowerCase();
-    return (type !== 'ward' ? ops.sort() : ops.sort((a, b) => {
-      return Number(a?.split(' ')[1]) - Number(b?.split(' ')[1])
-    })).filter((option) => option?.toLowerCase().includes(normalizedSearch));
-  }, [options, searchTerm, type]);
+    return sorted.filter((option) => option?.label?.toLowerCase().includes(normalizedSearch));
+  }, [options, searchTerm, type, format]);
 
   return(
     <>
@@ -256,15 +252,19 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
         // When the dropdowns are hidden (an area is selected), keep the "Find" header above the selection
         !isHomeVariant && !(noSelection || !showSelectedAreas) && <Grid container fullWidth>
           <Grid size>
-            <ASDHeader $variant={variant}><strong>Find</strong> your community, zip code, or ward</ASDHeader>
+            <ASDHeader $variant={variant}><strong>{t('areaSelection.find')}</strong> {t('areaSelection.findAll')}</ASDHeader>
           </Grid>
         </Grid>
       }
 
       {(noSelection || !showSelectedAreas) && <Grid container position={isHomeVariant ? undefined : 'relative'} justifyContent={isHomeVariant ? 'center' : 'flex-start'} alignItems={'center'} columnGap={isHomeVariant ? 2 : (largeScreen ? '18px' : '10px')} flexWrap={isHomeVariant ? 'wrap' : 'nowrap'} rowGap={isHomeVariant ? 1 : 0} direction={isHomeVariant ? (largeScreen ? 'row' : 'column') : 'row'}>
-        {!isHomeVariant && <ASDHeader as={'span'} $variant={variant} style={{ padding: 0, fontSize: '16px', fontWeight: 400, color: '#444444', marginRight: '0.25rem' }}><strong style={{ fontWeight: 700 }}>Find</strong> your</ASDHeader>}
+        {!isHomeVariant && <ASDHeader as={'span'} $variant={variant} style={{ padding: 0, fontSize: '16px', fontWeight: 400, color: '#444444', marginRight: '0.25rem' }}><strong style={{ fontWeight: 700 }}>{t('areaSelection.find')}</strong> {t('areaSelection.your')}</ASDHeader>}
         {[ 'community', 'zip', 'ward' ]?.map((key) => <Grid size={isHomeVariant ? true : 'auto'} key={key} textAlign={'center'}>
           <LButton
+            disableRipple
+            sx={{
+              '&:hover': { backgroundColor: '#00000000' }   // transparent background
+            }}
             id={`basic-button-${key}`}
             size={'small'}
             aria-controls={open ? 'basic-menu' : undefined}
@@ -276,7 +276,6 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
               fontFamily: 'Lexend,sans-serif',
               fontSize: '1.5rem',
               fontWeight: 500,
-              textDecoration: type===key ? 'underline' : 'none',
               borderRadius: '0.75rem',
               lineHeight: 'normal',
               textTransform: 'none',
@@ -302,20 +301,20 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
                     autoFocus
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder={`Search`}
+                    placeholder={t('areaSelection.search')}
                   />
-                  <LButton variant={'text'} size={'small'} aria-label={'Close'} onClick={handleClose} style={{ minWidth: 0, padding: 0 }}>
+                  <LButton variant={'text'} size={'small'} aria-label={t('areaSelection.close')} onClick={handleClose} style={{ minWidth: 0, padding: 0 }}>
                     <MdClose size={18} style={{ color: '#005899' }} />
                   </LButton>
                 </HomeDropdownSearchRow>
                 <HomeDropdownDivider />
                 <HomeDropdownOptions>
-                  {filteredOptions.length > 0 ? filteredOptions.map((option) => {
-                    const matches = match(option, searchTerm, { insideWords: true });
-                    const parts = parse(option, matches);
+                  {filteredOptions.length > 0 ? filteredOptions.map(({ raw, label }) => {
+                    const matches = match(label, searchTerm, { insideWords: true });
+                    const parts = parse(label, matches);
 
                     return (
-                      <HomeDropdownOption key={option} type="button" onClick={() => handleChange(unformat(option, type), type)}>
+                      <HomeDropdownOption key={raw} type="button" onClick={() => handleChange(raw, type)}>
                         <Grid container justifyContent={'space-between'} flexWrap={'nowrap'}>
                           <Grid size>
                             {parts.map((part, index) => (part.highlight ? (
@@ -324,11 +323,11 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
                               <span key={index}>{part.text}</span>
                             )))}
                           </Grid>
-                          <Grid size={'auto'} paddingLeft={'8px'}><HomeDropdownNumber>{comareaIdMap[unformat(option, type)]}</HomeDropdownNumber></Grid>
+                          <Grid size={'auto'} paddingLeft={'8px'}><HomeDropdownNumber>{comareaIdMap[raw]}</HomeDropdownNumber></Grid>
                         </Grid>
                       </HomeDropdownOption>
                     );
-                  }) : <HomeDropdownEmpty>No options</HomeDropdownEmpty>}
+                  }) : <HomeDropdownEmpty>{t('areaSelection.noOptions')}</HomeDropdownEmpty>}
                 </HomeDropdownOptions>
               </HomeDropdownCard>
             </ClickAwayListener>
@@ -338,12 +337,12 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
 
       {showSelectedAreas && (!noSelection || hasSelection) && <Grid container width={'100%'} spacing={0} margin={'0.3rem'} alignItems={'center'} display={'flex'} flexDirection={"row"} justifyContent={'space-between'} fontFamily={'Lexend'}>
         <Grid size>
-          {selections?.community?.length > 0 && <span><LLabel>Community:</LLabel> {format(selections?.community?.[0], 'community')} ({comareaIdMap[selections?.community?.[0]]})</span>}
-          {selections?.zip?.length > 0 && <span><LLabel>Zip code:</LLabel> {selections?.zip?.[0]}</span>}
-          {selections?.ward?.length > 0 && <span><LLabel>Ward:</LLabel> {selections?.ward?.[0]}</span>}
+          {selections?.community?.length > 0 && <span><LLabel>{t('areaSelection.labels.community')}</LLabel> {format(selections?.community?.[0], 'community')} ({comareaIdMap[selections?.community?.[0]]})</span>}
+          {selections?.zip?.length > 0 && <span><LLabel>{t('areaSelection.labels.zipCode')}</LLabel> {selections?.zip?.[0]}</span>}
+          {selections?.ward?.length > 0 && <span><LLabel>{t('areaSelection.labels.ward')}</LLabel> {selections?.ward?.[0]}</span>}
         </Grid>
         <Grid size={2}>
-          <LButton variant={'text'} size={'small'} onClick={clearSelection}><FaTimes /></LButton>
+          <LButton variant={'text'} size={'small'} onClick={clearSelection} aria-label={t('areaSelection.clear')}><FaTimes /></LButton>
         </Grid>
       </Grid>}
     </>
