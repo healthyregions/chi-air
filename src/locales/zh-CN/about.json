@@ -65,7 +65,7 @@
         "answer": "美国 EPA 科学家审查并批准了 Clarity Node-S 传感器的性能以及 Clarity 的数据清洗和数据质量保证与质量控制流程后，EPA 和美国林务局于 2025 年 7 月 23 日开始在 EPA <airnowLink>AirNow.gov 网站</airnowLink>上的 <fasmLink>火灾与烟雾地图（FASM）</fasmLink>中显示来自 Clarity Node-S 空气传感器的 PM2.5 数据。Clarity Node-S 传感器目前是经美国 EPA 批准、可直接在 FASM 中显示传感器数据的两款市售低成本指示性传感器之一（另一款是 PurpleAir 传感器）。据 Clarity 报告，已有超过 550 台 Clarity Node-S 空气质量传感器在 FASM 上提供 PM2.5 数据，大大扩展了 EPA 空气监测站使用监管级联邦参比监测仪（FRM）和联邦等效监测仪（FEM）所获得的空气质量测量范围，而且这一数量仍在增长。EPA 对 Clarity 传感器性能和数据 QA/QC 流程的批准，以及将其纳入 EPA 的 FASM，促进了终端用户对 Clarity 数据的直接使用，例如洛杉矶联合学区的 Clarity “Know Your Air”网络（位于南海岸空气质量管理区（SCAQMD）管辖范围内）。同样，我们使用经 EPA 批准的 Clarity 数据，并采取了多项措施来保护数据，确保向公众发布高质量的数据。这些措施包括：",
         "list": {
           "item1": "我们正与 CDPH 和 Clarity 合作开展网络维护，检查并跟踪传感器和网络的运行状况；",
-          "item2": "我们在芝加哥地区的多个 EPA 空气监测站放置了三台一组的 Clarity 传感器，目前正在进行并置比对研究，以评估 Clarity 传感器在 PM2.5 和 NO2 方面相对于 EPA 监管级 FRM/FEM 的性能。这项研究将使我们能够为 Clarity 传感器生成芝加哥专用的校准方程，并评估 Clarity 全球校准方程对芝加哥的代表性。About Page Revisions-6-Under Protocol"
+          "item2": "我们在芝加哥地区的多个 EPA 空气监测站放置了三台一组的 Clarity 传感器，目前正在进行并置比对研究，以评估 Clarity 传感器在 PM2.5 和 NO2 方面相对于 EPA 监管级 FRM/FEM 的性能。这项研究将使我们能够为 Clarity 传感器生成芝加哥专用的校准方程，并评估 Clarity 全球校准方程对芝加哥的代表性。"
         }
       },
       "dataRegulations": {
