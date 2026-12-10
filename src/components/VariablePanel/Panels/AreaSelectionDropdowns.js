@@ -257,8 +257,8 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
         </Grid>
       }
 
-      {(noSelection || !showSelectedAreas) && <Grid container position={isHomeVariant ? undefined : 'relative'} justifyContent={isHomeVariant ? 'center' : 'flex-start'} alignItems={'center'} columnGap={isHomeVariant ? 2 : (largeScreen ? '18px' : '10px')} flexWrap={isHomeVariant ? 'wrap' : 'nowrap'} rowGap={isHomeVariant ? 1 : 0} direction={isHomeVariant ? (largeScreen ? 'row' : 'column') : 'row'}>
-        {!isHomeVariant && <ASDHeader as={'span'} $variant={variant} style={{ padding: 0, fontSize: '16px', fontWeight: 400, color: '#444444', marginRight: '0.25rem' }}><strong style={{ fontWeight: 700 }}>{t('areaSelection.find')}</strong> {t('areaSelection.your')}</ASDHeader>}
+      {(noSelection || !showSelectedAreas) && <Grid container position={isHomeVariant ? undefined : 'relative'} justifyContent={isHomeVariant ? 'center' : 'flex-start'} alignItems={'center'} columnGap={isHomeVariant ? 2 : (largeScreen ? '18px' : '10px')} flexWrap={'wrap'} rowGap={isHomeVariant ? 1 : '8px'} direction={isHomeVariant ? (largeScreen ? 'row' : 'column') : 'row'}>
+        {!isHomeVariant && <ASDHeader as={'span'} $variant={variant} style={{ padding: 0, fontSize: '16px', fontWeight: 400, color: '#444444', marginRight: '0.25rem', whiteSpace: 'nowrap' }}><strong style={{ fontWeight: 700 }}>{t('areaSelection.find')}</strong> {t('areaSelection.your')}</ASDHeader>}
         {[ 'community', 'zip', 'ward' ]?.map((key) => <Grid size={isHomeVariant ? true : 'auto'} key={key} textAlign={'center'}>
           <LButton
             disableRipple

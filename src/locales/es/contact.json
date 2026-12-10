@@ -10,7 +10,9 @@
     "message": "Mensaje",
     "messagePlaceholder": "Su mensaje...",
     "send": "Enviar",
-    "sentConfirmation": "Sus comentarios se han enviado"
+    "sentConfirmation": "Sus comentarios se han enviado",
+    "purpose": "Motivo",
+    "submit": "Enviar"
   },
   "messageTypes": {
     "general": "General",

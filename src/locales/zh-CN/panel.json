@@ -48,7 +48,11 @@
       "no2": "二氧化氮"
     },
     "levelOfHealthConcern": "健康关注程度",
-    "report": "报告"
+    "report": "报告",
+    "howToInterpret": "如何解读这些信息？",
+    "hideLegend": "隐藏图例",
+    "showLegend": "显示图例",
+    "legend": "图例"
   },
   "colorCoding": {
     "title": {
@@ -69,7 +73,13 @@
     "copyLink": "复制链接",
     "exploreHistorical": "查看历史趋势并下载",
     "loading": "加载中",
-    "pleaseWait": "请稍候..."
+    "pleaseWait": "请稍候...",
+    "copied": "已复制",
+    "back": "返回",
+    "previous": "上一个传感器",
+    "next": "下一个传感器",
+    "position": "第 {{index}} 个传感器，共 {{count}} 个",
+    "copyLinkSensor": "复制此传感器的链接"
   },
   "lastUpdated": {
     "tooltip": "每小时更新：{{date}}",
@@ -132,14 +142,18 @@
   },
   "selectedArea": {
     "sensorsInLocation": "该地点的传感器",
-    "name": "名称"
+    "name": "名称",
+    "zipTitle": "邮编 {{zip}}",
+    "sensorName": "传感器名称",
+    "lastUpdated": "最后更新"
   },
   "areaSelection": {
     "tabs": {
       "community": "社区",
       "zip": "邮编",
       "zipCode": "邮政编码",
-      "ward": "选区"
+      "ward": "选区",
+      "wards": "选区"
     },
     "wardOption": "第 {{number}} 选区",
     "search": "搜索",
@@ -151,7 +165,10 @@
       "zipCode": "邮政编码：",
       "ward": "选区："
     },
-    "orYour": "或选择您的"
+    "orYour": "或选择您的",
+    "find": "查找",
+    "your": "您的",
+    "findAll": "您的社区、邮编或选区"
   },
   "chart": {
     "startOfWeek": "每周开始日期",
@@ -163,7 +180,10 @@
       "summer": "夏季",
       "fall": "秋季",
       "autumn": "秋季"
-    }
+    },
+    "noReadings": "此时间间隔没有可用读数。",
+    "older": "显示较早的读数",
+    "newer": "显示较新的读数"
   },
   "timeslider": {
     "title": "随时间变化",
@@ -187,6 +207,15 @@
     },
     "chooseRange": "点击开始/结束日期以选择新的范围。",
     "weekOf": "{{date}} 当周",
-    "monthOf": "{{date}}"
+    "monthOf": "{{date}}",
+    "exploreTitle": "随时间探索",
+    "open": "随时间探索",
+    "close": "关闭随时间探索",
+    "interval": "时间间隔",
+    "date": "日期",
+    "startDate": "开始日期",
+    "endDate": "结束日期",
+    "loading": "加载中...",
+    "changeRange": "更改开始/结束日期或选择新的时间间隔"
   }
 }

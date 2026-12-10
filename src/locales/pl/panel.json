@@ -48,7 +48,11 @@
       "no2": "Dwutlenek azotu"
     },
     "levelOfHealthConcern": "Poziom zagrożenia dla zdrowia",
-    "report": "Raport"
+    "report": "Raport",
+    "howToInterpret": "Jak to interpretować?",
+    "hideLegend": "Ukryj legendę",
+    "showLegend": "Pokaż legendę",
+    "legend": "Legenda"
   },
   "colorCoding": {
     "title": {
@@ -69,7 +73,13 @@
     "copyLink": "Kopiuj link",
     "exploreHistorical": "Zobacz trendy historyczne i pobierz dane",
     "loading": "ŁADOWANIE",
-    "pleaseWait": "Proszę czekać..."
+    "pleaseWait": "Proszę czekać...",
+    "copied": "Skopiowano",
+    "back": "Wstecz",
+    "previous": "Poprzedni czujnik",
+    "next": "Następny czujnik",
+    "position": "Czujnik {{index}} z {{count}}",
+    "copyLinkSensor": "Kopiuj link do tego czujnika"
   },
   "lastUpdated": {
     "tooltip": "Aktualizowane co godzinę: {{date}}",
@@ -132,14 +142,18 @@
   },
   "selectedArea": {
     "sensorsInLocation": "Czujniki w tej lokalizacji",
-    "name": "Nazwa"
+    "name": "Nazwa",
+    "zipTitle": "Kod pocztowy {{zip}}",
+    "sensorName": "Nazwa czujnika",
+    "lastUpdated": "Ostatnia aktualizacja"
   },
   "areaSelection": {
     "tabs": {
       "community": "Dzielnica",
       "zip": "Kod pocztowy",
       "zipCode": "Kod pocztowy",
-      "ward": "Okręg"
+      "ward": "Okręg",
+      "wards": "Okręgi"
     },
     "wardOption": "Okręg {{number}}",
     "search": "Szukaj",
@@ -151,7 +165,10 @@
       "zipCode": "Kod pocztowy:",
       "ward": "Okręg wyborczy:"
     },
-    "orYour": "Lub wybierz"
+    "orYour": "Lub wybierz",
+    "find": "Wyszukaj",
+    "your": "według:",
+    "findAll": "swoją dzielnicę, kod pocztowy lub okręg"
   },
   "chart": {
     "startOfWeek": "Początek tygodnia",
@@ -163,7 +180,10 @@
       "summer": "Lato",
       "fall": "Jesień",
       "autumn": "Jesień"
-    }
+    },
+    "noReadings": "Brak odczytów dla tego interwału.",
+    "older": "Pokaż starsze odczyty",
+    "newer": "Pokaż nowsze odczyty"
   },
   "timeslider": {
     "title": "Zmiany w czasie",
@@ -187,6 +207,15 @@
     },
     "chooseRange": "Kliknij datę początkową lub końcową, aby wybrać nowy zakres.",
     "weekOf": "Tydzień od {{date}}",
-    "monthOf": "Miesiąc: {{date}}"
+    "monthOf": "Miesiąc: {{date}}",
+    "exploreTitle": "Przeglądaj w czasie",
+    "open": "Przeglądaj w czasie",
+    "close": "Zamknij przeglądanie w czasie",
+    "interval": "Interwał",
+    "date": "Data",
+    "startDate": "Data początkowa",
+    "endDate": "Data końcowa",
+    "loading": "Ładowanie...",
+    "changeRange": "Zmień datę początkową/końcową lub wybierz nowy interwał"
   }
 }

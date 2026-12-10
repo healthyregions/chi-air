@@ -48,7 +48,11 @@
       "no2": "Dióxido de nitrógeno"
     },
     "levelOfHealthConcern": "Nivel de preocupación por la salud",
-    "report": "Informe"
+    "report": "Informe",
+    "howToInterpret": "¿Cómo interpreto esto?",
+    "hideLegend": "Ocultar leyenda",
+    "showLegend": "Mostrar leyenda",
+    "legend": "Leyenda"
   },
   "colorCoding": {
     "title": {
@@ -69,7 +73,13 @@
     "copyLink": "Copiar enlace",
     "exploreHistorical": "Explorar tendencias históricas y descargar",
     "loading": "CARGANDO",
-    "pleaseWait": "Espere por favor..."
+    "pleaseWait": "Espere por favor...",
+    "copied": "Copiado",
+    "back": "Volver",
+    "previous": "Sensor anterior",
+    "next": "Sensor siguiente",
+    "position": "Sensor {{index}} de {{count}}",
+    "copyLinkSensor": "Copiar el enlace a este sensor"
   },
   "lastUpdated": {
     "tooltip": "Se actualiza cada hora: {{date}}",
@@ -132,14 +142,18 @@
   },
   "selectedArea": {
     "sensorsInLocation": "Sensores en esta ubicación",
-    "name": "Nombre"
+    "name": "Nombre",
+    "zipTitle": "Código postal {{zip}}",
+    "sensorName": "Nombre del sensor",
+    "lastUpdated": "Última actualización"
   },
   "areaSelection": {
     "tabs": {
-      "community": "Área comunitaria",
+      "community": "Comunidad",
       "zip": "Código postal",
       "zipCode": "Código postal",
-      "ward": "Distrito"
+      "ward": "Distrito",
+      "wards": "Distritos"
     },
     "wardOption": "Distrito electoral {{number}}",
     "search": "Buscar",
@@ -151,7 +165,10 @@
       "zipCode": "Código postal:",
       "ward": "Distrito electoral:"
     },
-    "orYour": "O su"
+    "orYour": "O su",
+    "find": "Busque",
+    "your": "su",
+    "findAll": "su área comunitaria, código postal o distrito"
   },
   "chart": {
     "startOfWeek": "Inicio de la semana",
@@ -163,7 +180,10 @@
       "summer": "Verano",
       "fall": "Otoño",
       "autumn": "Otoño"
-    }
+    },
+    "noReadings": "No hay lecturas disponibles para este intervalo.",
+    "older": "Mostrar lecturas anteriores",
+    "newer": "Mostrar lecturas más recientes"
   },
   "timeslider": {
     "title": "Cambio a lo largo del tiempo",
@@ -187,6 +207,15 @@
     },
     "chooseRange": "Haga clic en la fecha de inicio o de fin para elegir un nuevo rango.",
     "weekOf": "Semana del {{date}}",
-    "monthOf": "Mes de {{date}}"
+    "monthOf": "Mes de {{date}}",
+    "exploreTitle": "Explorar en el tiempo",
+    "open": "Explorar en el tiempo",
+    "close": "Cerrar la exploración en el tiempo",
+    "interval": "Intervalo",
+    "date": "Fecha",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin",
+    "loading": "Cargando...",
+    "changeRange": "Cambie la fecha de inicio o de fin, o seleccione un nuevo intervalo"
   }
 }

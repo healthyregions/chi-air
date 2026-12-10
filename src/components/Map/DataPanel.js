@@ -97,9 +97,10 @@ const BRAND_DARK_BLUE = '#005899';
 
 const PanelRow = styled.div`
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 1rem;
+    gap: 8px 1rem;
 `;
 
 const DropdownHeader = styled.label`
@@ -122,6 +123,8 @@ const PanelLink = styled(LButton)`
     font-size: 16px;
     font-weight: 500;
     line-height: normal;
+    // Translated labels move to their own line instead of breaking mid-label
+    white-space: nowrap;
     &.Mui-disabled {
         color: ${TEXT_COLOR}80;
     }
@@ -253,7 +256,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
       {currentPage === 'root' && <>
         {/* Figma v3.2: the selected-area view replaces the pollutant/search controls */}
         {(clickedSensor ? largeScreen : !(selectedSensors?.length > 0)) && <>
-          <PanelRow style={{ justifyContent: 'flex-start', alignItems: 'flex-start', gap: 0 }}>
+          <PanelRow style={{ justifyContent: 'flex-start', alignItems: 'flex-start', gap: 0, flexWrap: 'nowrap' }}>
             <div style={{ width: largeScreen ? '222px' : '173px' }}>
               <DropdownHeader htmlFor="paramSelect">{t('dataPanel.selectPollutant')}</DropdownHeader>
               <FormControl variant="outlined">

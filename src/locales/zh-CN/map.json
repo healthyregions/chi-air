@@ -6,7 +6,18 @@
     "home": "首页",
     "addCommunityContext": "添加社区背景信息",
     "indicator": "指标",
-    "whatIsParam": "什么是 {{param}}？"
+    "whatIsParam": "什么是 {{param}}？",
+    "homepage": "首页",
+    "languageTitle": "语言：{{language}}",
+    "resetMap": "重置地图",
+    "resetMapTitle": "清除选择并重置地图",
+    "communityContext": "社区背景信息",
+    "selectPollutant": "选择污染物",
+    "selectNetwork": "选择传感器网络",
+    "networkTooltip": "地图上显示的空气质量传感器网络",
+    "hidePanel": "隐藏主面板",
+    "showPanel": "显示主面板",
+    "mainPanel": "主面板"
   },
   "geocoder": {
     "header": "<strong>搜索</strong>任意芝加哥地址",
