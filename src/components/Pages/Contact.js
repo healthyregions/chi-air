@@ -1,18 +1,14 @@
 import styled from 'styled-components';
 import { NavBar } from '../../components';
-import {Container, Snackbar} from "@mui/material";
-import {GradientBackground, LButton, SGBody} from "../VariablePanel/common";
+import {Snackbar} from "@mui/material";
 import TextField from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
-import InputLabel from "@mui/material/InputLabel";
-import FormControl from "@mui/material/FormControl";
 import Box from "@mui/material/Box";
 import {useState} from "react";
-import Grid from "@mui/material/Grid";
-import useMediaQuery from "@mui/material/useMediaQuery";
-import {FaPaperPlane} from "@react-icons/all-files/fa/FaPaperPlane";
+import {DesignSelect} from "../VariablePanel/DesignSelect";
+import {PageContainer, PageLead, PageTitle, PrimaryButton} from "../Layout/PageHero";
 
+// Figma v3.2 "Contact Us"
 const ContactPageContent = styled.div`
     width: 100%;
     display: flex;
@@ -23,9 +19,85 @@ const ContactPageContent = styled.div`
     text-align:left;
 `;
 
-const Contact = () => {
-  const largeScreen = useMediaQuery('(min-width: 600px)');
+// White at the top, fading to light blue behind the lower half of the form
+const Hero = styled.section`
+    position: relative;
+    padding: 89px 0 121px;
+    background: linear-gradient(180deg, #ffffff 0px, #ffffff 463px, rgba(65, 182, 230, 0.25) 100%);
+    @media (max-width: 600px) { padding: 40px 0 64px; }
+`;
 
+// Decorative 2x2 circles at the left
+const Circles = styled.div`
+    position: absolute;
+    left: max(2rem, calc(50% - 592px));
+    top: 561px;
+    display: grid;
+    grid-template-columns: 125px 125px;
+    span { display: block; width: 125px; height: 125px; border-radius: 50%; }
+    @media (max-width: 900px) { display: none; }
+`;
+
+const Form = styled(Box)`
+    display: grid;
+    grid-template-columns: 215px 215px;
+    column-gap: 33px;
+    row-gap: 26px;
+    justify-content: end;
+    margin-top: 81px;
+    @media (max-width: 600px) {
+        grid-template-columns: 1fr;
+        margin-top: 40px;
+    }
+`;
+
+const Field = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    ${({ $wide }) => $wide ? 'grid-column: 1 / -1; justify-self: end; width: 355px; max-width: 100%;' : ''}
+    ${({ $column }) => $column ? `grid-column: ${$column};` : ''}
+    @media (max-width: 600px) {
+        grid-column: 1;
+        width: 100%;
+    }
+`;
+
+const FieldLabel = styled.label`
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 16px;
+    color: #444444;
+`;
+
+const SubmitRow = styled.div`
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 14px;
+`;
+
+const fieldSx = {
+  '& .MuiOutlinedInput-root': {
+    borderRadius: '8px',
+    background: '#ffffff',
+    fontFamily: 'Space Grotesk, sans-serif',
+    fontSize: '16px',
+    color: '#444444',
+    '& fieldset, &:hover fieldset, &.Mui-focused fieldset': { border: '1px solid #005899' },
+    '&.Mui-focused fieldset': { boxShadow: '0 0 0 2px rgba(65, 182, 230, 0.4)' },
+    '&.Mui-error fieldset': { borderColor: '#E4002B' },
+  },
+  '& .MuiOutlinedInput-input': { height: '47px', padding: '0 15px', boxSizing: 'border-box' },
+  '& .MuiFormHelperText-root': { margin: '4px 0 0', fontFamily: 'Space Grotesk, sans-serif' },
+};
+
+const messageSx = {
+  ...fieldSx,
+  '& .MuiOutlinedInput-root': { ...fieldSx['& .MuiOutlinedInput-root'], padding: '12px 15px', alignItems: 'flex-start', minHeight: '160px' },
+  '& .MuiOutlinedInput-input': { padding: 0 },
+};
+
+const Contact = () => {
   const googleFormUrl = `${process.env.REACT_APP_EMAIL_FORM_URL}`
   const slackFormUrl = `${process.env.REACT_APP_SLACK_FORM_SUBMISSION_URL}`
 
@@ -74,44 +146,44 @@ const Contact = () => {
 
   const isValidName = (propValue) => {
     if (!propValue) {
-      setFormErrors({ ...formErrors, Contact_Name: 'Name is required' });
+      setFormErrors(prev => ({ ...prev, Contact_Name: 'Name is required' }));
       return false;
     }
-    setFormErrors({ ...formErrors, Contact_Name: '' });
+    setFormErrors(prev => ({ ...prev, Contact_Name: '' }));
     return true;
   }
 
   const isValidEmail = (propValue) => {
     if (!propValue) {
-      setFormErrors({...formErrors, Contact_Email: 'Email is required'});
+      setFormErrors(prev => ({ ...prev, Contact_Email: 'Email is required' }));
       return false;
     } else if (!emailRegexPattern.test(propValue)) {
-      setFormErrors({...formErrors, Contact_Email: 'Must be a valid email address'});
+      setFormErrors(prev => ({ ...prev, Contact_Email: 'Must be a valid email address' }));
       return false;
     }
-    setFormErrors({...formErrors, Contact_Email: ''});
+    setFormErrors(prev => ({ ...prev, Contact_Email: '' }));
     return true;
   }
 
   const isValidPhone = (propValue) => {
     if (!propValue) {
       // Empty is a valid case for phone (which is optional)
-      setFormErrors({...formErrors, Contact_Phone: ''});
+      setFormErrors(prev => ({ ...prev, Contact_Phone: '' }));
       return true;
     } else if (!phoneRegexPattern.test(propValue)) {
-      setFormErrors({...formErrors, Contact_Phone: 'Must be a valid phone number'});
+      setFormErrors(prev => ({ ...prev, Contact_Phone: 'Must be a valid phone number' }));
       return false;
     }
-    setFormErrors({...formErrors, Contact_Phone: ''});
+    setFormErrors(prev => ({ ...prev, Contact_Phone: '' }));
     return true;
   }
 
   const isValidMessage = (propValue) => {
     if (!propValue) {
-      setFormErrors({...formErrors, Message: 'Please enter your message'});
+      setFormErrors(prev => ({ ...prev, Message: 'Please enter your message' }));
       return false;
     }
-    setFormErrors({...formErrors, Message: ''});
+    setFormErrors(prev => ({ ...prev, Message: '' }));
     return true;
   }
 
@@ -190,50 +262,65 @@ const Contact = () => {
     }
   };
 
+  const fieldProps = (name) => ({
+    name,
+    id: `contact-${name}`,
+    value: formData[name],
+    onChange: handleChange,
+    error: !!formErrors[name],
+    helperText: formErrors[name],
+    fullWidth: true,
+    sx: fieldSx,
+  });
+
   return (
     <ContactPageContent>
       <NavBar />
 
-      <GradientBackground $largeScreen={largeScreen} style={{ maxHeight: '100vh', flexGrow: 1, marginBottom: 0 }}>
-        <Container maxWidth="sm">
-          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Grid container spacing={1} justifyContent={'center'} textAlign={'center'} marginTop={'2rem'}>
-              <Grid size={12} style={{ fontFamily: 'Lexend', fontSize: '48px', fontWeight: 700, color: '#005899' }}>
-                Contact Us
-              </Grid>
-            </Grid>
-            <Grid container spacing={3} textAlign={'center'} marginTop={'0.5rem'}>
-              <Grid size={12}>
-                <SGBody>Hit a problem? Want to share feedback or feature suggestions?</SGBody>
-              </Grid>
-            </Grid>
+      <Hero>
+        <Circles aria-hidden={'true'}>
+          <span style={{ background: '#005899' }} />
+          <span style={{ background: '#E1F1FA' }} />
+          <span style={{ background: '#41B6E6' }} />
+          <span style={{ background: '#CFE4EF' }} />
+        </Circles>
 
-            <FormControl fullWidth style={{ marginTop: '2rem' }}>
-              <InputLabel id="message-type-select-label">Message Type</InputLabel>
-              <Select
-                variant={'filled'}
-                labelId="message-type-select-label"
-                id="message-type-select"
-                label="Message Type"
-                name="Category"
-                value={formData.Category}
-                //error={!!formErrors.Category}
-                //helperText={formErrors.type}
-                onChange={handleChange}
-              >
+        <PageContainer>
+          <PageTitle>Contact Us</PageTitle>
+          <PageLead>Hit a problem? Want to share feedback or feature suggestions?</PageLead>
+
+          <Form component="form" noValidate onSubmit={handleSubmit}>
+            <Field $wide>
+              <FieldLabel htmlFor="message-type-select">Purpose</FieldLabel>
+              <DesignSelect id="message-type-select" name="Category" width={'100%'} value={formData.Category}
+                            onChange={(e) => handleChange({ target: { name: 'Category', value: e.target.value } })}>
                 {messageTypes?.map((type, index) =>
                   <MenuItem key={`select-option-${index}`} value={type}>{type}</MenuItem>
                 )}
-              </Select>
-            </FormControl>
+              </DesignSelect>
+            </Field>
 
-            <TextField label="Name" name="Contact_Name" placeholder="Your Name" error={!!formErrors.Contact_Name} helperText={formErrors.Contact_Name} value={formData.Contact_Name} onChange={handleChange} required fullWidth />
-            <TextField label="Email" name="Contact_Email" type="email" placeholder="greetings@you.com" error={!!formErrors.Contact_Email} helperText={formErrors.Contact_Email} value={formData.Contact_Email} onChange={handleChange} required fullWidth />
-            <TextField label="Phone (optional)" name="Contact_Phone" type="phone" placeholder="111-867-5309" error={!!formErrors.Contact_Phone} helperText={formErrors.Contact_Phone} value={formData.Contact_Phone} onChange={handleChange} fullWidth />
-            <TextField label="Message" name="Message" placeholder="Your message..." error={!!formErrors.Message} helperText={formErrors.Message} value={formData.Message} onChange={handleChange} multiline minRows={5} maxRows={10} required fullWidth />
+            <Field>
+              <FieldLabel htmlFor="contact-Contact_Name">Name*</FieldLabel>
+              <TextField {...fieldProps('Contact_Name')} required autoComplete="name" />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="contact-Contact_Email">Email*</FieldLabel>
+              <TextField {...fieldProps('Contact_Email')} type="email" required autoComplete="email" />
+            </Field>
+            <Field $column={2}>
+              <FieldLabel htmlFor="contact-Contact_Phone">Phone (optional)</FieldLabel>
+              <TextField {...fieldProps('Contact_Phone')} type="tel" autoComplete="tel" sx={{ ...fieldSx, '& .MuiOutlinedInput-root': { ...fieldSx['& .MuiOutlinedInput-root'], background: 'transparent' } }} />
+            </Field>
+            <Field $wide>
+              <FieldLabel htmlFor="contact-Message">Message</FieldLabel>
+              <TextField {...fieldProps('Message')} required multiline minRows={5} maxRows={12} sx={messageSx} />
+            </Field>
 
-            <LButton type="submit" variant="outlined" loading={submitting}>Send <FaPaperPlane style={{ marginLeft: '0.5rem' }} /></LButton>
-          </Box>
+            <SubmitRow>
+              <PrimaryButton type="submit" variant="contained" loading={submitting}>Submit &rarr;</PrimaryButton>
+            </SubmitRow>
+          </Form>
 
           <Snackbar
             open={submitted}
@@ -242,8 +329,10 @@ const Contact = () => {
             onClose={handleClose}
             message="Feedback has been sent"
           />
-        </Container>
-      </GradientBackground>
+        </PageContainer>
+      </Hero>
+
+      <NavBar asFooter={true} />
     </ContactPageContent>
   );
 }

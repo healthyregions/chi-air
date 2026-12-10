@@ -5,7 +5,8 @@ import styled from "styled-components";
 
 // deck GL and helper function import
 import { MapView, FlyToInterpolator } from "@deck.gl/core";
-import {GeoJsonLayer, IconLayer, ScatterplotLayer} from "@deck.gl/layers";
+import {GeoJsonLayer, IconLayer, LineLayer, ScatterplotLayer, TextLayer} from "@deck.gl/layers";
+import destination from "@turf/destination";
 import { fitBounds } from "@math.gl/web-mercator";
 import MapboxGLMap, {Popup} from "react-map-gl";
 import { DataFilterExtension, FillStyleExtension } from "@deck.gl/extensions";
@@ -37,7 +38,7 @@ import {
   selectClickedSensor, selectSelectedAreas,
   selectSelectedSensors,
   selectSensorGeojsonData, selectSensorParameter,
-  setClickedSensor
+  setClickedSensor, selectExploreOpen, selectExploreDate, selectAverageType
 } from "../../store/slices/sensorDataSlice";
 import {useSearchParams} from "react-router-dom";
 import {getBoundariesPath, getFeature} from "../VariablePanel/common";
@@ -198,6 +199,11 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
   const selectedSensors = useSelector(selectSelectedSensors);
   const clickedSensor = useSelector(selectClickedSensor);
   const selectedAreas = useSelector(selectSelectedAreas);
+  const exploreOpen = useSelector(selectExploreOpen);
+  const exploreDate = useSelector(selectExploreDate);
+  const averageType = useSelector(selectAverageType);
+  // While exploring over time, sensors show the reading for the chosen date instead of the latest hour
+  const exploring = exploreOpen && !!exploreDate;
 
   // fetch pieces of state from store
   const { storedGeojson } = useChivesData();
@@ -310,7 +316,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
       if (isSensorOffline(latest)) {
         //return [79, 143, 197];
         return [200, 200, 200];
@@ -330,7 +336,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
       if (isSensorOffline(latest)) {
         return [229, 238, 245];
         //return [68, 68, 68];
@@ -396,7 +402,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
       if (isSensorOffline(latest)) {
         //return [79, 143, 197];
         return [100, 100, 100];
@@ -416,7 +422,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
       if (isSensorOffline(latest)) {
         //return [229, 238, 245];
         //return [68, 68, 68];
@@ -465,7 +471,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
       if (isSensorOffline(latest)) {
         return [200, 200, 200];
       }
@@ -484,7 +490,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = exploring ? data?.find(d => d.type === averageType && d.date === exploreDate)?.value : data?.find(() => true)?.value;
       if (isSensorOffline(latest)) {
         return [100,100,100];
       }
@@ -508,7 +514,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         popupContent: `{"id": "datasourceId"}`
       }})}
   }),
-  ], [dispatch, clickedSensor, geojsonData, selectedSensors, setSearchParams, selectedParameter, bins, largeScreen]);
+  ], [dispatch, clickedSensor, geojsonData, selectedSensors, setSearchParams, selectedParameter, bins, largeScreen, exploring, exploreDate, averageType]);
 
   useEffect(() => {
     setViewStateFn(setViewState);
@@ -911,15 +917,57 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
             (`Monitors for: ${object.monitors.join(', ')}\n`));
   }
 
+  // Searched address: a pin with a 0.5 mi circle around it (Figma v3.2 "Address selected").
+  // The circle sits under the sensors; the pin, radius line and label sit above them.
   const geocoderLayers = useMemo(() => {
     const lat = searchParams.get('lat');
     const lon = searchParams.get('lon');
     const key = searchParams.get('key');
-    if (!lat || !lon || key) { return []; }
+    if (!lat || !lon || key) { return { under: [], over: [] }; }
+
+    const center = [+lon, +lat];
+    const radiusMiles = 0.5;
+    const edge = destination(center, radiusMiles, 120, { units: 'miles' }).geometry.coordinates;
+    const middle = destination(center, radiusMiles / 2, 120, { units: 'miles' }).geometry.coordinates;
+
+    const radiusLayer = new ScatterplotLayer({
+      id: 'geocoder-radius',
+      data: [{ coordinates: center }],
+      getPosition: d => d.coordinates,
+      getRadius: radiusMiles * 1609.344,
+      radiusUnits: 'meters',
+      getFillColor: [65, 182, 230, 64],
+      stroked: false,
+    });
+
+    const radiusLineLayer = new LineLayer({
+      id: 'geocoder-radius-line',
+      data: [{ from: center, to: edge }],
+      getSourcePosition: d => d.from,
+      getTargetPosition: d => d.to,
+      getColor: [0, 88, 153, 255],
+      getWidth: 1.5,
+      widthUnits: 'pixels',
+    });
+
+    const radiusLabelLayer = new TextLayer({
+      id: 'geocoder-radius-label',
+      data: [{ position: middle, text: `${radiusMiles} mi` }],
+      getPosition: d => d.position,
+      getText: d => d.text,
+      getAngle: -30,
+      getAlignmentBaseline: 'bottom',
+      getPixelOffset: [4, -2],
+      getSize: 18,
+      getColor: [0, 88, 153, 255],
+      fontFamily: 'Lexend, sans-serif',
+      fontWeight: 500,
+      characterSet: 'auto',
+    });
 
     const iconLayer = new IconLayer({
       id: 'geocoder-icon',
-      data: [{ coordinates: [+lon, +lat] }],
+      data: [{ coordinates: center }],
       getPosition: d => d.coordinates,
       getPixelOffset: [0, -7],
       getColor: d => [0, 88, 153, 255],
@@ -932,24 +980,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       getSize: 40,
       pickable: true
     });
-
-    const radiusLayer = new ScatterplotLayer({
-      id: 'geocoder-radius',
-      data: [{ coordinates: [+lon, +lat] }],
-
-      getFillColor: [65, 182, 230, 128],
-      getPosition: d => d.coordinates,
-      getRadius: d => 200,
-      radiusUnits: 'meters',
-      getLineWidth: 0,
-      lineWidthScale: 1,
-      lineWidthUnits: 'pixels',
-      radiusScale: 10,
-      radiusMaxPixels: 200,
-      radiusMinPixels: 20,
-      opacity: 0.25,
-    });
-    return [radiusLayer, iconLayer];
+    return { under: [radiusLayer], over: [radiusLineLayer, radiusLabelLayer, iconLayer] };
   }, [searchParams]);
 
 
@@ -958,7 +989,8 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
     const lon = searchParams.get('lon');
     const lat = searchParams.get('lat');
     const key = searchParams.get('key');
-    if (!lat || !lon || !key) { return; }
+    // Clear the outline when the selection changes to an address or nothing
+    if (!lat || !lon || !key) { setSelectedAreaLayers([]); return; }
 
     const name = selectedAreas[key]?.find(() => true);
     fetch(getBoundariesPath(key)).then(async resp => {
@@ -968,8 +1000,10 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       const selectedArea = feature ? [new GeoJsonLayer({
         id: 'selected-areas',
         data: { type: "FeatureCollection", features: [feature] },
-        getFillColor: [65, 182, 230, 75],
+        getFillColor: [65, 182, 230, 64],
         getLineColor: [65, 182, 230, 255],
+        getLineWidth: 1.5,
+        lineWidthUnits: 'pixels',
       })] : [];
       setSelectedAreaLayers(selectedArea);
     })
@@ -979,7 +1013,8 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
   //const clickableOverlays = overlayLayers?.filter((layer) => layer?.pickable);
   //const backgroundOverlays = overlayLayers?.filter((layer) => !layer?.pickable);
   const allLayers = useMemo(() => {
-    const layers = [...baseLayers, ...overlayLayers, ...sensorLayers, ...selectedAreaLayers, ...geocoderLayers];
+    // The selected area / address circle is drawn under the sensors so the dots stay readable (Figma v3.2)
+    const layers = [...baseLayers, ...overlayLayers, ...selectedAreaLayers, ...geocoderLayers.under, ...sensorLayers, ...geocoderLayers.over];
     if (mapParams?.overlays?.includes('aq-monitoring-sites')) {
       layers.push(
         new IconLayer({

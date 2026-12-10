@@ -1,73 +1,206 @@
-import Grid from "@mui/material/Grid";
 import {
-  selectClickedSensor, selectMetricData,
+  selectAverageType,
+  selectClickedSensor, selectMetricData, selectMetricIndex,
   selectSelectedSensors, selectSensorGeojsonData,
   selectSensorLocations, selectSensorParameter,
-  setClickedSensor
+  setAverageType, setClickedSensor,
+  selectExploreOpen, selectExploreDate, setExploreDate
 } from "../../../store/slices/sensorDataSlice";
-import {FaArrowLeft} from "react-icons/fa";
-import ClickAwayListener from "@mui/material/ClickAwayListener";
+import styled from "styled-components";
+import FormControl from "@mui/material/FormControl";
+import Select from "@mui/material/Select";
+import MenuItem from "@mui/material/MenuItem";
+import Menu from "@mui/material/Menu";
+import ListSubheader from "@mui/material/ListSubheader";
 import Tooltip from "@mui/material/Tooltip";
-import Zoom from "@mui/material/Zoom";
-import {FaCheckCircle} from "react-icons/fa";
-import {FaLink} from "react-icons/fa";
+import {
+  MdArrowCircleLeft, MdCheckCircle, MdChevronLeft, MdChevronRight, MdLink, MdOutlineFileDownload
+} from "react-icons/md";
 import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
-import {FaChevronCircleLeft} from "react-icons/fa";
-import {FaChevronCircleRight} from "react-icons/fa";
 import {SensorValueDisplay} from "../SensorValueDisplay";
 import {SensorBarChart} from "../SensorBarChart";
-import {getLocation, getMetadata, LButton, LHeader, SensorValueLabelTooltip} from "../common";
+import {DesignSelect} from "../DesignSelect";
+import {averageTypeOptions, getDateLabel, getLocation, getMetadata, LButton} from "../common";
 import {useSearchParams} from "react-router-dom";
-import {useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 import useMediaQuery from "@mui/material/useMediaQuery";
 
+const s3endpoint = process.env.REACT_APP_S3_ENDPOINT_URL;
+const bucketName = process.env.REACT_APP_S3_BUCKET_NAME;
+
+// How long the "Copied" confirmation stays visible (Figma v3.2 note: 5 seconds)
+const COPIED_DURATION_MS = 5000;
+
+const HeaderRow = styled.div`
+    display: grid;
+    grid-template-columns: 33px 1fr auto;
+    column-gap: 9px;
+    align-items: center;
+    margin-top: 30px;
+`;
+
+const SensorName = styled.h2`
+    margin: 0;
+    font-family: Lexend, sans-serif;
+    font-weight: 400;
+    font-size: 32px;
+    line-height: normal;
+    color: #444444;
+    overflow-wrap: anywhere;
+`;
+
+const IconButton = styled.button`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #005899;
+    cursor: pointer;
+`;
+
+// Content below the sensor name lines up with the name (back button width + gap)
+const IndentedRow = styled.div`
+    display: flex;
+    align-items: ${({ $align }) => $align || 'flex-start'};
+    justify-content: space-between;
+    gap: 1rem;
+    margin-left: 42px;
+`;
+
+const PanelLink = styled(LButton)`
+    padding: 0;
+    min-width: 0;
+    gap: 5px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: normal;
+    white-space: nowrap;
+    &:hover {
+        background: transparent;
+        text-decoration: underline;
+    }
+`;
+
+const CopiedBadge = styled.div`
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(30, 30, 30, 0.15);
+    font-family: Lexend, sans-serif;
+    font-size: 12px;
+    color: #444444;
+    white-space: nowrap;
+    z-index: 10;
+`;
+
+// On small screens the interval picker is a text link ("Hourly ▾") instead of a boxed dropdown
+const compactIntervalSelectSx = {
+  fontFamily: 'Lexend, sans-serif',
+  fontSize: '16px',
+  fontWeight: 500,
+  color: '#005899',
+  '& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline, &.Mui-focused .MuiOutlinedInput-notchedOutline': {
+    border: 0,
+  },
+  '& .MuiSelect-select': { padding: '0 24px 0 0 !important' },
+  '& .MuiSelect-icon': { color: '#005899', right: 0 },
+};
+
+
+const downloadFile = (fileContents, filename) => {
+  // Create a Blob w/ a temporary URL, then click an invisible link to download it
+  const blob = new Blob([fileContents], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link); // Required for some browsers
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+};
+
+const convertGeoJsonToCsv = (geojsonData, selectedParameter, separator = ',') => {
+  const csvHeaders = ['datasourceId', 'locationLongitude', 'locationLatitude', 'period', 'date', selectedParameter];
+  let csvString = csvHeaders.join(separator) + '\n';
+  geojsonData?.features?.forEach(f => {
+    const { datasourceId, metrics, locationLongitude, locationLatitude } = f.properties;
+    metrics[selectedParameter]?.data?.forEach((reading) => {
+      const { type, date, value } = reading;
+      csvString += [datasourceId, locationLongitude, locationLatitude, type, date, value || reading[datasourceId]].join(separator) + '\n';
+    });
+  });
+  return csvString;
+};
+
 const CopyLinkToClipboard = () => {
-  const [linkCopied, setLinkCopied] = useState(false);
-  const handleTooltipOpen = () => {
-    navigator.clipboard.writeText(window.location.href);
-    setLinkCopied(true);
-  };
-  const handleTooltipClose = () => {
-    setLinkCopied(false);
+  const [copied, setCopied] = useState(false);
+  const timer = useRef();
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch (e) {
+      console.warn('Failed to copy link to clipboard:', e);
+      return;
+    }
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setCopied(false), COPIED_DURATION_MS);
   };
 
-  return(
-    <ClickAwayListener onClickAway={handleTooltipClose}>
-      <div>
-        <Tooltip
-          open={linkCopied}
-          onClose={handleTooltipClose}
-          onOpen={handleTooltipOpen}
-          placement={'left'}
-          disableFocusListener
-          disableHoverListener
-          disableTouchListener
-          arrow={true}
-          title={<Grid container alignItems={'center'}>
-            <FaCheckCircle style={{ marginRight: '.5rem' }} />
-            Link copied
-          </Grid>}
-          slotProps={{
-            popper: {
-              disablePortal: true,
-            },
-          }}
-          slots={{ transition: Zoom }}
-        >
-          <LButton onClick={handleTooltipOpen}>
-            <FaLink style={{ width: '18px', height: '18px' }} />
-          </LButton>
-        </Tooltip>
-      </div>
-    </ClickAwayListener>
+  return (
+    <div style={{ position: 'relative' }}>
+      <Tooltip arrow title={copied ? '' : 'Copy link to this sensor'}>
+        <IconButton onClick={copyLink} aria-label={'Copy link to this sensor'}>
+          <MdLink size={28} style={{ transform: 'rotate(-45deg)' }} />
+        </IconButton>
+      </Tooltip>
+      {copied && <CopiedBadge role={'status'}><MdCheckCircle size={16} color={'#41B6E6'} /> Copied</CopiedBadge>}
+    </div>
   );
-}
+};
 
-export const ClickedSensorPanel = ({ push, pop }) => {
+const DownloadMenu = ({ selectedParameter, geojsonData, compact = false }) => {
+  const [anchorEl, setAnchorEl] = useState(null);
+  const close = () => setAnchorEl(null);
+
+  // MINIO => host="http://localhost:9000" bucket_name="chicago-aq"
+  // AWS S3 => host="s3.us-east-2.amazonaws.com" bucket_name="chicago-aq"
+  const downloadParquet = () => window.open(`${s3endpoint}/${bucketName}/current/${selectedParameter}.parquet.brotli`, '_blank');
+  const downloadGeoJson = () => downloadFile(JSON.stringify(geojsonData, null, 2), `chicago_${selectedParameter}.geojson`);
+  const downloadCsv = () => downloadFile(convertGeoJsonToCsv(geojsonData, selectedParameter), `chicago_${selectedParameter}.csv`);
+
+  return (
+    <>
+      <PanelLink variant={'text'} onClick={(e) => setAnchorEl(e.currentTarget)} aria-label={'Download'} title={compact ? 'Download' : undefined}>
+        {!compact && 'Download'} <MdOutlineFileDownload size={compact ? 20 : 16} />
+      </PanelLink>
+      <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={close}>
+        <ListSubheader>Downloads all data from current session</ListSubheader>
+        <MenuItem onClick={() => { downloadCsv(); close(); }}>CSV</MenuItem>
+        <MenuItem onClick={() => { downloadGeoJson(); close(); }}>GeoJSON</MenuItem>
+        <ListSubheader>Downloads all data for current indicator</ListSubheader>
+        <MenuItem onClick={() => { downloadParquet(); close(); }}>Parquet</MenuItem>
+      </Menu>
+    </>
+  );
+};
+
+export const ClickedSensorPanel = () => {
   const dispatch = useDispatch();
   const [, setSearchParams] = useSearchParams();
-
   const largeScreen = useMediaQuery('(min-width: 600px)');
 
   const locations = useSelector(selectSensorLocations);
@@ -75,97 +208,103 @@ export const ClickedSensorPanel = ({ push, pop }) => {
   const clickedSensor = useSelector(selectClickedSensor);
   const selectedParameter = useSelector(selectSensorParameter);
   const metricData = useSelector(selectMetricData);
+  const metricIndex = useSelector(selectMetricIndex);
   const geojsonData = useSelector(selectSensorGeojsonData);
+  const averageType = useSelector(selectAverageType);
+
+  // Which bar the user picked (undefined = the newest reading)
+  const [selectedDate, setSelectedDate] = useState();
+  useEffect(() => setSelectedDate(undefined), [clickedSensor, averageType, selectedParameter]);
+  // While exploring over time, the chart highlights the date shown on the map (and vice versa)
+  const exploreOpen = useSelector(selectExploreOpen);
+  const exploreDate = useSelector(selectExploreDate);
+  useEffect(() => { if (exploreOpen && exploreDate) { setSelectedDate(exploreDate); } }, [exploreOpen, exploreDate, clickedSensor]);
 
   const clickedLocation = getLocation(locations, clickedSensor);
+  const { latestValue } = getMetadata({ parameter: selectedParameter, datasourceId: clickedSensor, geojsonData });
 
-  // Grab our previously-fetched data to determine some stats
-  // TODO: we can do better for this logic, but for now this should work alright
-  const {latestValue, latestRow} = getMetadata({parameter: selectedParameter, datasourceId: clickedSensor, geojsonData});
+  const chartData = metricData
+    ?.filter(d => d.type === averageType)
+    ?.map(r => ({ date: r.date, value: r[clickedSensor] })) || [];
+  const selectedRow = selectedDate ? chartData.find(d => d.date === selectedDate) : undefined;
+  const intervalOption = averageTypeOptions.find(o => o.value === averageType);
 
-  // Page backward by one, if our clicked sensor is in the list of selected sensors
-  const prevSensor = () => {
+  // The latest hourly reading shows "updated ..."; anything else describes the reading shown
+  const showingLatestHour = averageType === 'hour' && !selectedRow;
+  const displayedRow = selectedRow || chartData[0];
+  const displayedValue = showingLatestHour ? latestValue : displayedRow?.value;
+  const displayedLabel = getDateLabel(displayedRow?.date, averageType);
+
+  // Page between sensors when the clicked sensor is one of several selected (e.g. in a community area)
+  const canPage = selectedSensors?.includes(clickedSensor) && selectedSensors?.length > 1;
+  const pageSensor = (step) => {
     const index = selectedSensors?.indexOf(clickedSensor);
     if (index === -1) { return; }
-    const newIndex = index === 0 ? selectedSensors?.length - 1 : index - 1;
+    const newIndex = (index + step + selectedSensors.length) % selectedSensors.length;
     dispatch(setClickedSensor(selectedSensors[newIndex]));
   };
 
-  // Page forward by one, if our clicked sensor is in the list of selected sensors
-  const nextSensor = () => {
-    const index = selectedSensors?.indexOf(clickedSensor);
-    if (index === -1) { return; }
-    const newIndex = index === (selectedSensors?.length - 1) ? 0 : index + 1;
-    dispatch(setClickedSensor(selectedSensors[newIndex]));
-  };
-
-  return(
+  return (
     <>
-      <Grid container spacing={0} alignItems={'center'} marginTop={'2rem'}>
-        <Grid size={2}>
-          <LButton onClick={() => dispatch(setClickedSensor()) && setSearchParams({})} >
-            <FaArrowLeft style={{ width: '15px', height: '15px' }} />
-          </LButton>
-        </Grid>
+      <HeaderRow>
+        <Tooltip arrow title={'Back'}>
+          <IconButton aria-label={'Back'} onClick={() => dispatch(setClickedSensor()) && setSearchParams({})}>
+            <MdArrowCircleLeft size={33} />
+          </IconButton>
+        </Tooltip>
+        <SensorName $large={largeScreen}>{clickedLocation?.name}</SensorName>
+        <CopyLinkToClipboard />
+      </HeaderRow>
 
-        <Grid size={8}>
-          <LHeader>{clickedLocation?.name}</LHeader>
-        </Grid>
+      {canPage && <IndentedRow $align={'center'} style={{ justifyContent: 'flex-start', gap: '0.5rem', marginTop: '4px' }}>
+        <IconButton aria-label={'Previous sensor'} onClick={() => pageSensor(-1)}><MdChevronLeft size={20} /></IconButton>
+        <span style={{ fontFamily: 'Space Grotesk', fontSize: '14px', color: '#444444' }}>
+          Sensor {selectedSensors.indexOf(clickedSensor) + 1} of {selectedSensors.length}
+        </span>
+        <IconButton aria-label={'Next sensor'} onClick={() => pageSensor(1)}><MdChevronRight size={20} /></IconButton>
+      </IndentedRow>}
 
-        <Grid size={2} alignItems={'end'}>
-          <CopyLinkToClipboard />
-        </Grid>
-      </Grid>
+      <IndentedRow style={{ marginTop: canPage ? '12px' : '21px' }}>
+        {showingLatestHour
+          ? <LastUpdatedDisplay datasourceId={clickedSensor} style={{ margin: 0 }} />
+          : <LastUpdatedDisplay
+              style={{ margin: 0 }}
+              label={`past ${intervalOption?.adjective} average`}
+              detail={displayedLabel.full}
+              tooltip={`Average reading for ${displayedLabel.full}`}
+            />}
+        <DownloadMenu selectedParameter={selectedParameter} geojsonData={geojsonData} compact={!largeScreen} />
+      </IndentedRow>
 
-      <Grid container spacing={0} alignItems={'center'}>
-        <Grid offset={2} size={10}>
-          <LastUpdatedDisplay datasourceId={clickedSensor}></LastUpdatedDisplay>
-        </Grid>
-      </Grid>
+      <IndentedRow style={{ marginTop: largeScreen ? '30px' : '20px' }}>
+        <SensorValueDisplay value={displayedValue} wrapBadge={!largeScreen} />
+        <FormControl variant="outlined">
+          {(() => {
+            const options = averageTypeOptions.map(o => (
+              <MenuItem key={o.value} value={o.value} disabled={o.value !== 'hour' && !(metricIndex?.[o.value] > 0)}>
+                {o.label}
+              </MenuItem>
+            ));
+            const onChange = (e) => dispatch(setAverageType(e.target.value));
+            // Phones: a text link ("Hourly ▾"); larger screens: the boxed Figma dropdown
+            return largeScreen
+              ? <DesignSelect id="averageTypeSelect" aria-label={'Interval'} width={157} value={averageType} onChange={onChange}>{options}</DesignSelect>
+              : <Select id="averageTypeSelect" aria-label={'Interval'} variant={'outlined'} sx={compactIntervalSelectSx} value={averageType} onChange={onChange}>{options}</Select>;
+          })()}
+        </FormControl>
+      </IndentedRow>
 
-      {selectedSensors?.includes(clickedSensor) && <Grid container spacing={0} justifyContent={"space-between"}>
-        <Grid size={6}>
-          <LButton style={{ position: 'absolute', zIndex:1000, left: largeScreen ? '-2rem' : '.5rem', marginTop: largeScreen ? '2rem' : '4rem', fontSize: '28px',  width: '36px', height: '36px' }}
-                   onClick={() => prevSensor()}>
-            <FaChevronCircleLeft style={{ border: '2px solid white', borderRadius: '100px', backgroundColor: 'white',color: 'rgba(0, 88, 153, 1)' }} />
-          </LButton>
-        </Grid>
-        <Grid size={6}>
-          <LButton style={{ position: 'absolute', zIndex:1000, right: largeScreen ? '-2rem' : '.5rem', marginTop: largeScreen ? '2rem' : '4rem', fontSize: '28px',  width: '36px', height: '36px' }}
-                   onClick={() => nextSensor()}>
-            <FaChevronCircleRight style={{ border: '2px solid white', borderRadius: '100px', backgroundColor: 'white',color: 'rgba(0, 88, 153, 1)' }} />
-          </LButton>
-        </Grid>
-      </Grid>}
-
-      {latestRow && Object.keys(latestRow)?.length > 2 && <Grid container spacing={0} alignItems={'center'}>
-        <Grid offset={2} size={8}>
-          <SensorValueDisplay value={latestValue}></SensorValueDisplay>
-        </Grid>
-        <Grid size={2} onClick={() => push(['Color Coding Air Quality'])}><SensorValueLabelTooltip /></Grid>
-      </Grid>}
-
-      <Grid container spacing={0} justifyContent={'space-between'} alignItems={'center'}>
-        <Grid size={10}>
-          {latestRow && Object.keys(latestRow)?.length <= 2 && <>Loading, Please Wait...</>}
-        </Grid>
-      </Grid>
-
-      <Grid container alignItems={'center'}>
-        <Grid offset={1} size={11}>
-          <SensorBarChart pageSize={30}
-                          averageType={'hour'}
-                          context={'recent'}
-                          selectedParameter={selectedParameter}
-                          metricData={metricData?.filter(d => d.type === 'hour')?.map(r =>
-                            ({ type: r.type, date: r.date, [selectedParameter]: r[clickedSensor] })
-                          )} />
-        </Grid>
-      </Grid>
-
-      <Grid size={12} textAlign={'center'}>
-        <LButton variant={'outlined'} onClick={() => push(['Details'])}>Explore Historical Trends & Download &rarr;</LButton>
-      </Grid>
+      <SensorBarChart
+        data={chartData}
+        averageType={averageType}
+        selectedParameter={selectedParameter}
+        selectedDate={selectedDate}
+        onSelect={(row) => {
+          setSelectedDate(row.date);
+          if (exploreOpen) { dispatch(setExploreDate(row.date)); }
+        }}
+        showValues={averageType !== 'hour'}
+      />
     </>
   );
-}
+};

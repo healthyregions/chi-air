@@ -170,7 +170,7 @@ const faqs = [
     id: 'map-data-details',
     category: 'map',
     question: "How do I get more details on the data in the mapping interface?",
-    answer: "The 'Details' Section on the Map provides many more details on the air quality measures. On the Map page, click a sensor to see a graph appear in the DataPanel. To the top-right of this graph, you should see the 'Details →' button - clicking this button will show the Details panel for the chosen sensor, which shows the Historical Trends graph. Here you should see a 'Download →' button, that offers downloads in various common formats."
+    answer: "On the Map page, click a sensor to see its readings and a graph in the panel. Use the interval dropdown next to the reading (Hourly, Daily, Monthly, etc.) to see past averages, and click any bar in the graph to see that period's reading. The 'Download' button next to the sensor's last update time offers downloads in various common formats."
   },
   {
     id: 'map-colors',
@@ -215,8 +215,8 @@ const faqs = [
       and updated in this web mapping application. The data cleaning and data quality assurance
       and quality control protocols are employed by Clarity (see below for
       more details). A copy of the data is stored on a U.S.-based web server. Data can be
-      directly downloaded by time period of interest (e.g., hourly, monthly, seasonally) in
-      the 'Details' section of the mapping interface. The raw and weighted (average) data for
+      directly downloaded by time period of interest (e.g., hourly, monthly, seasonally) from
+      a sensor's panel in the mapping interface. The raw and weighted (average) data for
       individual measurements, hourly and daily averages can also be accessed and downloaded from the
       {" "}<a href={'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html'}
         style={{ textDecoration: 'none', color: '#005899', fontWeight: 700 }}
@@ -595,7 +595,7 @@ export default function About() {
 
 
 
-         <NavBar style={{ padding: '4rem' }} asFooter={true} />
+         <NavBar asFooter={true} />
        </AboutPage>
     );
 }

@@ -6,11 +6,44 @@ import Tooltip from "@mui/material/Tooltip";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {selectMapParams, selectPanelState, setPanelState} from "../../store/slices/legacyStoreSlice";
 import {useDispatch, useSelector} from "react-redux";
-import {FaKey} from "react-icons/fa";
-import {selectSensorParameter} from "../../store/slices/sensorDataSlice";
+import {MdChevronRight, MdOutlineList} from "react-icons/md";
+import {selectLegendInfoOpen, selectSensorParameter, setLegendInfoOpen} from "../../store/slices/sensorDataSlice";
+import {ParameterExplanation} from "./Panels/ClickedSensorExplainPanel";
 import {LHeader} from "./common";
 import OverlaysColorLegend from "./OverlaysColorLegend";
 import Legend from "../Map/Legend";
+import {ExploreToggleButton} from "./ExploreOverTime";
+
+// "How do I interpret this?" (Figma v3.2 note: AQI info moved here from the main panel)
+const InfoToggle = styled.button`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 20px 0 0 72px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: Space Grotesk, sans-serif;
+    font-weight: 400;
+    font-size: 18px;
+    color: #444444;
+    cursor: pointer;
+
+    svg {
+        color: #005899;
+        flex-shrink: 0;
+        transition: transform 250ms;
+        transform: rotate(${({ $open }) => $open ? '90deg' : '0deg'});
+    }
+    @media (max-width:600px) { margin-left: 0; font-size: 16px; }
+`;
+
+const InfoBody = styled.div`
+    margin-top: 14px;
+    max-height: 40vh;
+    overflow-y: auto;
+    padding-right: 6px;
+`;
 
 //// Styled components CSS
 // Main container for entire panel
@@ -47,70 +80,32 @@ const ColorScaleContainer = styled.div`
         display: ${props => (props.otherPanels || props.dataLength === 0) ? 'none' : 'initial'};
     }
 
+    // Legend toggle (Figma v3.2: list icon in a 36px circle on the legend's edge)
     button#showHideRight {
-        position:absolute;
-        top:20px;
-        right: ${({  $open }) => $open ? '-20px' : '-60px'};
-        width:40px;
-        height:40px;
-        padding:0;
-        margin:0;
-        background-color: ${colors.white};
-        box-shadow: 2px 0px 2px ${colors.gray}44;
-        border:1px solid ${colors.chicagoBlue};
-        // border-radius:20px;
+        position: absolute;
+        top: 20px;
+        right: ${({ $open }) => $open ? '-18px' : '-58px'};
+        box-sizing: border-box;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        margin: 0;
+        border-radius: 50%;
+        background-color: #ffffff;
+        color: #005899;
+        box-shadow: 2px 2px 4px 0px #1e1e1e0d;
+        border: 1px solid #41B6E6;
         cursor: pointer;
-        transition:500ms all;
-        svg {
-            width:15px;
-            height:15px;
-            margin:12.5px 0 0 0;
-            @media (max-width:600px){
-                margin:5px;
-            }
-            fill:${colors.gray};
-            transform:rotate(180deg);
-            transition:500ms all;
-        }
-        :after {
-            opacity:0;
-            font-weight:bold;
-            color:${colors.gray};
-            position: relative;
-            top:-17px;
-            transition:500ms all;
-            content: 'Report';
-            right:50px;
-            z-index:4;
-        }
-        &.hidden {
-            svg {
-                transform:rotate(0deg);
-            }
-            :after {
-                opacity:1;
-            }
-        }
-        @media (max-width:768px) {
-            top:120px;
-        }
+        transition: 500ms all;
         @media (max-width:600px) {
-            left:calc(100% + 4.5em);
-            width:3em;
-            height:3em;
-            top:0;
-            &.hidden svg {
-                transform:rotate(0deg);
-            }
-            :after {
-                display:none;
-            }
-            &.active {
-                left:90%;
-            }
-            &.active svg {
-                transform:rotate(90deg);
-            }
+            left: calc(100% + 4.5em);
+            right: auto;
+            top: 6px;
+            // Open legend covers the screen: the toggle moves inside its top-right corner to close it
+            &.active { left: calc(100% - 46px); top: 10px; }
         }
     }
     
@@ -123,6 +118,7 @@ export const AQColorScale = () => {
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const mapParams = useSelector(selectMapParams);
 
+  const infoOpen = useSelector(selectLegendInfoOpen);
   const handleOpenClose = () => dispatch(setPanelState({ key: !panelState.key }));
 
   return (
@@ -176,7 +172,17 @@ export const AQColorScale = () => {
 
       <OverlaysColorLegend></OverlaysColorLegend>
 
-      <button onClick={handleOpenClose} id="showHideRight" className={panelState.key ? 'active' : 'hidden'}><FaKey /></button>
+      <InfoToggle $open={infoOpen} aria-expanded={infoOpen} aria-controls={'legend-info'} onClick={() => dispatch(setLegendInfoOpen(!infoOpen))}>
+        <MdChevronRight size={20} /> How do I interpret this?
+      </InfoToggle>
+      {infoOpen && <InfoBody id={'legend-info'}><ParameterExplanation parameter={selectedParameter} /></InfoBody>}
+
+      <Tooltip arrow placement={'right'} title={panelState.key ? 'Hide legend' : 'Show legend'}>
+        <button onClick={handleOpenClose} id="showHideRight" aria-label={'Legend'} aria-pressed={!!panelState.key} className={panelState.key ? 'active' : 'hidden'}><MdOutlineList size={20} /></button>
+      </Tooltip>
+      <ExploreToggleButton style={largeScreen
+        ? { top: '68px', right: panelState.key ? '-18px' : '-58px', transition: '500ms all' }
+        : { top: '6px', left: 'calc(100% + 4.5em + 46px)' }} />
     </ColorScaleContainer>
   );
 }

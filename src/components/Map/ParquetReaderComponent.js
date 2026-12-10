@@ -7,7 +7,7 @@ import {
   selectSensorParameter,
   setMetricData,
   selectMetricData,
-  setMetricIndex, selectMetrics, selectClickedSensor, selectBreadcrumbs, selectMetricIndex, selectAverageType,
+  setMetricIndex, selectMetrics, selectClickedSensor, selectMetricIndex, selectAverageType, selectExploreOpen,
 } from '../../store/slices/sensorDataSlice';
 import {fetchPq} from "../VariablePanel/common";
 
@@ -26,9 +26,9 @@ const ParquetReaderComponent = ({ DEBUG }) => {
   const selectedParameter = useSelector(selectSensorParameter);
   const metrics = useSelector(selectMetrics);
   const metricData = useSelector(selectMetricData);
-  const breadcrumbs = useSelector(selectBreadcrumbs);
   const metricIndex = useSelector(selectMetricIndex);
   const averageType = useSelector(selectAverageType);
+  const exploreOpen = useSelector(selectExploreOpen);
 
   // Awareness of current dataset
   // TODO: Only fetch new data if we don't already have it?
@@ -97,7 +97,7 @@ const ParquetReaderComponent = ({ DEBUG }) => {
       url: `${s3prefix}/${selectedParameter}.parquet.brotli`,
       columns: ['type', 'date', clickedSensor],
       rowStart: 0,
-      rowEnd: 24
+      rowEnd: 25
     }).then(data => {
       dispatch(setMetricData({ parameter: selectedParameter, data }));
       const endTime = new Date().getTime();
@@ -105,33 +105,9 @@ const ParquetReaderComponent = ({ DEBUG }) => {
     });
   }, [dispatch, clickedSensor, selectedParameter]);
 
-  // Fetch latest row(s) of PM2.5 when Details panel opens
   useEffect(() => {
-    const currentPage = breadcrumbs[breadcrumbs.length - 1];
-    if (!clickedSensor || currentPage !== 'Details') {
-      // No sensor clicked? No-op
-      return;
-    }
-
-    const startTime = new Date().getTime();
-    allMetrics.forEach(parameter => {
-      fetchPq({
-        url: `${s3prefix}/${parameter}.parquet.brotli`,
-        columns: ['type', 'date', clickedSensor],
-        rowStart: 0,
-        rowEnd: 2
-      }).then(data => {
-        dispatch(setMetricData({ parameter, data }));
-        const endTime = new Date().getTime();
-        console.log(`Finished fetching initial Details panel data: ${endTime - startTime}ms`);
-      });
-    });
-  }, [dispatch, clickedSensor, breadcrumbs]);
-
-  useEffect(() => {
-    const currentPage = breadcrumbs[breadcrumbs.length - 1];
-    if (!clickedSensor || currentPage !== 'Details') {
-      // No sensor clicked? No-op
+    if (!clickedSensor || averageType === 'hour') {
+      // No sensor clicked, or hourly readings (fetched above)? No-op
       return;
     }
     // FIXME: this is volatile - data can change in between fetches, hard to keep track of by index
@@ -159,7 +135,29 @@ const ParquetReaderComponent = ({ DEBUG }) => {
       const endTime = new Date().getTime();
       console.log(`Finished fetching initial map data: ${endTime - startTime}ms`);
     });
-  }, [dispatch, clickedSensor, selectedParameter, breadcrumbs, metricIndex, averageType]);
+  }, [dispatch, clickedSensor, selectedParameter, metricIndex, averageType]);
+
+  useEffect(() => {
+    if (!exploreOpen || !metricIndex) { return; }
+    // "Explore Over Time": fetch every sensor's readings for the chosen interval,
+    // so the map can show any date in the range
+    const rowStart = metricIndex[averageType];
+    if (rowStart === undefined || rowStart < 0) { return; }
+    // The interval's rows end where the next interval's rows begin
+    const nextStarts = Object.values(metricIndex).filter(i => i > rowStart);
+    // Hourly rows span many months: two weeks is plenty to explore and keeps the download small
+    const rowEnd = averageType === 'hour' ? 24 * 14 : (nextStarts.length ? Math.min(...nextStarts) : undefined);
+
+    const startTime = new Date().getTime();
+    fetchPq({
+      url: `${s3prefix}/${selectedParameter}.parquet.brotli`,
+      rowStart,
+      rowEnd,
+    }).then(data => {
+      dispatch(setMetricData({ parameter: selectedParameter, data }));
+      console.log(`Finished fetching ${averageType} data for all sensors: ${new Date().getTime() - startTime}ms`);
+    });
+  }, [dispatch, exploreOpen, selectedParameter, metricIndex, averageType]);
 
   useEffect(() => {
     // Skip rendering if we don't have enough data

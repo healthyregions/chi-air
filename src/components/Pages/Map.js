@@ -7,6 +7,7 @@ import {
 } from "../../components";
 import { selectMapParams } from "../../store/slices/legacyStoreSlice";
 import { AQColorScale } from "../VariablePanel/AQColorScale";
+import { ExploreOverTime } from "../VariablePanel/ExploreOverTime";
 
 // US bounds
 export const defaultBounds = fitBounds({
@@ -39,8 +40,9 @@ function Map() {
             <MapSection bounds={defaultBounds} mapRef={mapRef} handlePanMap={handlePanMap} />
             {/*{mapParams?.variableName && <Legend />}*/}
             {/*<VariablePanel />*/}
-            <DataPanel mapRef={mapRef} handlePanMap={handlePanMap} />
+            <DataPanel mapRef={mapRef} handlePanMap={handlePanMap} onResetView={() => handlePanMap({ ...defaultBounds, bearing: 0, pitch: 0 })} />
             <AQColorScale />
+            <ExploreOverTime />
           </>
         }
       </div>

@@ -34,6 +34,16 @@ const initialState = {
   clickedSensor: undefined,
   averageType: 'hour',
   locale: undefined,
+
+  // "Explore Over Time": while open, the map shows readings for exploreDate
+  // (a date of the current averageType) instead of the latest hour
+  exploreOpen: false,
+  exploreDate: undefined,
+  // { start, end } as YYYY-MM-DD; undefined uses a default range for the interval
+  exploreRange: undefined,
+
+  // Legend: "How do I interpret this?" expanded
+  legendInfoOpen: false,
 };
 
 export const sensorDataSlice = createSlice({
@@ -93,7 +103,27 @@ export const sensorDataSlice = createSlice({
     }),
     setAverageType: (state, action) => ({
       ...state,
-      averageType: action.payload
+      averageType: action.payload,
+      // Dates and ranges belong to an interval, so start fresh
+      exploreDate: undefined,
+      exploreRange: undefined,
+    }),
+    setExploreOpen: (state, action) => ({
+      ...state,
+      exploreOpen: action.payload,
+      exploreDate: action.payload ? state.exploreDate : undefined,
+    }),
+    setExploreDate: (state, action) => ({
+      ...state,
+      exploreDate: action.payload
+    }),
+    setLegendInfoOpen: (state, action) => ({
+      ...state,
+      legendInfoOpen: action.payload
+    }),
+    setExploreRange: (state, action) => ({
+      ...state,
+      exploreRange: action.payload
     }),
     setClickedSensor: (state, action) => ({
       ...state,
@@ -161,6 +191,10 @@ export const sensorDataSlice = createSlice({
     selectMetricData: state => state.metrics?.[state.selectedParameter]?.data,
     selectMetrics: state => state.metrics,
     selectBreadcrumbs: state => state.breadcrumbs,
+    selectExploreOpen: state => state.exploreOpen,
+    selectExploreDate: state => state.exploreDate,
+    selectExploreRange: state => state.exploreRange,
+    selectLegendInfoOpen: state => state.legendInfoOpen,
   }
 });
 
@@ -180,6 +214,10 @@ export const {
   setMetricIndex,
   setMetricData,
   setBreadcrumbs,
+  setExploreOpen,
+  setExploreDate,
+  setExploreRange,
+  setLegendInfoOpen,
 } = sensorDataSlice.actions;
 
 // useSelector + a selector to read the state
@@ -195,6 +233,10 @@ export const {
   selectMetricIndex,
   selectMetricData,
   selectMetrics,
-  selectBreadcrumbs
+  selectBreadcrumbs,
+  selectExploreOpen,
+  selectExploreDate,
+  selectExploreRange,
+  selectLegendInfoOpen,
 } = sensorDataSlice.selectors
 

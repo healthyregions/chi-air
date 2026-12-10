@@ -1,31 +1,41 @@
-import {FaHistory} from "react-icons/fa";
+import {MdOutlineUpdate} from "react-icons/md";
 import {
   selectSensorGeojsonData,
   selectSensorParameter
 } from "../../store/slices/sensorDataSlice";
 import {useSelector} from "react-redux";
 import Tooltip from "@mui/material/Tooltip";
-import {formatDate, getMetadata} from "./common";
+import {formatLongDate, formatTime, getMetadata, parseUtcTimestamp} from "./common";
 
+const textStyle = { fontWeight: 400, fontSize: '14px', color: '#444444', fontFamily: 'Space Grotesk' };
+const dottedStyle = { textDecoration: 'underline', textDecorationStyle: 'dotted', textDecorationColor: '#41B6E6' };
 
-export const LastUpdatedDisplay = ({ timestamp, datasourceId }) => {
+/**
+ * "updated 5:00 AM, 15 Nov 2026" for the latest hourly reading.
+ * Pass `label` + `detail` to describe a different reading instead,
+ * e.g. label="past monthly average" detail="Nov 2026".
+ */
+export const LastUpdatedDisplay = ({ timestamp, datasourceId, label, detail, tooltip, style }) => {
   const geojsonData = useSelector(selectSensorGeojsonData);
   const selectedParameter = useSelector(selectSensorParameter);
-  //const locations = useSelector(selectSensorLocations);
-  //const metricData = useSelector(selectMetricData);
 
   const { latestRow } = getMetadata({ parameter: selectedParameter, geojsonData, datasourceId });
-  const {time, date, utc} = formatDate({
-    timestamp: timestamp || latestRow?.['date'],
-    format: 'long'
-  });
+  const utc = parseUtcTimestamp(timestamp || latestRow?.['date']);
+  const hasDate = !!utc && !Number.isNaN(utc.getTime());
 
   return (
-    <div style={{ margin: '0.5rem 0' }}>
-      <span style={{ fontWeight: 200, fontFamily: 'Space Grotesk' }}>
-        <FaHistory style={{ transform: 'scaleX(-1)', color: 'rgba(0, 88, 153, 0.5)', marginRight: '0.35rem' }} />
-        <Tooltip arrow={true} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted', marginRight: '0.25rem' }} title={`Updated hourly: ${utc?.toUTCString()}`}>updat{time ? 'ed' : 'ing'}</Tooltip>
-        {time || 'Loading'}, {date || 'Please Wait...'}
+    <div style={{ margin: '1.5rem 0 0.5rem', ...style }}>
+      <span style={{ display: 'inline-flex', alignItems: 'flex-start', ...textStyle }}>
+        <MdOutlineUpdate size={12} style={{ color: '#41B6E6', marginRight: '6px', marginTop: '4px', flexShrink: 0 }} />
+        {label ? <span>
+          <Tooltip arrow title={tooltip || ''}><span style={dottedStyle}>{label}</span></Tooltip>
+          {detail && <><br />{detail}</>}
+        </span> : <span>
+          <Tooltip arrow title={hasDate ? `Updated hourly: ${utc.toUTCString()}` : ''}>
+            <span style={{ ...dottedStyle, marginRight: '0.25rem' }}>updat{hasDate ? 'ed' : 'ing'}</span>
+          </Tooltip>
+          {hasDate ? `${formatTime(utc)}, ${formatLongDate(utc)}` : 'Loading, Please Wait...'}
+        </span>}
       </span>
     </div>
   );
