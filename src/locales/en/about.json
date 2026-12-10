@@ -26,11 +26,11 @@
     "items": {
       "mapDataAccess": {
         "question": "How can I access the data?",
-        "answer": "Explore the Map to explore sensor-specific, community/neighborhood-specific, or city-wide data trends. Data can also be downloaded in a number of ways, including: direct download on the <portalLink>City Data Portal</portalLink>, direct download on the <clarityLink>Open Air Clarity Dashboard</clarityLink>, and direct download on this website (see 'Download' links on Map). Note that when downloading data from the {{productName}} Map on this website, only the sensors that you clicked during exploration will be able to be downloaded. In the future, we plan to develop a more robust Data Download filter for more customized options."
+        "answer": "Explore the Map to explore sensor-specific, community/neighborhood-specific, or city-wide data trends. Data can also be downloaded in a number of ways, including: direct download on the <portalLink>City Data Portal</portalLink>, direct download on the <clarityLink>Open Air Clarity Dashboard</clarityLink>, and direct download on this website (use the 'Download' button in a sensor's panel on the Map). That button offers the readings loaded while you explored the map, as CSV or GeoJSON, or the complete dataset for the selected pollutant, as Parquet. In the future, we plan to develop a more robust Data Download filter for more customized options."
       },
       "mapDataDetails": {
         "question": "How do I get more details on the data in the mapping interface?",
-        "answer": "On the Map page, click a sensor to see its readings and a graph in the panel. Use the interval dropdown next to the reading (Hourly, Daily, Monthly, etc.) to see past averages, and click any bar in the graph to see that period's reading. The 'Download' button next to the sensor's last update time offers downloads in various common formats."
+        "answer": "On the Map page, click a sensor to see its readings and a graph in the panel. Use the interval dropdown next to the reading (Hourly, Daily, Monthly, etc.) to see past averages, and click any bar in the graph to see that period's reading. The 'Download' button next to the sensor's last update time offers downloads in various common formats. To see the whole map at an earlier time, click the calendar button by the legend at the top left of the map to open 'Explore Over Time', then choose an interval and drag the slider."
       },
       "mapColors": {
         "question": "What do the colors on the map mean?",
@@ -42,7 +42,7 @@
       },
       "dataSource": {
         "question": "Where does this data come from and where is it stored?",
-        "answer": "The data represents the Clarity Node-S sensor measurements for Fine Particulate Matter (PM2.5) and Nitrogen Dioxide (NO2) of the “Open Air Chicago” network, a co-owned sensor-based air monitoring and air quality assessment project between the University of Illinois at Chicago and the Chicago Department of Public Health. Sensor readings are pulled directly from the Clarity programming interface, cleaned, summarized, and updated in this web mapping application. The data cleaning and data quality assurance and quality control protocols are employed by Clarity (see below for more details). A copy of the data is stored on a U.S.-based web server. Data can be directly downloaded by time period of interest (e.g., hourly, monthly, seasonally) from a sensor's panel in the mapping interface. The raw and weighted (average) data for individual measurements, hourly and daily averages can also be accessed and downloaded from the <cdphLink>CDPH Open Air Chicago website</cdphLink>"
+        "answer": "The data represents the Clarity Node-S sensor measurements for Fine Particulate Matter (PM2.5) and Nitrogen Dioxide (NO2) of the “Open Air Chicago” network, a co-owned sensor-based air monitoring and air quality assessment project between the University of Illinois at Chicago and the Chicago Department of Public Health. Sensor readings are pulled directly from the Clarity programming interface, cleaned, summarized, and updated in this web mapping application. The data cleaning and data quality assurance and quality control protocols are employed by Clarity (see below for more details). A copy of the data is stored on a U.S.-based web server. Data can be directly downloaded with the 'Download' button in a sensor's panel in the mapping interface, including the complete dataset for the selected pollutant with hourly, daily, weekly, monthly, seasonal, and yearly averages. The raw and weighted (average) data for individual measurements, hourly and daily averages can also be accessed and downloaded from the <cdphLink>CDPH Open Air Chicago website</cdphLink>"
       },
       "sensorOwner": {
         "question": "Who owns the air quality sensors?",
@@ -54,7 +54,7 @@
       },
       "dataUpdateFrequency": {
         "question": "How often is the data updated?",
-        "answer": "We update the dashboard hourly. However, some sensors may have a slight delay depending on their cellular connectivity. Please always check the 'Last Updated' timestamp at the top of the map (e.g., updated 3:00 PM, 06/23/26) to access the latest air quality data."
+        "answer": "We update the dashboard hourly. However, some sensors may have a slight delay depending on their cellular connectivity. Please always check the 'updated' timestamp in the Map's main panel (below the map on phones), e.g., updated 3:00 PM, 23 Jun 2026, to access the latest air quality data."
       },
       "dataRawData": {
         "question": "Can I get access to raw, uncalibrated data?",
@@ -74,7 +74,7 @@
       },
       "airQualityMetrics": {
         "question": "What air quality metrics are shown in this tool?",
-        "answer": "This mapping tool currently shares measurements of Fine Particulate Matter (i.e., PM2.5) that is equal or smaller than 2.5 microns (PM 2.5) in aerodynamic size and NowCast AQI, a real-time Air Quality Index (AQI) metric generated by Clarity per EPA guidelines. The NowCast AQI is a real-time algorithm used to estimate the current hour's Air Quality Index. The traditional AQI calculation is based on a full 24-hour average of pollutant concentrations. Thus, they cannot capture sudden changes in air quality concentrations. With the employment of the NowCast algorithm, this deficiency is remedied by using a weighted average of the past 12 hours of data to reflect current air quality conditions. For this reason, EPA uses NowCast AQI as the standard metric displayed as 'current air quality' on AirNow.gov website (https://www.airnow.gov/ . Later this year, our mapping tool will also display Nitrogen Dioxide (NO2) concentration measurements for all 277 sensors across the city, as well as those of six Black Carbon (BC) sensors potentially (see below for the status of BC sensors."
+        "answer": "This mapping tool currently shares measurements of Fine Particulate Matter (i.e., PM2.5) that is equal or smaller than 2.5 microns (PM 2.5) in aerodynamic size, Nitrogen Dioxide (NO2), and NowCast AQI, a real-time Air Quality Index (AQI) metric generated by Clarity per EPA guidelines. The NowCast AQI is a real-time algorithm used to estimate the current hour's Air Quality Index. The traditional AQI calculation is based on a full 24-hour average of pollutant concentrations. Thus, they cannot capture sudden changes in air quality concentrations. With the employment of the NowCast algorithm, this deficiency is remedied by using a weighted average of the past 12 hours of data to reflect current air quality conditions. For this reason, EPA uses NowCast AQI as the standard metric displayed as 'current air quality' on AirNow.gov website (https://www.airnow.gov/). Use the 'Select pollutant' menu on the Map to switch between them. In the future, our mapping tool may also display measurements from six Black Carbon (BC) sensors (see below for the status of BC sensors)."
       },
       "ozone": {
         "question": "Why is ozone not measured?",
