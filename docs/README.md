@@ -1,43 +1,45 @@
 # Development Documentation
 
-This application is build from [WebGeoDa](https://docs.webgeoda.org/).
+Our Air is a React application (Create React App) built on [WebGeoDa](https://docs.webgeoda.org/) and forked from [ChiVes](https://github.com/healthyregions/chicago-environment-explorer). Air quality data is read directly in the browser from public Parquet files produced by [clarity-aq-pipeline](https://github.com/healthyregions/clarity-aq-pipeline).
 
-## Required Environment Variables
-The below are required environment variables. These should be available in `.env` or `.env.local` in your repo root. Don't commit them to Github. You can copy `.env.example` to `.env` and fill in the blank values.
+![](./chives-architecture.png "Architecture diagram")
 
-```
-# mapbox token for map
-REACT_APP_MAPBOX_TOKEN=pk...
+*Dev note: regenerate this diagram with `d2 docs/chives-architecture.d2 docs/chives-architecture.png -s -t 104 --pad 20`. [Learn more about D2](https://d2lang.com/).*
 
-# air quality endpoint
-REACT_APP_AQ_ENDPOINT=https:...
+## Prerequisites
 
-# S3 URL segments for Chicago AQ data
-REACT_APP_S3_ENDPOINT_URL=https://s3.us-east-2.amazonaws.com
-REACT_APP_S3_BUCKET_NAME=chicago-aq
-```
+- [Node.js](https://nodejs.org/) 22 (the exact version is pinned in [`.tool-versions`](../.tool-versions) for asdf/mise users)
+- [Yarn](https://classic.yarnpkg.com/) 1.x
+
+## Environment Variables
+
+Copy `.env.example` to `.env` (or `.env.local`) in the repo root and fill in the blank values. Don't commit these files.
+
+| Variable | Where it's used | Required | Description |
+| --- | --- | --- | --- |
+| `REACT_APP_MAPBOX_TOKEN` | Browser | Yes | Mapbox access token (`pk...`) for the base map and geocoder |
+| `REACT_APP_S3_ENDPOINT_URL` | Browser | Yes | Base URL of the S3 endpoint serving air quality data. Default: `https://s3.us-east-2.amazonaws.com` |
+| `REACT_APP_S3_BUCKET_NAME` | Browser | Yes | Bucket holding the air quality datasets. Default: `chicago-aq` |
+| `REACT_APP_TURNSTILE_SITE_KEY` | Browser | For the contact form | Cloudflare Turnstile public site key |
+| `TURNSTILE_SECRET_KEY` | Netlify Function | For the contact form | Cloudflare Turnstile secret key |
+| `CONTACT_SHEET_URL` | Netlify Function | No | Google Sheet submission URL for contact messages (replaces `REACT_APP_EMAIL_FORM_URL`) |
+| `CONTACT_SLACK_WEBHOOK_URL` | Netlify Function | No | Slack webhook URL for contact messages (replaces `REACT_APP_SLACK_FORM_SUBMISSION_URL`) |
+
+`REACT_APP_*` values are embedded in the public bundle at build time, so restart `yarn start` (or rebuild) after changing them. Never give a secret a `REACT_APP_` prefix.
+
+To develop against a local copy of the air quality data, run MinIO from the [clarity-aq-pipeline](https://github.com/healthyregions/clarity-aq-pipeline#local-testing-with-minio) repo and set `REACT_APP_S3_ENDPOINT_URL=http://localhost:9000`.
 
 ### Contact form (Cloudflare Turnstile)
 
-The `/contact` page is protected by [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). The widget stays hidden for most visitors and only appears if Cloudflare needs the visitor to complete a quick challenge. On submit, the browser posts the message and a Turnstile token to the Netlify Function in `netlify/functions/contact.js`. The function verifies the token with Cloudflare and then forwards the message to the Google Sheet and Slack. The Sheet and Slack URLs live only on the server, so they are not exposed in the public bundle.
+The `/contact` page is protected by [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/). The widget stays hidden for most visitors and only appears if Cloudflare needs the visitor to complete a quick challenge. On submit, the browser posts the message and a Turnstile token to the Netlify Function in [`netlify/functions/contact.js`](../netlify/functions/contact.js). The function verifies the token with Cloudflare, then forwards the message to the Google Sheet and Slack. The Sheet and Slack URLs live only on the server, so they aren't exposed in the public bundle.
 
-In the Cloudflare dashboard, go to **Turnstile → Add widget**. Choose the **Managed** widget mode and add your production domain and Netlify deploy-preview domain to its hostname list. Then set:
-
-```
-# public, used by the browser
-REACT_APP_TURNSTILE_SITE_KEY=
-
-# server-only, used by netlify/functions/contact.js (set these in Netlify site settings)
-TURNSTILE_SECRET_KEY=
-CONTACT_SHEET_URL=                 # Google Sheet submission URL (was REACT_APP_EMAIL_FORM_URL)
-CONTACT_SLACK_WEBHOOK_URL=         # Slack webhook URL (was REACT_APP_SLACK_FORM_SUBMISSION_URL)
-```
+To set it up, go to **Turnstile → Add widget** in the Cloudflare dashboard. Choose the **Managed** widget mode, and add your production domain and Netlify deploy-preview domain to its hostname list. Then set `REACT_APP_TURNSTILE_SITE_KEY` for the build, and set `TURNSTILE_SECRET_KEY`, `CONTACT_SHEET_URL` and `CONTACT_SLACK_WEBHOOK_URL` in the Netlify site settings.
 
 **Remove the old `REACT_APP_EMAIL_FORM_URL` and `REACT_APP_SLACK_FORM_SUBMISSION_URL` variables** from Netlify and from your local `.env`. Some dependencies (mapbox-gl, styled-components) read `process.env` dynamically, which makes Create React App inline *every* `REACT_APP_*` variable present at build time into the public bundle, even ones the code no longer uses.
 
-`yarn start` does not serve Netlify Functions. To test the contact form locally, run the app through the [Netlify CLI](https://docs.netlify.com/cli/local-development/) instead:
+`yarn start` doesn't serve Netlify Functions. To test the contact form locally, run the app through the [Netlify CLI](https://docs.netlify.com/cli/local-development/) instead:
 
-```
+```bash
 npx netlify-cli dev
 ```
 
@@ -45,7 +47,7 @@ For local testing, use Cloudflare's [dummy test keys](https://developers.cloudfl
 
 ## Installing and Running the App
 
-```
+```bash
 yarn install
 yarn build:data
 yarn start
@@ -53,58 +55,45 @@ yarn start
 
 #### `yarn build:data`
 
-Fetch and build relevant data. You must run this prior to development. 
+Fetches and builds the app's context data. Run it before you start developing, and again whenever the CMS spreadsheet changes.
 
-This builds 4 main things:
-- Main data for the application
-- Map variable specification
-- Documentation for the docs / about page
-- Resource page entries and contributor logs for home page
+It builds 4 main things:
+- Main data for the application (`public/geojson`, `public/csv`, `public/shp`, `public/pbf`)
+- Map variable, category, base layer and overlay specifications (`src/config/*.json`)
+- Documentation for the data dictionary
+- Resource page entries and contributor logos
 
-This process is shown in context in the following diagram.
+The following diagram shows this process in context.
 
 ![](./chives-build-data.png "Data diagram")
 
-*Dev note: use `d2 docs/chives-build-data.d2 docs/chives-build-data.png --pad 20` to regenerate this diagram. [learn more about D2](https://d2lang.com/)*
+*Dev note: regenerate this diagram with `d2 docs/chives-build-data.d2 docs/chives-build-data.png --pad 20`.*
 
-Data is pulled from the data management document described in the [Content Management System](#content-management-system) section below.
+Data is pulled from the spreadsheet described in the [Content Management System](#content-management-system) section below. Air quality sensor data is **not** part of this step; the browser fetches it at runtime from S3.
 
 #### `yarn start`
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+Runs the app in development mode. Open [http://localhost:3000](http://localhost:3000) to view it in the browser. The page reloads when you make edits, and lint errors appear in the console.
 
 #### `yarn test`
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Launches the test runner in interactive watch mode. See [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
 
 #### `yarn build`
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Runs `yarn build:data`, then builds a minified, production-ready bundle in the `build` folder.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+#### `yarn i18n:check`
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+Checks each language's files in `src/locales/` against English for missing keys, extra keys and mismatched placeholders. See [Translations](./TRANSLATIONS.md) for how site text is translated and edited.
 
-#### `yarn eject`
+## Deployment
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+The site is deployed on [Netlify](https://www.netlify.com/), which runs `yarn netlify-build` (`build:data` + production build) and deploys the functions in `netlify/functions/`. Set the environment variables above in the Netlify site settings. [`public/_redirects`](../public/_redirects) routes all paths to `index.html` for client-side routing, and [`netlify.toml`](../netlify.toml) allows cross-origin access to `/geojson/*`.
 
 ## Content Management System
 
-The CMS for ChiVes is managed in Google Drive, and configured entirely through a Google Sheets file called **Data Dictionary and Variables.xlsx**. This file has multiple sheets, all of which are downloaded and parsed during the `yarn build:data` step described above. Commonly, cells in these sheets link out to other data sheets and metadata documents that are stored in different Google Drive folders.
+The data CMS is managed in Google Drive, and configured entirely through a Google Sheets file called **Data Dictionary and Variables.xlsx**. This file has multiple sheets, all of which are downloaded and parsed during the `yarn build:data` step described above. Commonly, cells in these sheets link out to other data sheets and metadata documents that are stored in different Google Drive folders.
 
 A full summary of all sheets and fields in this file follows.
 
@@ -119,7 +108,7 @@ This sheet links out to all of the contributed data sheets that hold the various
 
 ### `Columns`
 
-This is a full list of all columns in all sheets. It is used to drive the Data Dictionary that is presented on the ChiVes Data page. It is also where you determine whether a given field will be included in the full public download file.
+This is a full list of all columns in all sheets. It is used to drive the Data Dictionary that is presented on the Data page. It is also where you determine whether a given field will be included in the full public download file.
 
 - `Column` - column name in data
 - `Description` - Text description of data
@@ -178,12 +167,12 @@ This is the list of resources displayed in the /resources page.
 - `title` - title of resource
 - `link` - link to resource
 - `text` - text description of resource
-- `logo` - logo of resource - path relative to chives repo > public folder
-- `image` - image of resource - path relative to chives repo > public folder
+- `logo` - logo of resource - path relative to the `public` folder of this repo
+- `image` - image of resource - path relative to the `public` folder of this repo
 - `logoAltText` - alt text for logo
 - `imageAltText` - alt text for image
 - `dateAdded` - date added to resource guide
-- `verified` - if verified by chives team
+- `verified` - if verified by the project team
 
 ### `Contributor Logos`
 
@@ -191,5 +180,24 @@ This is the list of contributor logos displayed on the home page.
 
 - `Contributor` - name of contributor
 - `Link` - link to contributor's website
-- `ImagePath` - path to contributor's logo - path relative to chives repo > public folder
+- `ImagePath` - path to contributor's logo - path relative to the `public` folder of this repo
 - `AltText` - alt text for logo
+
+### `Overlays`
+
+Optional map overlay layers (e.g. community boundaries, monitoring sites, cooling centers) that can be toggled on top of the main map.
+
+- `id` - unique identifier for the overlay
+- `displayName` - name shown in the layer list
+- `description` / `descriptionDetail` - short and long descriptions shown in the UI
+- `descriptionSource` / `descriptionYear` - data source and year
+- `categoryType` - group the overlay is listed under (e.g. `Community Boundary`)
+- `dataType` - how the overlay data is provided
+    - Controlled vocabulary &rarr; `csv` | `geojson`
+- `dataSource` - URL or `public`-relative path (e.g. `/geojson/community_areas.geojson`) of the data
+- `geometryType` - geometry of the features; CSV point data must have `latitude` and `longitude` columns
+    - Controlled vocabulary &rarr; `point` | `polygon`
+- `lineColor` / `lineWidth` / `fillColor` - styling, with colors as `[r,g,b,a]`
+- `symbolProp` - optional property used to choose point symbols
+- `popupTitle` / `popupContent` - optional properties shown in the feature popup
+- `filterProp` / `filterDisplayName` - optional property (and its label) used to filter features
