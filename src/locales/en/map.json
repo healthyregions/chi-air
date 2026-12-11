@@ -6,7 +6,18 @@
     "home": "Home",
     "addCommunityContext": "Add Community Context",
     "indicator": "Indicator",
-    "whatIsParam": "What is {{param}}?"
+    "whatIsParam": "What is {{param}}?",
+    "homepage": "Homepage",
+    "languageTitle": "Language: {{language}}",
+    "resetMap": "Reset Map",
+    "resetMapTitle": "Clear selections and reset the map",
+    "communityContext": "Community Context",
+    "selectPollutant": "Select pollutant",
+    "selectNetwork": "Select sensor network",
+    "networkTooltip": "The network of air quality sensors shown on the map",
+    "hidePanel": "Hide main panel",
+    "showPanel": "Show main panel",
+    "mainPanel": "Main panel"
   },
   "geocoder": {
     "header": "<strong>Search</strong> any Chicago Address",

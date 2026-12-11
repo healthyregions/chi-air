@@ -8,7 +8,7 @@ import {FaCaretUp} from "@react-icons/all-files/fa/FaCaretUp";
 
 const ITEM_HEIGHT = 48;
 
-export const DropdownButton = ({ size, icon=undefined, onOpen = () => {}, buttonProps = {}, width, style, onChange, options, label, ButtonComponent, unique=true, sortOptions=true, dropup=false }) => {
+export const DropdownButton = ({ size, icon=undefined, iconMargin='1rem', onOpen = () => {}, buttonProps = {}, width, style, onChange, options, label, ButtonComponent, unique=true, sortOptions=true, dropup=false }) => {
   // Keep track of our anchor element
   const [anchorEl, setAnchorEl] = useState(null);
   const open = !!anchorEl;
@@ -57,7 +57,7 @@ export const DropdownButton = ({ size, icon=undefined, onOpen = () => {}, button
         style={style}
         {...buttonProps}
       >
-        {icon ? <span style={{ marginRight: '1rem' }}>{icon}</span> : <></>} {label} {dropup ? <FaCaretUp style={{ marginLeft: '2px' }} /> : <FaCaretDown style={{ marginLeft: '2px' }} />}
+        {icon ? <span style={{ marginRight: iconMargin, display: 'inline-flex' }}>{icon}</span> : <></>} {label} {dropup ? <FaCaretUp style={{ marginLeft: '2px' }} /> : <FaCaretDown style={{ marginLeft: '2px' }} />}
       </Btn>
       <Menu
           id="basic-menu"

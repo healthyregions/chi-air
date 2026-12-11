@@ -8,7 +8,9 @@
     "infoFaq": "Información y preguntas frecuentes",
     "contactUs": "Contáctenos",
     "logoAlt": "Calidad del aire de Chicago",
-    "home": "Inicio"
+    "home": "Inicio",
+    "mainLabel": "Principal",
+    "footerLabel": "Pie de página"
   },
   "footer": {
     "home": "Inicio",

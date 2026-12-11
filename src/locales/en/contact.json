@@ -10,7 +10,9 @@
     "message": "Message",
     "messagePlaceholder": "Your message...",
     "send": "Send",
-    "sentConfirmation": "Feedback has been sent"
+    "sentConfirmation": "Feedback has been sent",
+    "purpose": "Purpose",
+    "submit": "Submit"
   },
   "messageTypes": {
     "general": "General",

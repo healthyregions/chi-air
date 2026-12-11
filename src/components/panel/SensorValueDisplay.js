@@ -1,178 +1,117 @@
-import Grid from "@mui/material/Grid";
-import {pm2_5Ranges} from "../../config";
 import styled from "styled-components";
-import {useDispatch, useSelector} from "react-redux";
-import {selectIsLoading, selectSensorParameter, setIsLoading} from "../../store/slices/sensorDataSlice";
-import {FaSlash, FaWifi} from "react-icons/fa";
+import {useSelector} from "react-redux";
+import {selectIsLoading, selectSensorParameter} from "../../store/slices/sensorDataSlice";
+import {MdOutlineUpdate, MdOutlineWifiOff} from "react-icons/md";
 import {useTranslation} from "react-i18next";
 import useConfigText from "../../i18n/useConfigText";
-import { colors } from '../../config';
-import {useEffect, useRef, useState} from "react";
+import {getRange, getRangeTextColor, getUnits} from "../../utils/sensors";
 
-const SensorValueDisplayContainer = styled.div`
-    font-family: Lexend,sans-serif;
+const Container = styled.div`
+    font-family: Lexend, sans-serif;
+    display: grid;
+    grid-template-columns: 32px auto;
+    column-gap: 6px;
+    row-gap: 10px;
+    align-items: center;
 `;
 
-const SensorValueColorIndicator = styled.div`
-    display: block;
-    background-color: ${({ $color }) => $color};
-    border: 4px solid ${({ $border }) => $border};
-    border-radius: 100px;
-    opacity: 75%;
-    margin-right: 0.8rem;
+// Dot: filled with the category's text color, ringed with its other color
+const ColorIndicator = styled.div`
+    box-sizing: border-box;
     width: 32px;
     height: 32px;
-`;
-const SensorNumericalValue = styled.span`
-    font-weight: 700;
-    font-size: 36px;
-    color: ${({ $color }) => $color};
-`;
-const SensorValueScale = styled.small`
-    font-weight: 400;
-    margin-left:0.3rem;
-    font-size: 24px;
-    color: ${({ $color }) => $color};
-`;
-const SensorLabelPanel = styled.div`
-    border: 2px solid ${({ $color }) => $color};
-    border-radius: 8px;
-    padding: 0 0.75rem;
+    border-radius: 50%;
+    background-color: ${({ $color }) => $color};
+    border: 4px solid ${({ $ring }) => $ring};
 `;
 
-const SensorValueLabel = styled.span`
+const Reading = styled.div`
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: ${({ $color }) => $color};
+    white-space: nowrap;
+`;
+
+const NumericalValue = styled.span`
+    font-weight: 700;
+    font-size: 32px;
+    line-height: 40px;
+`;
+
+const Units = styled.span`
+    font-weight: 400;
+    font-size: 24px;
+`;
+
+const CategoryBadge = styled.div`
+    grid-column: 2;
+    justify-self: start;
+    box-sizing: border-box;
+    min-height: 30px;
+    max-width: ${({ $wrap }) => $wrap ? '170px' : 'none'};
+    display: flex;
+    align-items: center;
+    padding: ${({ $wrap }) => $wrap ? '2px 12px' : '0 12px'};
+    border: 2px solid ${({ $color }) => $color};
+    border-radius: 8px;
     font-weight: 500;
+    font-size: 18px;
     letter-spacing: 4px;
     text-transform: uppercase;
     color: ${({ $color }) => $color};
-    font-size: 18px;
+    white-space: ${({ $wrap }) => $wrap ? 'normal' : 'nowrap'};
+    line-height: ${({ $wrap }) => $wrap ? '24px' : 'normal'};
 `;
 
-export const SensorValueDisplay = ({ showColor = true, style, value }) => {
+const Offline = styled.span`
+    grid-column: 1 / span 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: rgba(228, 0, 43, 1);
+    font-size: 16px;
+`;
+
+export const SensorValueDisplay = ({ showColor = true, style, value, wrapBadge = false }) => {
   const selectedParameter = useSelector(selectSensorParameter);
+  const loading = useSelector(selectIsLoading);
   const { t } = useTranslation('panel');
   const tc = useConfigText();
+  const isOffline = value === undefined || value === null || value === '' || value === 'NaN' || value === 'None' || Number.isNaN(Number(value));
 
-  const loading = useSelector(selectIsLoading);
-  const dispatch = useDispatch();
+  // No reading yet while data is still loading: don't report the sensor offline
+  if (isOffline && loading) {
+    return (
+      <Container style={style}>
+        <Offline style={{ color: '#005899' }}><MdOutlineUpdate size={18} /> {t('common.loadingPleaseWait')}</Offline>
+      </Container>
+    );
+  }
 
-  const scale = selectedParameter === 'nowcast_aqi' ? 'AQI' : selectedParameter === 'clarity_no2' ? 'ppb' : 'μg/m³';
+  if (isOffline) {
+    return (
+      <Container style={style}>
+        <Offline><MdOutlineWifiOff size={18} /> {t('sensor.offline')}</Offline>
+        <ColorIndicator $color={'rgba(68, 68, 68, 0.2)'} $ring={'rgba(68, 68, 68, 0.3)'} />
+        <CategoryBadge $color={'rgba(68, 68, 68, 0.75)'} style={{ gridColumn: 2 }}>{t('sensor.unavailable')}</CategoryBadge>
+      </Container>
+    );
+  }
 
-  const rounded = selectedParameter === 'nowcast_aqi' ? Number(value?.toFixed(0)) : Number(value?.toFixed(1));
-  const range = pm2_5Ranges?.find(r => {
-    if (selectedParameter === 'nowcast_aqi') {
-      return r.aqi_min <= rounded && rounded <= r.aqi_max;
-    } else if (selectedParameter === 'clarity_pm25') {
-      return r.pm25_min <= rounded && rounded <= r.pm25_max;
-    } else if (selectedParameter === 'clarity_no2') {
-      return r.no2_min <= rounded && rounded <= r.no2_max;
-    } else {
-      console.warn('Unrecognized parameter in SensorValueDisplay:', selectedParameter);
-      return undefined;
-    }
-  });
-
-  const prev = useRef(null);
-  const [timer, setTimer] = useState(null);
-  useEffect(() => {
-    if (prev?.current !== loading) {
-      prev.current = loading;
-      setTimer(
-        setInterval(() => {
-          dispatch(setIsLoading(false));
-          clearInterval(timer);
-          setTimer(null);
-        }, 1250)
-      );
-    }
-  }, [loading, dispatch, timer]);
-
-  // Compared against the English label (an id) - translate only for display
-  const invertedColors = ['Good', 'Moderate'];
-  const rangeLabel = range?.label ? tc('aqiLevels', range.label, 'label', range.label) : range?.label;
-
-  const primary = invertedColors?.includes(range?.label) ? range?.border : range?.color;
-  //const secondary = invertedColors?.includes(range?.label) ? range?.color : range?.border;
+  const range = getRange(value, selectedParameter);
+  const textColor = getRangeTextColor(range);
+  const ring = textColor === range?.border ? range?.color : range?.border;
+  const display = selectedParameter === 'nowcast_aqi' ? Math.round(Number(value)) : Number(value).toFixed(1);
 
   return (
-    <>
-      <SensorValueDisplayContainer style={{...style}}>
-        {/* No recent reading, report sensor offline */}
-        {(timer) &&
-          <Grid container spacing={0} alignItems={'center'} style={{ marginTop: '0.4rem' }}>
-            <Grid size={{ xs: 12 }}>
-              <Grid container spacing={0} alignItems={'center'}>
-                <Grid size={{ xs: 2 }}>
-                  <SensorValueColorIndicator $color={colors.chicagoLightBlue} $border={colors.chicagoBlue}></SensorValueColorIndicator>
-                </Grid>
-                <Grid size={{ xs: 10 }}>
-                  <SensorValueScale $color={colors.chicagoBlue} style={{ margin: 0, padding: 0 }}>
-                    {t('sensor.loading')}
-                  </SensorValueScale>
-                </Grid>
-              </Grid>
-            </Grid>
-          </Grid>}
-
-        {(timer) && !!rounded && <Grid container spacing={0} alignItems={'center'} marginTop={'0.5rem'}>
-          <Grid offset={2} marginTop={'0.4rem'}>
-            <SensorLabelPanel $color={colors.chicagoBlue}>
-              <SensorValueLabel $color={colors.chicagoBlue}>
-                {t('sensor.pleaseWait')}
-              </SensorValueLabel>
-            </SensorLabelPanel>
-          </Grid>
-        </Grid>}
-
-        {/* No recent reading, report sensor offline */}
-        {!(timer) && (!value || value === "NaN" || value === "None") &&
-          <Grid container spacing={0} alignItems={'center'}>
-            <Grid size={{ xs: 12 }}>
-              <span style={{ color: 'rgba(228, 0, 43, 1)' }}>
-                <>
-                  <FaSlash style={{ transform: 'scaleX(-1)', position: 'absolute'}}></FaSlash>
-                  <FaWifi></FaWifi>
-                </> {t('sensor.offline')}
-              </span>
-            </Grid>
-            <Grid size={{ xs: 12 }} style={{ marginTop: '2rem' }}>
-              <Grid container spacing={0} alignItems={'center'}>
-                <Grid size={{ xs: 2 }}>
-                  <SensorValueColorIndicator $color={'rgba(68, 68, 68, 0.2)'} $border={'rgba(68, 68, 68, 0.3)'}></SensorValueColorIndicator>
-                </Grid>
-                <Grid size={{ xs: 10 }}>
-                  <SensorValueLabel $color={'rgba(68, 68, 68, 0.75)'}>
-                    {rounded ? rangeLabel : t('sensor.unavailable')}
-                  </SensorValueLabel>
-                </Grid>
-              </Grid>
-            </Grid>
-          </Grid>}
-
-        {/* Show latest reading */}
-        {!(timer) && !!rounded && <Grid container spacing={0} alignItems={'center'}>
-          {showColor && <SensorValueColorIndicator $color={range?.color} $border={range?.border}></SensorValueColorIndicator>}
-          <Grid>
-            <SensorNumericalValue $color={rounded ? primary : 'rgba(68, 68, 68, 0.75)'}>
-              {selectedParameter === 'nowcast_aqi' && Number(rounded).toFixed(0)}
-              {/*{selectedParameter === 'mean_pm25' && Number(rounded).toFixed(1)}*/}
-              {selectedParameter === 'clarity_pm25' && Number(rounded).toFixed(1)}
-              {selectedParameter === 'clarity_no2' && Number(rounded).toFixed(1)}
-            </SensorNumericalValue>
-            <SensorValueScale $color={rounded ? primary : 'rgba(68, 68, 68, 0.75)'}>{scale}</SensorValueScale>
-          </Grid>
-        </Grid>}
-
-        {!(timer) && !!rounded && <Grid container spacing={0} alignItems={'center'} marginTop={'0.5rem'}>
-          <Grid offset={2}>
-            <SensorLabelPanel $color={primary}>
-              <SensorValueLabel $color={rounded ? primary : 'rgba(68, 68, 68, 0.75)'}>
-                {rounded ? rangeLabel : t('sensor.unavailable')}
-              </SensorValueLabel>
-            </SensorLabelPanel>
-          </Grid>
-        </Grid>}
-      </SensorValueDisplayContainer>
-    </>
+    <Container style={style}>
+      {showColor ? <ColorIndicator $color={textColor} $ring={ring} /> : <span />}
+      <Reading $color={textColor}>
+        <NumericalValue>{display}</NumericalValue>
+        <Units>{getUnits(selectedParameter)}</Units>
+      </Reading>
+      {range && <CategoryBadge $color={textColor} $wrap={wrapBadge}>{tc('aqiLevels', range.label, 'label', range.label)}</CategoryBadge>}
+    </Container>
   );
 };

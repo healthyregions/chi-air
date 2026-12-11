@@ -2,15 +2,7 @@ import styled from 'styled-components';
 import NavBar from '../components/layout/Navbar';
 import Grid from "@mui/material/Grid";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import {
-  FaArrowRight,
-  FaChartLine,
-  FaDoorOpen,
-  FaExternalLinkAlt,
-  FaHeadSideCough,
-  FaLink, FaList, FaMap, FaMapMarkerAlt, FaToolbox,
-  FaWind
-} from "react-icons/fa";
+import {FaArrowRight, FaExternalLinkAlt} from "react-icons/fa";
 import {GradientBackground, TopDivider, WhiteBackground} from "../components/ui/styled";
 import {productName} from "../config";
 import {SectionHeader} from "../components/ui/SectionHeader";
@@ -18,27 +10,8 @@ import {useNavigate} from "react-router-dom";
 import Stack from "@mui/material/Stack";
 import Chip from "@mui/material/Chip";
 import {useEffect, useState} from "react";
+import {MaterialSymbol} from "../components/layout/MaterialSymbol";
 import {useTranslation} from "react-i18next";
-import {FaChalkboardTeacher} from "@react-icons/all-files/fa/FaChalkboardTeacher";
-import {FaAirFreshener} from "@react-icons/all-files/fa/FaAirFreshener";
-import {FaChartBar} from "@react-icons/all-files/fa/FaChartBar";
-import {FaInfo} from "@react-icons/all-files/fa/FaInfo";
-import {FaGraduationCap} from "@react-icons/all-files/fa/FaGraduationCap";
-import {FaHammer} from "@react-icons/all-files/fa/FaHammer";
-import {FaStickyNote} from "@react-icons/all-files/fa/FaStickyNote";
-import {
-  FaBoltLightning,
-  FaCircleCheck,
-  FaEnvelopeCircleCheck, FaMobileScreen,
-  FaPersonThroughWindow,
-  FaScaleBalanced
-} from "react-icons/fa6";
-import {FaSign} from "@react-icons/all-files/fa/FaSign";
-import {FaHospital} from "@react-icons/all-files/fa/FaHospital";
-import {FaHospitalSymbol} from "@react-icons/all-files/fa/FaHospitalSymbol";
-import {FaStar} from "@react-icons/all-files/fa/FaStar";
-import {FaDownload} from "@react-icons/all-files/fa/FaDownload";
-import {FaAt} from "@react-icons/all-files/fa/FaAt";
 
 const ResourcesPage = styled.div`
     background:white;
@@ -133,52 +106,52 @@ const resourceCategories = [
 // Define some resources, assign them to a Category.
 // Card text lives in the `resources` namespace under cards.<id>.name / cards.<id>.description
 const foundationalResources = [
-  { id: 'outdoorAirQualityIntro', url: 'https://scied.ucar.edu/learning-zone/air-quality/what-is-air-quality', faIcon: <FaWind/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'airQuality101', url: '/resources/Serap Erdal-AIR QUALITY 101 Presentation-6-20-2025.pdf', faIcon: <FaAirFreshener/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'indoorAirQualityIntro', url: 'https://www.epa.gov/report-environment/indoor-air-quality', faIcon: <FaHeadSideCough/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'indoorAirQualityResources', url: 'https://www.epa.gov/indoor-air-quality-iaq/learn-about-indoor-air-quality', faIcon: <FaDoorOpen/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'naaqs', url: 'https://www.epa.gov/criteria-air-pollutants/naaqs-table', faIcon: <FaChartBar/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'whoGuidelines', url: 'https://www.who.int/publications/i/item/9789240034228', faIcon: <FaStickyNote/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'clarityMonitoring', url: 'https://www.clarity.io/air-quality-monitoring-resources', faIcon: <FaInfo/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'aqiInformation', url: 'https://www.airnow.gov/aqi/aqi-basics/', faIcon: <FaBoltLightning />, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
+  { id: 'outdoorAirQualityIntro', url: 'https://scied.ucar.edu/learning-zone/air-quality/what-is-air-quality', ms: 'masks', backdrop: true },
+  { id: 'airQuality101', url: '/resources/Serap Erdal-AIR QUALITY 101 Presentation-6-20-2025.pdf', ms: 'import_contacts', backdrop: true },
+  { id: 'indoorAirQualityIntro', url: 'https://www.epa.gov/report-environment/indoor-air-quality', ms: 'chair', backdrop: true },
+  { id: 'indoorAirQualityResources', url: 'https://www.epa.gov/indoor-air-quality-iaq/learn-about-indoor-air-quality', ms: 'air_purifier_gen', backdrop: true },
+  { id: 'naaqs', url: 'https://www.epa.gov/criteria-air-pollutants/naaqs-table', ms: 'list_alt_check', backdrop: true },
+  { id: 'whoGuidelines', url: 'https://www.who.int/publications/i/item/9789240034228', ms: 'book', backdrop: true },
+  { id: 'clarityMonitoring', url: 'https://www.clarity.io/air-quality-monitoring-resources', ms: 'sensors', backdrop: true },
+  { id: 'aqiInformation', url: 'https://www.airnow.gov/aqi/aqi-basics/', ms: 'view_list', backdrop: true },
 ].map(r => ({ ...r, category: 'foundations'}));
 
 const learningResources = [
-  { id: 'airKnowledgeCourse', url: 'https://airknowledge.gov/BASC-SI.html', faIcon: <FaGraduationCap/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'classroomActivities', url: 'https://scied.ucar.edu/activity?field_learning_zone_category_target_id=26', faIcon: <FaChalkboardTeacher/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'buildYourOwnFilter', url: 'https://corsirosenthalfoundation.org/instructions/', faIcon: <FaHammer/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'epaWebinars', url: 'https://www.epa.gov/amtic/CommunityAirMonitoringWebinars', faIcon: <FaList/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'highSchoolCurriculum', url: 'https://deohs.washington.edu/air-quality-curriculum-student-led-research-projects', faIcon: <FaHammer/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'epaSensorToolbox', url: 'https://www.epa.gov/air-sensor-toolbox', faIcon: <FaToolbox/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
+  { id: 'airKnowledgeCourse', url: 'https://airknowledge.gov/BASC-SI.html', ms: 'filter', backdrop: true },
+  { id: 'classroomActivities', url: 'https://scied.ucar.edu/activity?field_learning_zone_category_target_id=26', ms: 'school', backdrop: true },
+  { id: 'buildYourOwnFilter', url: 'https://corsirosenthalfoundation.org/instructions/', ms: 'tonality_2', backdrop: true },
+  { id: 'epaWebinars', url: 'https://www.epa.gov/amtic/CommunityAirMonitoringWebinars', ms: 'jamboard_kiosk', backdrop: true },
+  { id: 'highSchoolCurriculum', url: 'https://deohs.washington.edu/air-quality-curriculum-student-led-research-projects', ms: 'assignment', backdrop: true },
+  { id: 'epaSensorToolbox', url: 'https://www.epa.gov/air-sensor-toolbox', ms: 'mystery', backdrop: true },
   ].map(r => ({ ...r, category: 'learning'}));
 
 const governanceResources = [
-  { id: 'chi311', url: 'https://311.chicago.gov/', faIcon: <FaInfo/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'cumulativeImpactAssessment', url: 'https://www.chicago.gov/city/en/depts/env/supp_info/cumulative-impact-assessment.html#docaccess-45c4545badc7db64483ab543f48066a0', faIcon: <FaChartLine/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'airQualityHealthReport2020', url: 'https://www.chicago.gov/city/en/depts/cdph/provdrs/environmental_health/svcs/air-quality-and-health.html', faIcon: <FaChartBar/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'airQualityOrdinance', url: 'https://www.chicago.gov/city/en/depts/dcd/supp_info/chicago-air-quality-ordinance.html', icon: '/icons/chiair/resources-indoor.svg', faIcon: <FaScaleBalanced/>, backdrop: true },
-  { id: 'ejActionPlanReport', url: 'https://www.chicago.gov/content/dam/city/depts/cdph/environment/community_information/2024/EJ-Action-Plan-2024-Report-FULL.pdf', faIcon: <FaEnvelopeCircleCheck/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'deptEnvironment', url: 'https://www.chicago.gov/city/en/progs/env.html', faIcon: <FaSign/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'cdph', url: 'https://www.chicago.gov/city/en/depts/cdph.html', faIcon: <FaHospital/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
+  { id: 'chi311', url: 'https://311.chicago.gov/', ms: 'report', backdrop: true },
+  { id: 'cumulativeImpactAssessment', url: 'https://www.chicago.gov/city/en/depts/env/supp_info/cumulative-impact-assessment.html#docaccess-45c4545badc7db64483ab543f48066a0', ms: 'nature_people', backdrop: true },
+  { id: 'airQualityHealthReport2020', url: 'https://www.chicago.gov/city/en/depts/cdph/provdrs/environmental_health/svcs/air-quality-and-health.html', ms: 'insert_chart', backdrop: true },
+  { id: 'airQualityOrdinance', url: 'https://www.chicago.gov/city/en/depts/dcd/supp_info/chicago-air-quality-ordinance.html', ms: 'factory', backdrop: true },
+  { id: 'ejActionPlanReport', url: 'https://www.chicago.gov/content/dam/city/depts/cdph/environment/community_information/2024/EJ-Action-Plan-2024-Report-FULL.pdf', ms: 'description', backdrop: true },
+  { id: 'deptEnvironment', url: 'https://www.chicago.gov/city/en/progs/env.html', ms: 'psychiatry', backdrop: true },
+  { id: 'cdph', url: 'https://www.chicago.gov/city/en/depts/cdph.html', ms: 'diversity_1', backdrop: true },
 ].map(r => ({ ...r, category: 'governance'}));
 
 const supportingResources = [
-  { id: 'openAirNetworkMap', url: 'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html#modalpop', faIcon: <FaCircleCheck/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'epaAirNow', url: 'https://www.airnow.gov/?city=Chicago&state=IL&country=USA', faIcon: <FaPersonThroughWindow/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'purpleAir', url: 'https://map.purpleair.com/', faIcon: <FaMapMarkerAlt/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'ejIndexMap', url: 'https://www.chicago.gov/content/dam/city/depts/cdph/environment/CumulativeImpact/Chicago-EJ-Index_CAs-1500x2318.jpg', faIcon: <FaDownload/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'ejScreen', url: 'https://screening-tools.com/epa-ejscreen', faIcon: <FaMobileScreen/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'cdcEji', url: 'https://www.atsdr.cdc.gov/place-health/php/eji/index.html', faIcon: <FaCircleCheck/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'chives', url: 'https://chichives.com/', faIcon: <FaPersonThroughWindow/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'healthAtlas', url: 'https://chicagohealthatlas.org/', faIcon: <FaHospitalSymbol/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'cejst', url: 'https://public-environmental-data-partners.github.io/j40-cejst-2/en/#9.29/41.8341/-87.7321T', faIcon: <FaStar/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'policyMap', url: 'https://www.policymap.com/', faIcon: <FaMobileScreen/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'gis101Toolkit', url: 'https://cnt.org/publications/geographic-information-system-gis-101-toolkit-for-environmental-justice-organizations', faIcon: <FaMap/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'sdohPlace', url: 'https://sdohplace.org/', faIcon: <FaLink/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'uicSph', url: 'https://publichealth.uic.edu/', faIcon: <FaHospitalSymbol/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'uiucSese', url: 'https://earth.illinois.edu/', faIcon: <FaPersonThroughWindow/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'uicCeche', url: 'https://ceche.uic.edu/', faIcon: <FaAt/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true },
-  { id: 'healthyRegions', url: 'https://healthyregions.org/', faIcon: <FaCircleCheck/>, icon: '/icons/chiair/resources-indoor.svg', backdrop: true }
+  { id: 'openAirNetworkMap', url: 'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html#modalpop', ms: 'map', backdrop: true },
+  { id: 'epaAirNow', url: 'https://www.airnow.gov/?city=Chicago&state=IL&country=USA', ms: 'flag', backdrop: true },
+  { id: 'purpleAir', url: 'https://map.purpleair.com/', ms: 'cloud', backdrop: true },
+  { id: 'ejIndexMap', url: 'https://www.chicago.gov/content/dam/city/depts/cdph/environment/CumulativeImpact/Chicago-EJ-Index_CAs-1500x2318.jpg', ms: 'layers', backdrop: true },
+  { id: 'ejScreen', url: 'https://screening-tools.com/epa-ejscreen', ms: 'nature', backdrop: true },
+  { id: 'cdcEji', url: 'https://www.atsdr.cdc.gov/place-health/php/eji/index.html', ms: 'search_insights', backdrop: true },
+  { id: 'chives', url: 'https://chichives.com/', ms: 'travel_explore', backdrop: true },
+  { id: 'healthAtlas', url: 'https://chicagohealthatlas.org/', ms: 'view_cozy', backdrop: true },
+  { id: 'cejst', url: 'https://public-environmental-data-partners.github.io/j40-cejst-2/en/#9.29/41.8341/-87.7321T', ms: 'map_search', backdrop: true },
+  { id: 'policyMap', url: 'https://www.policymap.com/', ms: 'center_focus_weak', backdrop: true },
+  { id: 'gis101Toolkit', url: 'https://cnt.org/publications/geographic-information-system-gis-101-toolkit-for-environmental-justice-organizations', ms: 'globe', backdrop: true },
+  { id: 'sdohPlace', url: 'https://sdohplace.org/', ms: 'category', backdrop: true },
+  { id: 'uicSph', url: 'https://publichealth.uic.edu/', ms: 'groups', backdrop: true },
+  { id: 'uiucSese', url: 'https://earth.illinois.edu/', ms: 'grass', backdrop: true },
+  { id: 'uicCeche', url: 'https://ceche.uic.edu/', ms: 'location_city', backdrop: true },
+  { id: 'healthyRegions', url: 'https://healthyregions.org/', ms: 'health_cross', backdrop: true }
 
 
 
@@ -264,16 +237,12 @@ export default function Resources() {
               <CategoryTitle $largeScreen={largeScreen}>{t(`categories.${category?.id}`)}</CategoryTitle>
               <Grid container spacing={8} alignItems={'start'} rowSpacing={4}>
                 {resources?.filter(r => r?.category === category?.id)?.map((resource, resIndex) =>
-                    <Grid key={'resources-'+resIndex} size={{ xs: 12, md: 3 }} style={{ cursor: 'pointer' }}
-                          onClick={() => window.open()}
-                          justifyItems={'center'}>
+                    <Grid key={'resources-'+resIndex} size={{ xs: 12, md: 3 }} justifyItems={'center'}>
                       <a href={resource.url} target={'_blank'} rel={'noreferrer noopener'} style={{ textDecoration: 'none' }}>
                         <Grid container spacing={0} marginY={'1rem'} justifyContent={'center'}>
                           <img style={{ marginRight: '2rem' }} src={'/icons/chiair/resources-backlayer.svg'} alt={''} />
-                          {/*resource?.icon && <img style={{ position: 'absolute', marginLeft: '2rem' }} src={resource?.icon} alt={''} />*/}
-                          {resource?.faIcon && <div style={{ fontSize: '3rem', position: 'absolute', marginLeft: '2rem', color: 'rgb(5, 87, 153)' }}>
-                            {resource?.faIcon}
-                          </div>}
+                          {resource?.ms && <MaterialSymbol name={resource.ms} size={56}
+                                                           style={{ position: 'absolute', marginLeft: '2rem', marginTop: '-0.25rem', color: '#005899' }} />}
                         </Grid>
                         <Grid container spacing={3} alignItems={'center'} justifyContent={'center'}>
                           <ResourceLabel $largeScreen={largeScreen}>{t(`cards.${resource?.id}.name`)} <ResourceLinkIcon /></ResourceLabel>
@@ -292,7 +261,7 @@ export default function Resources() {
 
       </GradientBackground>
 
-      <NavBar style={{ padding: '4rem' }} asFooter={true} />
+      <NavBar asFooter={true} />
     </ResourcesPage>
   );
 }

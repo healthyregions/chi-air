@@ -28,6 +28,7 @@
     "@react-spring/web": "^10.1.2",
     "@reduxjs/toolkit": "^2.11.2",
     "@turf/centroid": "^6.5.0",
+    "@turf/destination": "^6.5.0",
     "autosuggest-highlight": "^3.3.4",
     "dayjs": "^1.11.23",
     "geobuf": "^3.0.2",

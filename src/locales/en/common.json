@@ -8,7 +8,9 @@
     "infoFaq": "Info & FAQ",
     "contactUs": "Contact Us",
     "logoAlt": "Chicago Air Quality",
-    "home": "Home"
+    "home": "Home",
+    "mainLabel": "Main",
+    "footerLabel": "Footer"
   },
   "footer": {
     "home": "Home",

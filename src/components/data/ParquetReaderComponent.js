@@ -8,7 +8,7 @@ import {
   selectSensorParameter,
   setMetricData,
   selectMetricData,
-  setMetricIndex, selectMetrics, selectClickedSensor, selectBreadcrumbs, selectMetricIndex, selectAverageType,
+  setMetricIndex, selectMetrics, selectClickedSensor, selectMetricIndex, selectAverageType,
   selectSelectedTimeIndex, setIsLoading,
 } from '../../store/slices/sensorDataSlice';
 import {fetchPq} from "../../utils/parquet";
@@ -29,7 +29,6 @@ const ParquetReaderComponent = ({ DEBUG }) => {
   const selectedParameter = useSelector(selectSensorParameter);
   const metrics = useSelector(selectMetrics);
   const metricData = useSelector(selectMetricData);
-  const breadcrumbs = useSelector(selectBreadcrumbs);
   const metricIndex = useSelector(selectMetricIndex);
   const averageType = useSelector(selectAverageType);
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
@@ -135,32 +134,6 @@ const ParquetReaderComponent = ({ DEBUG }) => {
     });
   }, [dispatch, clickedSensor, selectedParameter, setLoading]);
 
-  // Fetch latest row(s) for selected parameter when Details panel opens
-  useEffect(() => {
-    const currentPage = breadcrumbs[breadcrumbs.length - 1];
-    if (!clickedSensor || currentPage !== 'Details') {
-      // No sensor clicked? No-op
-      return;
-    }
-
-    const startTime = new Date().getTime();
-    setLoading(true);
-    allMetrics.forEach(parameter => {
-      fetchPq({
-        url: `${s3prefix}/${parameter}.parquet.brotli`,
-        columns: ['type', 'date', clickedSensor],
-        rowStart: 0,
-        rowEnd: 2
-      }).then(data => {
-        dispatch(setMetricData({ parameter, data }));
-        const endTime = new Date().getTime();
-        console.log(`Finished fetching initial Details panel data: ${endTime - startTime}ms`);
-      }).finally(() => {
-        setLoading(false);
-      });
-    });
-  }, [dispatch, clickedSensor, breadcrumbs, setLoading]);
-
   useEffect(() => {
     // Fetch map data for the row selected on the Historical Timeslider
     // IMPORTANT: without a valid index, rowStart/rowEnd would be undefined/NaN and
@@ -190,8 +163,8 @@ const ParquetReaderComponent = ({ DEBUG }) => {
   }, [dispatch, selectedTimeIndex, setLoading]);
 
   useEffect(() => {
-    const currentPage = breadcrumbs[breadcrumbs.length - 1];
-    if (!clickedSensor || currentPage !== 'Details') {
+    // The sensor panel's chart shows the chosen interval; hourly readings are fetched above
+    if (!clickedSensor || averageType === 'hour') {
       // No sensor clicked? No-op
       return;
     }
@@ -228,7 +201,7 @@ const ParquetReaderComponent = ({ DEBUG }) => {
     }).finally(() => {
       setLoading(false);
     });
-  }, [dispatch, clickedSensor, selectedParameter, breadcrumbs, metricIndex, averageType, setLoading]);
+  }, [dispatch, clickedSensor, selectedParameter, metricIndex, averageType, setLoading]);
   //
   // useEffect(() => {
   //   // FIXME: Determine row indices for target data

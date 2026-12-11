@@ -6,7 +6,18 @@
     "home": "Inicio",
     "addCommunityContext": "Agregar contexto de la comunidad",
     "indicator": "Indicador",
-    "whatIsParam": "¿Qué es {{param}}?"
+    "whatIsParam": "¿Qué es {{param}}?",
+    "homepage": "Inicio",
+    "languageTitle": "Idioma: {{language}}",
+    "resetMap": "Reiniciar mapa",
+    "resetMapTitle": "Borrar selecciones y restablecer el mapa",
+    "communityContext": "Contexto comunitario",
+    "selectPollutant": "Contaminante",
+    "selectNetwork": "Red de sensores",
+    "networkTooltip": "La red de sensores de calidad del aire que se muestra en el mapa",
+    "hidePanel": "Ocultar panel principal",
+    "showPanel": "Mostrar panel principal",
+    "mainPanel": "Panel principal"
   },
   "geocoder": {
     "header": "<strong>Buscar</strong> cualquier dirección de Chicago",

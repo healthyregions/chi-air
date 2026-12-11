@@ -14,7 +14,7 @@ export const INITIAL_STATE = {
     overlays: ["community_areas"],
   },
   panelState: {
-    history: true,
+    history: false, // "Explore Over Time" opens from the button by the legend
     info: true,
     key: window.innerWidth > 768,
   },
