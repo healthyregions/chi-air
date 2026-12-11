@@ -1,0 +1,332 @@
+// This components formats the data for the selected geography
+// and displays it in the right side panel.
+
+// Import main libraries
+import { useSelector, useDispatch } from 'react-redux';
+
+// Import helper libraries
+import styled from 'styled-components';
+import {selectPanelState, setPanelState} from '../../store/slices/mapSlice';
+import {colors} from '../../config';
+import useMediaQuery from "@mui/material/useMediaQuery";
+import {
+  selectBreadcrumbs, setBreadcrumbs as setBreadcrumbsAction,
+  selectClickedSensor, selectSelectedAreas,
+  selectSelectedSensors, selectSensorLocations, selectSensorParameter,
+  setClickedSensor, setSelectedAreas, setSelectedSensors, selectSensorGeojsonData, setSensorParameter, setLegendInfoOpen,
+} from "../../store/slices/sensorDataSlice";
+import {NavLink, useNavigate} from "react-router-dom";
+import Tooltip from "@mui/material/Tooltip";
+import {LastUpdatedDisplay} from "./LastUpdatedDisplay";
+import {FaGripLines} from "react-icons/fa";
+import {MapLayersPanel} from "./sections/MapLayersPanel";
+import {ClickedSensorPanel} from "./sections/ClickedSensorPanel";
+import {SelectedAreaPanel} from "./sections/SelectedAreaPanel";
+import {LButton} from "../ui/styled";
+import {useSelectorAsState} from "../../hooks/useSelectorAsState";
+import {getLocaleLabel, locales} from "../../i18n/locales";
+import {ColorCodingAQPanel} from "./sections/ColorCodingAQPanel";
+import {Geocoder} from "../map/Geocoder";
+import FormControl from "@mui/material/FormControl";
+import {DesignSelect} from "./DesignSelect";
+import MenuItem from "@mui/material/MenuItem";
+import {DropdownButton} from "../ui/DropdownButton";
+import {useTranslation} from "react-i18next";
+import {MdHome, MdOutlineInfo, MdOutlineLayers, MdOutlineRestartAlt, MdOutlineTranslate} from "react-icons/md";
+
+/* position: ${({ $large }) => $large ? 'fixed' : 'absolute'}; */
+// On large screens the panel floats over the map. On mobile it sits in the
+// #mainContainer flex column below the map, so the map shrinks to fit above it.
+const DataPanelContainer = styled.div`
+    position: ${({ $large }) => $large ? 'fixed' : 'relative'};
+    width: ${({ $large }) => $large ? '500px' : '100%'};
+    box-sizing: ${({ $large }) => $large ? 'content-box' : 'border-box'};
+    top: ${({ $large }) => $large ? '2rem' : ''};
+    right: ${({ $large }) => $large ? '2rem' : ''};
+    z-index: ${({ $large }) => $large ? 5 : 51};
+    display: ${({ $large, $otherPanels, $dataLength }) => $large ? (($otherPanels || $dataLength === 0) ? 'none' : 'initial') : 'flex'};
+    flex-direction: column;
+    flex: 0 0 auto;
+    max-height: ${({ $large, $open }) => $large ? '' : ($open ? '60dvh' : '0')};
+
+    transition:250ms all;
+    transform: ${({ $large, $open }) => $open || !$large ? 'none' : 'translateX(calc(100% + 4.5rem))'};
+
+    padding: ${({ $large, $open }) => $large ? '32px 36px' : ($open ? '2em 1rem' : '0 1rem')};
+
+  .data-panel-content {
+    min-height: 0;
+    overflow-y: ${({ $large }) => $large ? 'visible' : 'auto'};
+  }
+    background: linear-gradient(180deg, #e3f4fb 0%, #ffffff 80%);
+    border: ${({ $large }) => $large ? '1px solid rgba(65, 182, 230, 1)' : ''};
+    border-top: ${({ $large }) => $large ? '' : '1px solid rgba(65, 182, 230, 1)'};
+    border-radius: ${({ $large }) => $large ? '8px' : ''};
+    
+  // Main panel toggle. Desktop (Figma v3.2): layers icon in a 36px circle on the panel's edge.
+  // Mobile: grip handle at the top of the bottom sheet.
+  button#showHideRight {
+    position:absolute;
+    box-sizing: border-box;
+    right: ${({ $large, $open }) => $open ? ($large ? 'calc(100% - 18px)' : '') : 'calc(100% + 60px)'};
+    top: ${({ $large, $open }) => $large ? '31px' : $open ? '-20px' : '-50px' };
+    left: ${({ $large }) => $large ? '' : '45vw'};
+    width: ${({ $large }) => $large ? '36px' : '3em'};
+    height: ${({ $large }) => $large ? '36px' : '3em'};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding:0;
+    margin:0;
+    background-color: ${colors.white};
+    color: #005899;
+    box-shadow: ${({ $large }) => $large ? '2px 2px 4px 0px #1e1e1e0d' : `2px 0 2px ${colors.gray}44`};
+    border: 1px solid ${({ $large }) => $large ? '#41B6E6' : colors.chicagoBlue};
+    border-radius: ${({ $large }) => $large ? '50%' : '0'};
+    cursor: pointer;
+    transition:500ms all;
+    svg.grip {
+      width:15px;
+      height:15px;
+      fill:${colors.gray};
+    }
+  }
+`;
+
+// Panel text colors (Figma v3.2)
+const TEXT_COLOR = '#444444';
+const BRAND_DARK_BLUE = '#005899';
+
+const PanelRow = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 1rem;
+`;
+
+const DropdownHeader = styled.label`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 11px;
+    font-size: 16px;
+    font-weight: 400;
+    font-family: Space Grotesk, sans-serif;
+    color: ${TEXT_COLOR};
+    white-space: nowrap;
+`;
+
+// Top-of-panel links: "Homepage", "Reset Map", "+ Community Context"
+const PanelLink = styled(LButton)`
+    padding: 0;
+    min-width: 0;
+    gap: 5px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: normal;
+    // Translated labels move to their own line instead of breaking mid-label
+    white-space: nowrap;
+    &.Mui-disabled {
+        color: ${TEXT_COLOR}80;
+    }
+    &:hover {
+        background: transparent;
+        text-decoration: underline;
+    }
+`;
+
+const PanelDivider = styled.hr`
+    border: 0;
+    border-top: 1px solid ${TEXT_COLOR}40;
+    margin: 30px 0 25px;
+`;
+
+
+// DataPanel Function Component
+const DataPanel = ({ mapRef, onResetView = () => {} }) => {
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const largeScreen = useMediaQuery('(min-width: 600px)');
+  const { t, i18n } = useTranslation('map');
+
+  // Legacy map controls
+  const panelState = useSelector(selectPanelState);
+
+  // New sensor data
+  const selectedSensors = useSelector(selectSelectedSensors);
+  const selectedParameter = useSelector(selectSensorParameter);
+  const geojsonData = useSelector(selectSensorGeojsonData);
+  const clickedSensor = useSelector(selectClickedSensor);
+  const locations = useSelector(selectSensorLocations);
+  const [selections, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
+
+  const setSelectedParameter = (payload) => dispatch(setSensorParameter(payload));
+
+  // Called when Community or Zip code dropdowns change (future support for ward)
+  const handleDropdownChanged = (s, key = 'community') => {
+    setSelections({...selections, [key]: [s]});
+    const newSelectedSensors = locations.filter(l => l[key] === s)?.map(l => l.datasourceId);
+    dispatch(setSelectedSensors([...newSelectedSensors]));
+    if (!selectedSensors?.includes(clickedSensor)) {
+      dispatch(setClickedSensor());
+      popPage('root');
+    }
+  }
+
+  // Grab our previously-fetched data and use that to determine some stats
+  // TODO: we can do better for this logic, but for now this should work alright
+  const latestRow = geojsonData?.features?.[0]?.properties?.metrics?.[selectedParameter]?.data?.[0];
+
+  // handles panel open/close
+  const handleOpenClose = () => dispatch(setPanelState({ info: !panelState.info }))
+
+  // Breadcrumbs help us track what page we're on
+  const breadcrumbs = useSelector(selectBreadcrumbs);
+  const setBreadcrumbs = (bc) => dispatch(setBreadcrumbsAction(bc));
+
+  // Page selector logic for navigating the panel via breadcrumbs and links
+  const currentPage = breadcrumbs[breadcrumbs.length - 1];
+  const pushPage = (bcs) => {
+    // no-op if we're already on this page
+    if (currentPage === bcs[0]) {
+      return false;
+    }
+    setBreadcrumbs([...breadcrumbs, ...bcs]);
+    return true;
+  };
+  const popPage = (bc) => {
+    if (bc && !breadcrumbs?.includes(bc)) {
+      console.warn(`attempted to pop to ${bc}, but breadcrumb was not found: `, breadcrumbs);
+      return false;
+    }
+    if (bc) {
+      const index = breadcrumbs.indexOf(bc);
+      setBreadcrumbs([...breadcrumbs.slice(0, index+1)]);
+    } else if (!bc && currentPage !== 'root') {
+      setBreadcrumbs([...breadcrumbs.slice(0, breadcrumbs.length-1)]);
+    }
+  };
+
+  const onLocaleChange = (locale) => i18n.changeLanguage(locale);
+
+  const paramDisplayName = selectedParameter === 'nowcast_aqi' ? 'AQI-PM2.5' : selectedParameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
+
+  // "Reset Map" is only enabled once the user has selected something to reset
+  const hasAreaSelection = ['community', 'zip', 'ward'].some(k => selections?.[k]?.length > 0);
+  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || breadcrumbs?.length > 1;
+  const handleResetMap = () => {
+    dispatch(setClickedSensor());
+    dispatch(setSelectedSensors([]));
+    setSelections({ ...selections, community: [], zip: [], ward: [] });
+    setBreadcrumbs(['root']);
+    navigate({ pathname: '/map' });
+    onResetView();
+  };
+
+  return (
+    <DataPanelContainer $large={largeScreen} $open={!!panelState.info} id="data-panel">
+      <div className="data-panel-content">
+      <PanelRow>
+        <img src={'/icons/chiair-logo.svg'} alt={t('dataPanel.logoAlt')} width={largeScreen ? 200 : 140} height={largeScreen ? 32 : 23}/>
+        <PanelRow style={{ gap: largeScreen ? '24px' : '16px' }}>
+          <DropdownButton
+            size={'large'}
+            ButtonComponent={PanelLink}
+            label={''}
+            iconMargin={'6px'}
+            onChange={onLocaleChange}
+            icon={<MdOutlineTranslate size={16} />}
+            options={locales}
+            buttonProps={{ title: t('dataPanel.languageTitle', { language: getLocaleLabel(i18n.resolvedLanguage) || 'English' }) }}
+          />
+          <PanelLink component={NavLink} to="/" variant="text" title={t('dataPanel.goHomeTitle')}>
+            <MdHome size={16} /> {t('dataPanel.homepage')}
+          </PanelLink>
+        </PanelRow>
+      </PanelRow>
+
+      <PanelRow style={{ marginTop: '18px' }}>
+        <PanelLink variant={'text'} disabled={!canReset} onClick={handleResetMap} title={t('dataPanel.resetMapTitle')}>
+          <MdOutlineRestartAlt size={16} /> {t('dataPanel.resetMap')}
+        </PanelLink>
+        <PanelLink variant={'text'} onClick={() => pushPage(['Map Layers'])}>+ {t('dataPanel.communityContext')}</PanelLink>
+      </PanelRow>
+
+      <PanelDivider />
+
+      {currentPage === 'root' && <>
+        {/* Figma v3.2: the selected-area view replaces the pollutant/search controls */}
+        {(clickedSensor ? largeScreen : !(selectedSensors?.length > 0)) && <>
+          <PanelRow style={{ justifyContent: 'flex-start', alignItems: 'flex-start', gap: 0, flexWrap: 'nowrap' }}>
+            <div style={{ width: largeScreen ? '222px' : '173px' }}>
+              <DropdownHeader htmlFor="paramSelect">{t('dataPanel.selectPollutant')}</DropdownHeader>
+              <FormControl variant="outlined">
+                <DesignSelect
+                  id="paramSelect"
+                  width={140}
+                  value={selectedParameter}
+                  onChange={(e) => setSelectedParameter(e.target.value)}
+                >
+                  <MenuItem value="nowcast_aqi">AQI-PM2.5</MenuItem>
+                  <MenuItem value="clarity_pm25">PM2.5 (μg/m³)</MenuItem>
+                  <MenuItem value="clarity_no2">NO₂ (ppb)</MenuItem>
+                  {/*<MenuItem value="mean_bc">BC (ng/m³)</MenuItem>*/}
+                </DesignSelect>
+              </FormControl>
+              <PanelLink
+                variant={'text'}
+                onClick={() => {
+                  // The explanation now lives in the legend
+                  dispatch(setPanelState({ key: true }));
+                  dispatch(setLegendInfoOpen(true));
+                }}
+                style={{ marginTop: '11px', fontFamily: 'Space Grotesk, sans-serif', fontSize: '14px', fontWeight: 400, whiteSpace: 'nowrap' }}
+              >
+                <MdOutlineInfo size={12} /> {t('dataPanel.whatIsParam', { param: paramDisplayName })}
+              </PanelLink>
+            </div>
+            <div>
+              <DropdownHeader htmlFor="networkSelect">
+                {t('dataPanel.selectNetwork')}
+                <Tooltip arrow title={t('dataPanel.networkTooltip')}>
+                  <span style={{ display: 'inline-flex' }}><MdOutlineInfo size={12} color={BRAND_DARK_BLUE} /></span>
+                </Tooltip>
+              </DropdownHeader>
+              <FormControl variant="outlined">
+                <DesignSelect id="networkSelect" width={140} sx={{ background: 'transparent', boxShadow: 'none' }} value={'open-air'}>
+                  <MenuItem value="open-air">Open Air</MenuItem>
+                </DesignSelect>
+              </FormControl>
+            </div>
+          </PanelRow>
+          <div style={{ marginTop: '28px' }}>
+            <Geocoder size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
+          </div>
+        </>}
+
+        {!clickedSensor && selectedSensors?.length === 0 && <LastUpdatedDisplay timestamp={latestRow?.date} />}
+        {clickedSensor && largeScreen && <PanelDivider style={{ margin: '40px 0 0' }} />}
+        {!clickedSensor && selectedSensors?.length > 0 && <SelectedAreaPanel  />}
+        {clickedSensor && <ClickedSensorPanel />}
+      </>}
+
+      {currentPage === 'Color Coding Air Quality' && <ColorCodingAQPanel pop={popPage} />}
+
+      {breadcrumbs?.includes('Map Layers') && <>
+        <MapLayersPanel pop={popPage} push={pushPage} breadcrumbs={breadcrumbs} />
+      </>}
+
+      </div>
+
+      {/* <Popover />     */}
+      <Tooltip arrow placement={'left'} title={largeScreen ? (panelState.info ? t('dataPanel.hidePanel') : t('dataPanel.showPanel')) : ''}>
+        <button onClick={handleOpenClose} id="showHideRight" aria-label={t('dataPanel.mainPanel')} aria-pressed={!!panelState.info} className={panelState.info ? 'active' : 'hidden'}>
+          {largeScreen ? <MdOutlineLayers size={20} /> : <FaGripLines className={'grip'} />}
+        </button>
+      </Tooltip>
+    </DataPanelContainer>
+  );
+}
+
+export default DataPanel;

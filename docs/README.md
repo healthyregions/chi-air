@@ -57,11 +57,10 @@ yarn start
 
 Fetches and builds the app's context data. Run it before you start developing, and again whenever the CMS spreadsheet changes.
 
-It builds 4 main things:
-- Main data for the application (`public/geojson`, `public/csv`, `public/shp`, `public/pbf`)
-- Map variable, category, base layer and overlay specifications (`src/config/*.json`)
-- Documentation for the data dictionary
-- Resource page entries and contributor logos
+This builds:
+- Main tract-level data for the map (`public/geojson/chives-data.geojson`, plus `.pbf`, `.csv` and shapefile copies)
+- Map variable specification (`src/config/variables.json`)
+- Map overlays (`src/config/overlays.json`)
 
 The following diagram shows this process in context.
 
@@ -70,6 +69,25 @@ The following diagram shows this process in context.
 *Dev note: regenerate this diagram with `d2 docs/chives-build-data.d2 docs/chives-build-data.png --pad 20`.*
 
 Data is pulled from the spreadsheet described in the [Content Management System](#content-management-system) section below. Air quality sensor data is **not** part of this step; the browser fetches it at runtime from S3.
+
+## Code Layout
+
+```
+src/
+  index.js, App.js     entry point and routes
+  pages/               one file per route (Home, Map, About, Team, Resources, Contact, Download, NotFound)
+  components/
+    layout/            site chrome: Navbar, NavDropdown, PageHero, SearchBand, LoadingMessage
+    ui/                shared primitives: styled.js (LButton, LHeader, ...), DropdownButton, SectionHeader
+    map/               the map and the controls drawn on it (MapSection, Legend, Geocoder, AQColorScale, ...)
+    panel/             the map's side DataPanel, its widgets (ExploreOverTime, SensorBarChart, ...), and sections/ for each panel view
+    data/              ParquetReaderComponent, which loads the sensor data into the store
+  hooks/               React hooks (useChivesData, useSelectorAsState, useTurnstile)
+  store/               Redux store; slices/mapSlice.js (variables, overlays, panels) and slices/sensorDataSlice.js
+  utils/               plain helpers: dates, sensors, boundaries, parquet, dataDownload, color/bin helpers
+  config/              branding, colors, AQI ranges, and generated variables.json / overlays.json
+  i18n/, locales/      translations (see TRANSLATIONS.md)
+```
 
 #### `yarn start`
 
@@ -151,6 +169,8 @@ This sheet holds the most detailed set of information for all of the variables t
 
 ### `Basemap Layers`
 
+*Not used by Our Air (inherited from ChiVes); `yarn build:data` no longer downloads this sheet.*
+
 A few custom layers are incorporated within the basemap for the main map view. This data is typically incorporated directly into the basemap style, so no data sheets are stored in Google Drive for this content.
 
 - `Variable Name` - name of variable
@@ -161,6 +181,8 @@ A few custom layers are incorporated within the basemap for the main map view. T
 - `Added By` - data attribution
 
 ### `Resources`
+
+*Not used by Our Air (inherited from ChiVes); `yarn build:data` no longer downloads this sheet.*
 
 This is the list of resources displayed in the /resources page.
 
@@ -175,6 +197,8 @@ This is the list of resources displayed in the /resources page.
 - `verified` - if verified by the project team
 
 ### `Contributor Logos`
+
+*Not used by Our Air (inherited from ChiVes); `yarn build:data` no longer downloads this sheet.*
 
 This is the list of contributor logos displayed on the home page.
 

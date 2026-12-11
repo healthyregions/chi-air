@@ -1,9 +1,11 @@
 import rawVariables from './variables.json';
-import rawCategories from './categories.json';
 import rawOverlays from './overlays.json';
 
+// Branding
+export const platformName = 'Open Air Chicago';
+export const productName = 'OurAir';
+
 export const defaultData = 'chives-data.geojson';
-export const defaultVariable = "";
 
 // [[west, south], [east, north]] box that the map initially fits
 export const chicagoBounds = [
@@ -12,7 +14,6 @@ export const chicagoBounds = [
 ];
 
 // No further processing needed
-export const variableCategories = rawCategories;
 export const parsedOverlays = rawOverlays;
 
 export const variablePresets = rawVariables.reduce(
@@ -22,12 +23,8 @@ export const variablePresets = rawVariables.reduce(
       : row['active'] ? { [row['Variable Name']]: { ...row, accessor: row.Column } } : {}
     ), {});
 
-export const loadStickers = async (url) => {
-  return await fetch(url).then(r => r.json());
-}
 
 
-// mapbox API token
 
 export const colors = {
   white: '#ffffff',

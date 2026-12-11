@@ -68,5 +68,5 @@ keyed by group, then the config entry's id, then the field name:
 - For text from `src/config`, use `useConfigText()` (`src/i18n/useConfigText.js`).
 - Never translate values used as ids, comparisons, or Redux state. Translate only when displaying.
 - Leave proper nouns (`productName`, people, organizations) untranslated.
-- Setup lives in `src/i18n/index.js`. To add a language, add it to `locales` in `src/components/VariablePanel/common.js` and create `src/locales/<code>/`.
+- Setup lives in `src/i18n/index.js`. To add a language, add it to `locales` in `src/i18n/locales.js` and create `src/locales/<code>/`.
 - The language is picked from `?lang=es` in the URL, then the visitor's last choice (localStorage), then their browser language.

@@ -1,17 +1,16 @@
 import { Suspense, lazy } from "react";
 import { Route, Routes } from "react-router-dom";
-import { Home, LoadingMessage, ErrorPage } from "./components/";
-import ParquetReaderComponent from "./components/Map/ParquetReaderComponent";
+import Home from "./pages/Home";
+import LoadingMessage from "./components/layout/LoadingMessage";
+import ErrorPage from "./pages/NotFound";
+import ParquetReaderComponent from "./components/data/ParquetReaderComponent";
 
-const Map = lazy(() => import('./components/Pages/Map'));
-const Team = lazy(() => import('./components/Pages/Team'));
-const About = lazy(() => import('./components/Pages/About'));
-const Resources = lazy(() => import('./components/Pages/Resources'));
-const Contact = lazy(() => import('./components/Pages/Contact'));
-const Download = lazy(() => import('./components/Pages/Download'));
-//const Guide = lazy(() => import('./components/Pages/Guide'));
-//const Community = lazy(() => import('./components/Pages/Community'));
-//const Posts = lazy(() => import('./components/Pages/Posts'));
+const Map = lazy(() => import('./pages/Map'));
+const Team = lazy(() => import('./pages/Team'));
+const About = lazy(() => import('./pages/About'));
+const Resources = lazy(() => import('./pages/Resources'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Download = lazy(() => import('./pages/Download'));
 
 export default function App() {
 	return (

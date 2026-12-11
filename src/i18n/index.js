@@ -1,7 +1,7 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import { locales } from "../components/VariablePanel/common";
+import {locales} from "./locales";
 
 // Translations live in src/locales/<language>/<namespace>.json.
 // Each language is a separate file, so editing Spanish never touches any other language.
