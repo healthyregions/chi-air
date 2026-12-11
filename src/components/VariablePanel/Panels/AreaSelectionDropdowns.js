@@ -1,5 +1,6 @@
 import Grid from "@mui/material/Grid";
-import {FaCaretDown, FaSearch, FaTimes} from "react-icons/fa";
+import {FaCaretDown, FaTimes} from "react-icons/fa";
+import {MdClose, MdOutlineSearch} from "react-icons/md";
 import styled from "styled-components";
 import {
   selectSelectedAreas,
@@ -17,28 +18,37 @@ import Box from "@mui/material/Box";
 import InputBase from "@mui/material/InputBase";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
+import {useTranslation} from "react-i18next";
 
+// Figma v3.2 "Geocoder search suggestions": search row, light-blue divider, then options in Lexend
+// with the typed text in grey and the rest of the name in blue
 const HomeDropdownCard = styled.div`
-  width: 16rem;
-  max-width: 45rem;
+  box-sizing: border-box;
+  width: 267px;
+  max-width: calc(100vw - 2rem);
   margin: 0 auto;
   z-index: 10;
-  border-radius: 0.75rem;
+  border-radius: 8px;
   border: 1px solid #005899;
   background: #FFF;
   box-shadow: 2px 2px 4px 0 rgba(30, 30, 30, 0.05);
-  //overflow: hidden;
+  text-align: left;
 
-  position: ${({ $largeScreen }) => $largeScreen ? 'absolute' : 'relative'};
+  position: ${({ $largeScreen, $isHomeVariant }) => ($largeScreen || !$isHomeVariant) ? 'absolute' : 'relative'};
+  // In the map panel the card floats under the "Find your" row, so the row's layout never shifts.
+  // On phones the panel is a bottom sheet with no room below the row, so it opens above instead.
+  top: ${({ $isHomeVariant, $largeScreen }) => (!$isHomeVariant && $largeScreen) ? 'calc(100% + 8px)' : 'auto'};
+  bottom: ${({ $isHomeVariant, $largeScreen }) => (!$isHomeVariant && !$largeScreen) ? 'calc(100% + 8px)' : 'auto'};
   left: ${({ $isHomeVariant, $largeScreen, $type }) => {
       if (!$isHomeVariant || !$largeScreen) return 0;
       if ($type === 'community') return 0;
-      if ($type === 'ward') return '15rem';
+      if ($type === 'ward') return '22rem';
       if ($type === 'zip') return '12rem';
       return 0;
   }};
   right: ${({ $isHomeVariant, $largeScreen, $type }) => {
-      if (!$isHomeVariant || !$largeScreen) return 0;
+      if (!$isHomeVariant) return 'auto';
+      if (!$largeScreen) return 0;
       if ($type === 'community') return '15rem';
       if ($type === 'ward') return 0;
       if ($type === 'zip') return '8rem';
@@ -49,24 +59,24 @@ const HomeDropdownCard = styled.div`
 const HomeDropdownSearchRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  padding: 1.25rem 1.25rem 0.75rem;
+  gap: 12px;
+  padding: 16px 18px 12px;
   color: #444444;
 `;
 
 const HomeDropdownDivider = styled.div`
-  margin: 0 1.25rem;
-  border-top: 2px solid #41B6E6;
+  margin: 0 18px;
+  border-top: 1px solid #41B6E6;
 `;
 
 const HomeDropdownSearchInput = styled(InputBase)`
   flex: 1;
   color: #444444;
-  font-family: Space Grotesk,serif;
-  font-size: 1rem;
+  font-family: Lexend, sans-serif;
+  font-size: 14px;
   font-style: normal;
   font-weight: 400;
-  line-height: 1.5rem;
+  line-height: normal;
 
   input::placeholder {
     color: #A8A8A8;
@@ -75,63 +85,58 @@ const HomeDropdownSearchInput = styled(InputBase)`
 `;
 
 const HomeDropdownOptions = styled(Box)`
-  max-height: 23rem;
+  max-height: 226px;
   overflow-y: auto;
-  padding: 0.75rem 1.25rem 1.25rem;
+  padding: 8px 18px 12px 45px;
 
-  &::-webkit-scrollbar {
-    width: 25px;
-  }
-
-  &::-webkit-scrollbar-thumb {
-    background: #8DBBDD;
-    border-radius: 2px;
-      
-    /* Use a transparent border to create the offset */
-    border-left: 2px solid transparent;
-    border-right: 20px solid transparent;
-    background-clip: content-box;
-  }
-
-  &::-webkit-scrollbar-track {
-    background: transparent;
-    margin-top: 20px;
-    margin-bottom: 20px;
-  }
+  // Figma: thin grey scrollbar
+  scrollbar-color: rgba(170, 170, 170, 0.75) rgba(170, 170, 170, 0.25);
+  &::-webkit-scrollbar { width: 2px; }
+  &::-webkit-scrollbar-thumb { background: rgba(170, 170, 170, 0.75); }
+  &::-webkit-scrollbar-track { background: rgba(170, 170, 170, 0.25); }
 `;
 
 const HomeDropdownOption = styled.button`
   display: block;
   width: 100%;
-  padding: 0.325rem 0;
+  padding: 6px 0;
   border: 0;
   background: transparent;
   text-align: left;
   cursor: pointer;
-  color: #444444;
-  font-family: Space Grotesk,serif;
-  font-size: 1rem;
+  color: #005899;
+  font-family: Lexend, sans-serif;
+  font-size: 14px;
   font-style: normal;
-  font-weight: 400;
-  line-height: 1.5rem;
+  font-weight: 500;
+  line-height: normal;
+  &:hover, &:focus-visible { text-decoration: underline; }
 `;
 
+// The part of the option that matches what was typed
 const HomeDropdownHighlight = styled.span`
-  color: #005899;
+  color: #444444;
+  font-weight: 400;
+`;
+
+const HomeDropdownNumber = styled.span`
+  font-family: Space Grotesk, sans-serif;
+  font-weight: 400;
+  color: #444444;
 `;
 
 const HomeDropdownEmpty = styled.div`
-  padding: 0.75rem 0 0.25rem;
+  padding: 6px 0;
   color: #444444;
-  font-family: Space Grotesk,serif;
-  font-size: 1rem;
+  font-family: Lexend, sans-serif;
+  font-size: 14px;
   font-style: normal;
   font-weight: 400;
   line-height: 1.5rem;
 `;
 
 const ASDHeader = styled(SGBody)`
-    padding: .4rem 0 0 .4rem;
+    padding: 0 .4rem;
     font-size: 12px;
     font-weight: ${({ $variant }) => $variant === 'home' ? 400 : 200};
     font-family: Space Grotesk,serif;
@@ -146,6 +151,7 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
   const navigate = useNavigate();
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const mapParams = useSelector(selectMapParams);
+  const { t } = useTranslation('panel');
 
   // Keep track of our anchor element
   const [anchorEl, setAnchorEl] = useState(null);
@@ -201,16 +207,19 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
   const hasSelection = selections?.zip?.length > 0 || selections?.community?.length > 0 || selections?.ward?.length > 0;
   const isHomeVariant = variant === 'home';
 
-  const prettyTypeName = useCallback((t) => t === 'zip' ? isHomeVariant ? 'Zip code' : 'Zip' : t === 'community' ? 'Community' : 'Ward', [isHomeVariant]);
+  const prettyTypeName = useCallback((key) => key === 'zip'
+    ? (isHomeVariant ? t('areaSelection.tabs.zipCode') : t('areaSelection.tabs.zip'))
+    : key === 'community' ? t('areaSelection.tabs.community') : (isHomeVariant ? t('areaSelection.tabs.ward') : t('areaSelection.tabs.wards')), [isHomeVariant, t]);
 
   const options = useMemo(() => {
     return [...new Set(locations?.filter(l => !!l[type])?.map(l => l[type]))];
   }, [type, locations]);
 
   // When displaying, we need to transform / pretty print our possible values
-  const format = (value, type) => {
+  // (display only - selection always uses the raw value, see filteredOptions)
+  const format = useCallback((value, type) => {
     if (type === 'ward') {
-      return `Ward ${value}`;
+      return t('areaSelection.wardOption', { number: value });
     } else if (type === 'community') {
       // capitalize each word
       const words = value?.split(' ');
@@ -219,46 +228,43 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
       })?.join(' ');
     }
     return value;
-  }
+  }, [t]);
 
-  // When user selects an option, we need to undo the transformation above to select their choice
-  const unformat = (value, type) => {
-    if (type === 'ward') {
-      return value.split(' ')?.[1];
-    } else if (type === 'community') {
-      return value?.toUpperCase();
-    }
-    return value;
-  }
-
+  // Each option keeps its raw value (used for selection / lookups) next to its display label,
+  // so translated labels (e.g. "Distrito electoral 12") never need to be parsed back.
   const filteredOptions = useMemo(() => {
-    const ops = options.map(o => o.split(' ').map(o => format(o, type)).join(' '));
+    const ops = options.map(raw => ({ raw, label: format(raw, type) }));
+    const sorted = type !== 'ward'
+      ? ops.sort((a, b) => a.label < b.label ? -1 : a.label > b.label ? 1 : 0)
+      : ops.sort((a, b) => Number(a.raw) - Number(b.raw));
 
     if (!searchTerm) {
-      return type !== 'ward' ? ops.sort() : ops.sort((a, b) => {
-        return Number(a?.split(' ')[1]) - Number(b?.split(' ')[1])
-      });
+      return sorted;
     }
 
     const normalizedSearch = searchTerm.toLowerCase();
-    return (type !== 'ward' ? ops.sort() : ops.sort((a, b) => {
-      return Number(a?.split(' ')[1]) - Number(b?.split(' ')[1])
-    })).filter((option) => option?.toLowerCase().includes(normalizedSearch));
-  }, [options, searchTerm, type]);
+    return sorted.filter((option) => option?.label?.toLowerCase().includes(normalizedSearch));
+  }, [options, searchTerm, type, format]);
 
   return(
     <>
       {
-        !isHomeVariant && <Grid container fullWidth>
+        // When the dropdowns are hidden (an area is selected), keep the "Find" header above the selection
+        !isHomeVariant && !(noSelection || !showSelectedAreas) && <Grid container fullWidth>
           <Grid size>
-            <ASDHeader $variant={variant}><strong>Find</strong> your community, zip code, or ward</ASDHeader>
+            <ASDHeader $variant={variant}><strong>{t('areaSelection.find')}</strong> {t('areaSelection.findAll')}</ASDHeader>
           </Grid>
         </Grid>
       }
 
-      {(noSelection || !showSelectedAreas) && <Grid container fullWidth justifyContent={'center'} alignItems={'center'} columnGap={isHomeVariant ? 2 : 0} rowGap={isHomeVariant ? 1 : 0} direction={isHomeVariant ? (largeScreen ? 'row' : 'column') : 'row'}>
-        {[ 'community', 'zip', 'ward' ]?.map((key) => <Grid size key={key} textAlign={'center'}>
+      {(noSelection || !showSelectedAreas) && <Grid container position={isHomeVariant ? undefined : 'relative'} justifyContent={isHomeVariant ? 'center' : 'flex-start'} alignItems={'center'} columnGap={isHomeVariant ? 2 : (largeScreen ? '18px' : '10px')} flexWrap={'wrap'} rowGap={isHomeVariant ? 1 : '8px'} direction={isHomeVariant ? (largeScreen ? 'row' : 'column') : 'row'}>
+        {!isHomeVariant && <ASDHeader as={'span'} $variant={variant} style={{ padding: 0, fontSize: '16px', fontWeight: 400, color: '#444444', marginRight: '0.25rem', whiteSpace: 'nowrap' }}><strong style={{ fontWeight: 700 }}>{t('areaSelection.find')}</strong> {t('areaSelection.your')}</ASDHeader>}
+        {[ 'community', 'zip', 'ward' ]?.map((key) => <Grid size={isHomeVariant ? true : 'auto'} key={key} textAlign={'center'}>
           <LButton
+            disableRipple
+            sx={{
+              '&:hover': { backgroundColor: '#00000000' }   // transparent background
+            }}
             id={`basic-button-${key}`}
             size={'small'}
             aria-controls={open ? 'basic-menu' : undefined}
@@ -270,52 +276,58 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
               fontFamily: 'Lexend,sans-serif',
               fontSize: '1.5rem',
               fontWeight: 500,
-              textDecoration: type===key ? 'underline' : 'none',
               borderRadius: '0.75rem',
               lineHeight: 'normal',
               textTransform: 'none',
               padding: '0.25rem 0.5rem'
-            } : undefined}
+            } : {
+              fontSize: '16px',
+              fontWeight: 500,
+              lineHeight: 'normal',
+              padding: 0,
+              minWidth: 0,
+              textDecoration: type===key ? 'underline' : 'none',
+            }}
           >
-            {prettyTypeName(key)} <FaCaretDown style={{ marginLeft: '2px' }} />
+            {prettyTypeName(key)} <FaCaretDown style={{ marginLeft: '4px', fontSize: isHomeVariant ? undefined : '12px' }} />
           </LButton>
 
           {type === key && <>
             <ClickAwayListener onClickAway={handleClose}>
               <HomeDropdownCard $type={type} $isHomeVariant={isHomeVariant} $largeScreen={largeScreen}>
                 <HomeDropdownSearchRow>
-                  <FaSearch style={{ color: '#005899', fontSize: '0.75rem' }} />
+                  <MdOutlineSearch size={18} style={{ color: '#005899', flexShrink: 0 }} />
                   <HomeDropdownSearchInput
                     autoFocus
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    placeholder={`Search`}
+                    placeholder={t('areaSelection.search')}
                   />
-                  <LButton variant={'text'} size={'small'} onClick={handleClose} style={{ minWidth: 0, padding: 0 }}>
-                    <FaTimes style={{ color: '#005899', fontSize: '0.75rem' }} />
+                  <LButton variant={'text'} size={'small'} aria-label={t('areaSelection.close')} onClick={handleClose} style={{ minWidth: 0, padding: 0 }}>
+                    <MdClose size={18} style={{ color: '#005899' }} />
                   </LButton>
                 </HomeDropdownSearchRow>
                 <HomeDropdownDivider />
                 <HomeDropdownOptions>
-                  {filteredOptions.length > 0 ? filteredOptions.map((option) => {
-                    const matches = match(option, searchTerm, { insideWords: true });
-                    const parts = parse(option, matches);
+                  {filteredOptions.length > 0 ? filteredOptions.map(({ raw, label }) => {
+                    const matches = match(label, searchTerm, { insideWords: true });
+                    const parts = parse(label, matches);
 
                     return (
-                      <HomeDropdownOption key={option} type="button" onClick={() => handleChange(unformat(option, type), type)}>
+                      <HomeDropdownOption key={raw} type="button" onClick={() => handleChange(raw, type)}>
                         <Grid container justifyContent={'space-between'} flexWrap={'nowrap'}>
                           <Grid size>
                             {parts.map((part, index) => (part.highlight ? (
                               <HomeDropdownHighlight key={index}>{part.text}</HomeDropdownHighlight>
                             ) : (
-                              <span>{part.text}</span>
+                              <span key={index}>{part.text}</span>
                             )))}
                           </Grid>
-                          <Grid size={1}>{comareaIdMap[unformat(option, type)]}</Grid>
+                          <Grid size={'auto'} paddingLeft={'8px'}><HomeDropdownNumber>{comareaIdMap[raw]}</HomeDropdownNumber></Grid>
                         </Grid>
                       </HomeDropdownOption>
                     );
-                  }) : <HomeDropdownEmpty>No options</HomeDropdownEmpty>}
+                  }) : <HomeDropdownEmpty>{t('areaSelection.noOptions')}</HomeDropdownEmpty>}
                 </HomeDropdownOptions>
               </HomeDropdownCard>
             </ClickAwayListener>
@@ -325,12 +337,12 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
 
       {showSelectedAreas && (!noSelection || hasSelection) && <Grid container width={'100%'} spacing={0} margin={'0.3rem'} alignItems={'center'} display={'flex'} flexDirection={"row"} justifyContent={'space-between'} fontFamily={'Lexend'}>
         <Grid size>
-          {selections?.community?.length > 0 && <span><LLabel>Community:</LLabel> {format(selections?.community?.[0], 'community')} ({comareaIdMap[selections?.community?.[0]]})</span>}
-          {selections?.zip?.length > 0 && <span><LLabel>Zip code:</LLabel> {selections?.zip?.[0]}</span>}
-          {selections?.ward?.length > 0 && <span><LLabel>Ward:</LLabel> {selections?.ward?.[0]}</span>}
+          {selections?.community?.length > 0 && <span><LLabel>{t('areaSelection.labels.community')}</LLabel> {format(selections?.community?.[0], 'community')} ({comareaIdMap[selections?.community?.[0]]})</span>}
+          {selections?.zip?.length > 0 && <span><LLabel>{t('areaSelection.labels.zipCode')}</LLabel> {selections?.zip?.[0]}</span>}
+          {selections?.ward?.length > 0 && <span><LLabel>{t('areaSelection.labels.ward')}</LLabel> {selections?.ward?.[0]}</span>}
         </Grid>
         <Grid size={2}>
-          <LButton variant={'text'} size={'small'} onClick={clearSelection}><FaTimes /></LButton>
+          <LButton variant={'text'} size={'small'} onClick={clearSelection} aria-label={t('areaSelection.clear')}><FaTimes /></LButton>
         </Grid>
       </Grid>}
     </>

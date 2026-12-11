@@ -4,23 +4,34 @@
 ![Our Air Homepage](public/img/homepage.png)
 
 ## About
-[Our Air](#) is a Chicago mapping application that serves as a vital bridge between air quality data, scientific exploration, community empowerment, and advocacy, making city-wide air quality metrics legible for all Chicago residents. 
+**Our Air** is a Chicago mapping application that bridges air quality data, scientific exploration, community empowerment and advocacy, making city-wide air quality metrics legible for all Chicago residents.
 
-We present and build on the largest [sensor-based air monitoring network](https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html) in the U.S. (and the second largest in the world) with community and cross-sector collaborations to ensure the data is easily accessible, transparent, in context, and ready for action for policy-making and community empowerment, and advocacy. 
+We present and build on the largest [sensor-based air monitoring network](https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html) in the U.S. (and the second largest in the world). Through community and cross-sector collaborations, we make sure the data is easily accessible, transparent, in context, and ready for action in policy-making, community empowerment and advocacy.
 
-We will continue to refine and add to the dashboard with improvements and more resources over time. We welcome scientific, regulatory, and community input.
+We will continue to refine the dashboard and add resources over time. We welcome scientific, regulatory and community input. Please [open an issue](https://github.com/healthyregions/chi-air/issues/new/choose) or use the Contact page on the site.
 
-Read more about the projects and people involved at our [About](#about) Page.
+The site is available in English, Spanish, Simplified Chinese and Polish (see [Translations](./docs/TRANSLATIONS.md)).
+
+Read more about the projects and people involved on the site's **About** and **Team** pages.
+
+## Data
+Sensor measurements come from the [Clarity](https://www.clarity.io/) sensors of the Open Air Chicago network. They are fetched, quality-checked, averaged (hourly through yearly) and published as public Parquet datasets by the companion [clarity-aq-pipeline](https://github.com/healthyregions/clarity-aq-pipeline) repository. Environmental and community context layers are managed through the Google Sheets-based CMS described in the [development docs](./docs/README.md#content-management-system).
 
 ## Citation
-Upon its first official release, the formal citation of the **Open Air** project will be managed by *Zenodo*. Check back for updates, with the final launch planned by the end of July 2026.
+The formal citation for the **Our Air** project will be managed through *Zenodo* when the first official release is published. Check back here for the DOI.
 
 ## Technical Development
 
-**Open Air** is an open source project, with its website development led by the [Healthy Regions & Policies Lab (HEROP)](https://healthyregions.org/) at the Department of Geography & GIScience at the University of Illinois at Urbana-Champaign.
+**Our Air** is an open source project, with its website development led by the [Healthy Regions & Policies Lab (HEROP)](https://healthyregions.org/) at the Department of Geography & GIScience at the University of Illinois Urbana-Champaign.
 
-Sara Lambert (UIUC, NCSA) was the lead software engineer in this development, with infrastructure development by Adam Cox (former UIUC) and support by multiple team members at HEROP, overseen by M. Kolak (UIUC). Design was led by Shubham Kumar (UIUC). We are grateful to  UIC and multiple community teams and residents who co-designed and co-developed at all stages of implementation, helping make this vision a reality. We are thankful to the Project PI, Prof Serap Erdal (UIC), for their constant support and integration of our team into the wider Chicago "sensing" space, as well as Drs Persky, Wang, and all the UIC team collaborators.
+Sara Lambert (UIUC, NCSA) was the lead software engineer, with infrastructure development by Adam Cox (formerly UIUC) and support from multiple team members at HEROP, overseen by M. Kolak (UIUC). Design was led by Shubham Kumar (UIUC). We are grateful to UIC and the many community teams and residents who co-designed and co-developed at every stage of implementation, helping make this vision a reality. We thank the Project PI, Prof. Serap Erdal (UIC), for their constant support and for integrating our team into the wider Chicago "sensing" space, as well as Drs. Persky and Wang and all of the UIC team collaborators.
 
-The Chi Air Application is a fork of [ChiVes](chichives.com), another open source project managed by the HEROP team. 
+Our Air is a fork of [ChiVes](https://chichives.com) ([source](https://github.com/healthyregions/chicago-environment-explorer)), another open source project managed by the HEROP team.
 
-See the development [docs](./docs) for how to build and run this application locally.
+See the [development docs](./docs/README.md) to build and run this application locally.
+
+## Contributing
+Bug reports, design suggestions and other ideas are welcome through [GitHub issues](https://github.com/healthyregions/chi-air/issues/new/choose). Please follow our [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+## License
+This project is licensed under the GPL-3.0 license (see `package.json`).

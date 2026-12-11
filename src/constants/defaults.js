@@ -56,6 +56,7 @@ export const INITIAL_STATE = {
   },
   panelState: {
     variables: window.innerWidth > 768,
+    history: false, // "Explore Over Time" opens from the button by the legend
     info: true,
     key: window.innerWidth > 768,
     tutorial: false,

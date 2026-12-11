@@ -3,11 +3,12 @@ import {useCallback, useMemo, useState} from "react";
 import {createSearchParams, useNavigate} from "react-router-dom";
 import styled from "styled-components";
 import TextField from "@mui/material/TextField";
-import {FaSearch, FaTimes} from "react-icons/fa";
+import {MdClose, MdOutlineSearch} from "react-icons/md";
 import Autocomplete from "@mui/material/Autocomplete";
 import {debounce} from "@mui/material/utils";
 import {AreaSelectionDropdowns} from "../VariablePanel/Panels/AreaSelectionDropdowns";
 
+import {Trans, useTranslation} from "react-i18next";
 import parse from 'autosuggest-highlight/parse';
 import match from 'autosuggest-highlight/match';
 
@@ -17,33 +18,34 @@ const GeocoderContainer = styled(Grid)`
     width: 100%;
     .MuiAutocomplete-inputRoot {
         background:white;
-        height:${({height, $variant}) => $variant === 'home' ? 48 : height||36}px;
+        height:${({height, $variant}) => $variant === 'home' ? 48 : height||57}px;
         padding:0;
-        border-radius: ${({$variant}) => $variant === 'home' ? '100px' : '5px'};
+        border-radius: ${({$variant}) => $variant === 'home' ? '100px' : '8px'};
         font-family: Space Grotesk,serif;
     }
     .MuiOutlinedInput-root {
-        border-radius: ${({$variant}) => $variant === 'home' ? '100px' : '5px'};
+        border-radius: ${({$variant}) => $variant === 'home' ? '100px' : '8px'};
     }
     .MuiOutlinedInput-root fieldset {
         border-color: rgba(0, 88, 153, 1);
     }
 `;
 const GeocoderHeader = styled.span`
-    margin-left: ${({ $variant }) => $variant === 'home' ? 0 : '.85rem'};
-    font-size: ${({ size, $variant }) => $variant === 'home' ? '2rem' : (size === 'small' ? '14px' : '18px')};
-    font-weight: ${({ $variant }) => $variant === 'home' ? 400 : 200};
+    margin-left: 0;
+    font-size: ${({ $variant }) => $variant === 'home' ? '2rem' : '16px'};
+    font-weight: 400;
     flex-direction: column;
     align-content: center;
     font-family: Space Grotesk,serif;
-    color: ${({ $variant }) => $variant === 'home' ? '#444444' : 'inherit'};
+    color: #444444;
     text-align: ${({ $variant }) => $variant === 'home' ? 'center' : 'left'};
 
-    strong { font-weight: ${({ $variant }) => $variant === 'home' ? 700 : 600}; }
+    strong { font-weight: 700; }
 `;
 
 export const Geocoder = ({ showSelectedAreas = true, onDropdownChange, placeholder, pop = () => {}, style, size = 'small', variant = 'default' }) => {
   const navigate = useNavigate();
+  const { t } = useTranslation('map');
 
   const onChange = useCallback((location) => {
     if (location?.center !== undefined) {
@@ -93,17 +95,46 @@ export const Geocoder = ({ showSelectedAreas = true, onDropdownChange, placehold
       <Grid container spacing={0} alignItems={'center'} justifyContent={isHomeVariant ? 'center' : 'space-between'}>
         <Grid size={12} style={isHomeVariant ? { textAlign: 'center' } : undefined}>
           <GeocoderHeader size={size} $variant={variant}>
-            <><strong>Search</strong> any Chicago Address</>
+            <Trans t={t} i18nKey="geocoder.header" components={{ strong: <strong /> }} />
           </GeocoderHeader>
         </Grid>
       </Grid>
-      <Grid container spacing={0} alignItems="center" marginTop={isHomeVariant ? '1.5rem' : 0} justifyContent={isHomeVariant ? 'center' : 'flex-start'}>
+      <Grid container spacing={0} alignItems="center" marginTop={isHomeVariant ? '1.5rem' : '12px'} justifyContent={isHomeVariant ? 'center' : 'flex-start'}>
         <Grid size={isHomeVariant ? { xs: 12, md: 8 } : { xs: 12 }}>
           <Autocomplete
             id="geocoder-search"
             style={{ width: '100%', borderRadius: isHomeVariant ? '100px' : '5px' }}
             freeSolo
             disableClearable
+            slotProps={{
+              paper: {
+                sx: {
+                  marginTop: '6px',
+                  border: '1px solid #005899',
+                  borderRadius: '8px',
+                  boxShadow: '2px 2px 4px 0px #1e1e1e0d',
+                },
+              },
+              listbox: {
+                sx: {
+                  padding: '8px 0',
+                  maxHeight: '226px',
+                  scrollbarColor: 'rgba(170, 170, 170, 0.75) rgba(170, 170, 170, 0.25)',
+                  '&::-webkit-scrollbar': { width: '2px' },
+                  '&::-webkit-scrollbar-thumb': { background: 'rgba(170, 170, 170, 0.75)' },
+                  '&::-webkit-scrollbar-track': { background: 'rgba(170, 170, 170, 0.25)' },
+                  '& .MuiAutocomplete-option': {
+                    padding: '6px 18px 6px 45px !important',
+                    minHeight: 0,
+                    fontFamily: 'Lexend, sans-serif',
+                    fontSize: '14px',
+                    lineHeight: 'normal',
+                    whiteSpace: 'normal',
+                  },
+                  '& .MuiAutocomplete-option.Mui-focused': { backgroundColor: 'rgba(65, 182, 230, 0.08)' },
+                },
+              },
+            }}
             filterOptions={(x) => x}
             autoComplete
             clearOnEscape
@@ -128,15 +159,10 @@ export const Geocoder = ({ showSelectedAreas = true, onDropdownChange, placehold
 
               return (
                 <li {...props} key={props.key}>
-                  <div style={{ paddingLeft: '1rem' }}>
+                  {/* Figma v3.2: typed text in grey, the rest of the place name in medium blue */}
+                  <div>
                     {parts?.map((part, index) => (
-                      <span
-                        key={index}
-                        style={{
-                          color: part.highlight ? '#444444' : '#005899',
-                          fontWeight: part.highlight ? 700 : 400,
-                        }}
-                      >
+                      <span key={index} style={{ color: part.highlight ? '#444444' : '#005899', fontWeight: part.highlight ? 400 : 500 }}>
                         {part.text}
                       </span>
                     ))}
@@ -147,16 +173,16 @@ export const Geocoder = ({ showSelectedAreas = true, onDropdownChange, placehold
             renderInput={(params) => (
               <TextField
                 {...params}
-                margin={isHomeVariant ? "none" : "dense"}
+                margin={"none"}
                 style={{ borderRadius: isHomeVariant ? '100px' : '5px', border: '1px solid rgba(0, 88, 153, 1)' }}
                 placeholder={placeholder}
                 slotProps={{
                   input: {
                     ...params.InputProps,
                     startAdornment:
-                      <FaSearch style={{color: 'rgba(0, 88, 153, 1)', marginLeft:'1.25rem', marginRight: '0.5rem' }}></FaSearch>,
+                      <MdOutlineSearch size={20} style={{color: 'rgba(0, 88, 153, 1)', marginLeft: isHomeVariant ? '1.25rem' : '18px', marginRight: '0.5rem', flexShrink: 0 }} />,
                     endAdornment:
-                      searchState?.value && <FaTimes style={{ color: 'rgba(0, 88, 153, 1)', cursor: 'pointer', marginLeft: '8px', marginRight: '20px' }}
+                      searchState?.value && <MdClose size={18} style={{ color: 'rgba(0, 88, 153, 1)', cursor: 'pointer', marginLeft: '8px', marginRight: '20px', flexShrink: 0 }}
                                                      onClick={() => setSearchState({ value: '' })} />
 
                   },
@@ -173,7 +199,7 @@ export const Geocoder = ({ showSelectedAreas = true, onDropdownChange, placehold
           />
         </Grid>
       </Grid>
-      <Grid container justifyContent={isHomeVariant ? 'center' : 'space-between'} marginTop={isHomeVariant ? '0.75rem' : 0}>
+      <Grid container justifyContent={isHomeVariant ? 'center' : 'flex-start'} marginTop={isHomeVariant ? '0.75rem' : '17px'}>
         <AreaSelectionDropdowns showSelectedAreas={showSelectedAreas} onChange={onDropdownChange} size={size} pop={pop} variant={variant} />
       </Grid>
     </GeocoderContainer>

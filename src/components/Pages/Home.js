@@ -3,26 +3,20 @@ import styled from "styled-components";
 
 import Grid from "@mui/material/Grid";
 
-import {Geocoder, NavBar} from "../../components";
+import {NavBar} from "../../components";
+import {SearchBand} from "../Layout/SearchBand";
+import {MaterialSymbol} from "../Layout/MaterialSymbol";
 import Button from "@mui/material/Button";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {FaArrowRight} from "react-icons/fa";
 import {FaExternalLinkAlt} from "react-icons/fa";
-import {FaChevronDown} from "react-icons/fa";
 import {SectionHeader} from "../VariablePanel/SectionHeader";
 import {
   GradientBackground, platformName,
-  productName,
-  useSelectorAsState,
   WhiteBackground
 } from "../VariablePanel/common";
-import {
-  selectSelectedAreas,
-  selectSensorLocations,
-  setClickedSensor, setSelectedAreas,
-  setSelectedSensors
-} from "../../store/slices/sensorDataSlice";
-import {useDispatch, useSelector} from "react-redux";
+import {useTranslation, Trans} from "react-i18next";
+import {MdArrowOutward} from "react-icons/md";
 
 const brandColors = {
   chiDarkBlue: '#005899',
@@ -105,6 +99,7 @@ const HeroTitle = styled.h1`
 `;
 const HeroTitleAccent = styled.span`
     margin-left: 0.5rem;
+    margin-right: 0.20rem;
     font-family: Lexend,sans-serif;
     color: ${brandColors.chiDarkBlue};
     font-weight: 700;
@@ -150,52 +145,6 @@ const HeroButton = styled(Button)`
     padding: 0 1.5rem;
     z-index: 55;
 `;
-const SearchBand = styled.div`
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    //background: url('/img/header/home-page-header-background.svg') center top / cover no-repeat;
-    padding: ${({ $largeScreen }) => $largeScreen ? '4.31rem 0 3.03rem' : '3rem 0 2.5rem'};
-    //overflow: hidden;
-`;
-const SearchBandInner = styled.div`
-    position: relative;
-    width: 100%;
-    max-width: 54rem;
-    margin: 0 auto;
-    z-index: 2;
-`;
-const SearchBandDecor = styled.div`
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -23px;
-    right: 0;
-    pointer-events: none;
-    display: ${({ $largeScreen }) => $largeScreen ? 'block' : 'none'};
-    background: linear-gradient(
-      ${({ $direction }) => $direction || 'to bottom'},
-      ${({ $startColor }) => $startColor || 'rgba(209, 237, 251, 1)'},
-      ${({ $endColor }) => $endColor || 'rgba(255, 255, 255, 1)'}
-    );
-`;
-const SearchBandDecorItem = styled.img`
-    position: absolute;
-    width: 1.5rem;
-    height: 1.5rem;
-    z-index: 10;
-    left: ${({ $x }) => $x};
-    top: ${({ $y }) => $y};
-    transform: ${({ $mirror }) => $mirror ? 'scaleX(-1)' : 'none'};
-`;
-const SearchBandChevron = styled(FaChevronDown)`
-    margin-top: 4.65rem;
-    font-size: 1.123rem;
-    width: 1.123rem;
-    height: 1.123rem;
-    color: #005899;
-    cursor: pointer;
-`;
 const ResourceLabel = styled.div`
     text-align: center;
     font-family: Lexend,sans-serif;
@@ -222,51 +171,35 @@ const ContentContainer = styled.div`
     margin: 0 auto;    /* Centering the container */
     padding: 0 2rem;   /* Prevents text from touching edges */
     width: 100%;
+    color: #444444;
     box-sizing: border-box;
 `;
 
 // No CMS system, define static data structure here instead
+// Card text lives in the `home` namespace under resources.<id>.name / resources.<id>.description
 const resources = [
-  { url: 'https://scied.ucar.edu/learning-zone/air-quality/what-is-air-quality', icon: '/icons/chiair/resources-graph.svg', backdrop: true, name: 'What is Air Quality?', description: 'An introduction to air quality from the National Center for Atmospheric Research.' },
-  { url: 'https://www.airnow.gov/?city=Chicago&state=IL&country=USA', icon: '/icons/chiair/resources-circle.svg', backdrop: true, name: 'AirNow', description: 'AirNow highlights air quality in your local area alongside state and national views.' },
-  { url: 'https://311.chicago.gov/', icon: '/icons/chiair/resources-report.svg', backdrop: true, name: 'Report Air Pollution', description: 'Report suspected air quality violations in the City of Chicago.' },
-  { url: 'https://www.chicago.gov/city/en/depts/dcd/supp_info/chicago-air-quality-ordinance.html', icon: '/icons/chiair/resources-square.svg', backdrop: true, name: 'Chicago Air Quality Ordinance', description: 'The Air Quality Ordinance regulates the construction and expansion of certain facilities that create air pollution.' },
-  { url: 'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html', icon: '/icons/chiair/resources-triangle.svg', backdrop: true, name: `${platformName}`, description: `Check out the City of Chicago website on ${platformName}, including maps and data.` },
-  { url: 'https://chicagohealthatlas.org/', icon: '/icons/chiair/resources-indoor.svg', backdrop: true, name: 'Chicago Health Atlas', description: 'A resource to review, explore and compare health-related data over time and across communities.' },
-  { url: 'https://chichives.com', icon: '/icons/chiair/resources-circle.svg', backdrop: true, name: 'ChiVes: Exploring Chicago', description: 'A Chicago data collaborative & community mapping platform with environment, climate, & neighborhood indicators.' },
+  { id: 'whatIsAirQuality', url: 'https://scied.ucar.edu/learning-zone/air-quality/what-is-air-quality', ms: 'air', backdrop: true },
+  { id: 'airNow', url: 'https://www.airnow.gov/?city=Chicago&state=IL&country=USA', ms: 'flag', backdrop: true },
+  { id: 'reportAirPollution', url: 'https://311.chicago.gov/', ms: 'report', backdrop: true },
+  { id: 'airQualityOrdinance', url: 'https://www.chicago.gov/city/en/depts/dcd/supp_info/chicago-air-quality-ordinance.html', ms: 'factory', backdrop: true },
+  { id: 'openAirChicago', url: 'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html', ms: 'map', backdrop: true },
+  { id: 'healthAtlas', url: 'https://chicagohealthatlas.org/', ms: 'view_cozy', backdrop: true },
+  { id: 'chives', url: 'https://chichives.com', ms: 'travel_explore', backdrop: true },
 ];
 
-const headerDecorItems = [
-  { src: '/img/header/header1.svg', offsetFromHeader6: 19.44, y: '6.5rem' },
-  { src: '/img/header/header2.svg', offsetFromHeader6: 19.44, y: '12rem' },
-  { src: '/img/header/header3.svg', offsetFromHeader6: 12.87, y: '9.25rem' },
-  { src: '/img/header/header4.svg', offsetFromHeader6: 6.5, y: '6.5rem' },
-  { src: '/img/header/header5.svg', offsetFromHeader6: 6.5, y: '12rem' },
-  { src: '/img/header/header6.svg', offsetFromHeader6: 0, y: '9.12rem' },
-];
 
-const searchBandHeader6LeftAnchor = 25.75;
-const searchBandHeader6RightAnchor = 25.75;
+// External link for <Trans>: receives the translated link text as children.
+// (Translation tags must not be named after void HTML elements such as <link>: the parser drops their content.)
+const TransAnchor = ({ children, ...props }) => <a {...props}>{children}</a>;
 
 export default function Home() {
-  const dispatch = useDispatch();
+  const { t } = useTranslation('home');
   const navigate = useNavigate();
   //const tinyScreen = useMediaQuery('(min-width: 300px)');
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const xlScreen = useMediaQuery('(min-width: 900px)');
 
   const sensorCount = '277';
-
-  const locations = useSelector(selectSensorLocations);
-  const [, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
-
-  const handleDropdownChanged = (s, key = 'community') => {
-    setSelections({[key]: [s]});
-    const newSelectedSensors = locations.filter(l => l[key] === s)?.map(l => l.datasourceId);
-    dispatch(setClickedSensor());
-    dispatch(setSelectedSensors([...newSelectedSensors]));
-    newSelectedSensors?.length ? navigate(`/map?location=${newSelectedSensors?.[0]}`) : navigate('/map');
-  }
 
   const scrollToResources = () => {
     const target = document.getElementById('home-resources');
@@ -287,7 +220,7 @@ export default function Home() {
         <ContentContainer>
           <HeroSectionInner>
             <Grid container spacing={largeScreen ? 4 : 0} justifyContent={'end'}>
-              <Grid size={{ xs: 12, md: 1 }}>
+              <Grid size={{ xs: 12, md: 6 }}>
                 <HeroArtwork $largeScreen={largeScreen} $xlScreen={xlScreen}>
                   <HeroLight src={'/img/header/light.svg'} alt={''} $largeScreen={largeScreen} />
                   <HeroGroup src={'/img/header/group.svg'} alt={''} $largeScreen={largeScreen} />
@@ -296,24 +229,21 @@ export default function Home() {
                   <HeroSquirrel src={'/img/header/squirrel.svg'} alt={''} $largeScreen={largeScreen} />
                 </HeroArtwork>
               </Grid>
-              <Grid size={{ xs: 12, md: 11 }}>
+              <Grid size={{ xs: 12, md: 6 }} style={{ zIndex: 25 }}>
                 <HeroContent $largeScreen={largeScreen}>
-                  <HeroTitle $largeScreen={largeScreen} className={'notranslate'}>
-                    {
-                      productName?.split(' ')?.map((s, i) =>
-                        (i > 0) ? <HeroTitleAccent>{s}</HeroTitleAccent> : <>{s}</>
-                      )
-                    }
+                  <HeroTitle $largeScreen={largeScreen}>
+                    { <><HeroTitleAccent>Our</HeroTitleAccent>Air</> }
                   </HeroTitle>
-                  <HeroKicker $largeScreen={largeScreen}>Building on <span style={{ fontWeight: 500 }} className={'no-translate'}>{platformName}</span></HeroKicker>
-                  <HeroKickerAccent $largeScreen={largeScreen}>Built with Chicago, for Chicago.</HeroKickerAccent>
+                  <HeroKicker $largeScreen={largeScreen}>
+                    <Trans t={t} i18nKey={'hero.kicker'} values={{ platformName }}
+                           components={{ platform: <span style={{ fontWeight: 500 }} /> }} />
+                  </HeroKicker>
+                  <HeroKickerAccent $largeScreen={largeScreen}>{t('hero.tagline')}</HeroKickerAccent>
                   <HeroBody $largeScreen={largeScreen}>
-                    Air pollution is often invisible, but its impact is real. Now, real-time air quality
-                    data is available for every neighborhood, for every Chicagoan, ensuring you and your
-                    loved ones have the information you need to breathe easier.
+                    {t('hero.body')}
                   </HeroBody>
                   <HeroButton component={NavLink} to={'/map'} variant={"contained"} size={"large"} color={"primary"} style={{ color: 'white' }}>
-                    Explore Map &rarr;
+                    {t('hero.exploreMap')} &rarr;
                   </HeroButton>
                 </HeroContent>
               </Grid>
@@ -322,53 +252,16 @@ export default function Home() {
         </ContentContainer>
       </WhiteBackground>
 
-      <SearchBand $largeScreen={largeScreen}>
-        <SearchBandDecor $side={'left'} $largeScreen={largeScreen}>
-          {headerDecorItems.map((item, index) => (
-              <SearchBandDecorItem
-                key={`left-${index}`}
-                src={item.src}
-                alt={''}
-                $x={`calc(50% - ${searchBandHeader6LeftAnchor + item.offsetFromHeader6}rem)`}
-                $y={item.y}
-              />
-            ))}
-          </SearchBandDecor>
-        <SearchBandDecor $side={'right'} $largeScreen={largeScreen}>
-          {headerDecorItems.map((item, index) => (
-              <SearchBandDecorItem
-                key={`right-${index}`}
-                src={item.src}
-                alt={''}
-                $x={`calc(50% + ${searchBandHeader6RightAnchor + item.offsetFromHeader6}rem)`}
-                $y={item.y}
-                $mirror
-              />
-            ))}
-        </SearchBandDecor>
-        <ContentContainer>
-          <SearchBandInner>
-            <Geocoder
-              size={'large'}
-              variant={'home'}
-              showSelectedAreas={false}
-              onDropdownChange={handleDropdownChanged}
-            />
-            <Grid container justifyContent={'center'}>
-              <SearchBandChevron onClick={scrollToResources} />
-            </Grid>
-          </SearchBandInner>
-        </ContentContainer>
-      </SearchBand>
+      <SearchBand onChevronClick={scrollToResources} />
 
       <WhiteBackground $largeScreen={largeScreen} style={{ marginTop: '5.81rem', scrollMarginTop: '5.81rem' }} id={'home-resources'}>
         <ContentContainer style={{marginBottom: 80}}>
           <SectionHeader imgSrc={'/icons/chiair/aq-resources-icon.svg'}
-                        topRowText={'Access useful'}
-                        bottomRowTextBlack={'Air Quality'}
-                        bottomRowTextRed={'Resources'}
+                        topRowText={t('resourcesSection.topRow')}
+                        bottomRowTextBlack={t('resourcesSection.bottomRowBlack')}
+                        bottomRowTextRed={t('resourcesSection.bottomRowRed')}
                         buttonOnClick={() => navigate('/resources')}
-                        buttonText={`View All Resources`}
+                        buttonText={t('resourcesSection.viewAll')}
                         buttonIcon={<FaArrowRight style={{ marginLeft: '.5rem' }} />}
           />
         </ContentContainer>
@@ -378,17 +271,17 @@ export default function Home() {
       <ContentContainer>
         <Grid container spacing={8} marginBottom={16} alignItems={'start'} rowSpacing={4}>
           {resources?.map((resource, index) =>
-            <Grid key={'resources-'+index} size={{ xs: 12, md: 3 }} style={{ cursor: 'pointer' }}
-                  onClick={() => window.open(resource?.url, '_blank')}
-                  justifyItems={'center'}>
-              <Grid container spacing={0} marginY={'1rem'}>
-                <img style={{ marginRight: '2rem'  }} src={'/icons/chiair/resources-backlayer.svg'} alt={''} />
-                <img style={{ position: 'absolute', marginLeft: '2rem' }} src={resource?.icon} alt={''} />
-              </Grid>
-              <Grid container spacing={3} alignItems={'center'} justifyContent={'center'}>
-                <ResourceLabel $largeScreen={largeScreen}>{resource?.name} <ResourceLinkIcon /></ResourceLabel>
-                <ResourceDescription>{resource?.description}</ResourceDescription>
-              </Grid>
+            <Grid key={'resources-'+index} size={{ xs: 12, md: 3 }} justifyItems={'center'}>
+              <a href={resource.url} target={'_blank'} rel={'noreferrer noopener'} style={{ textDecoration: 'none' }}>
+                <Grid container spacing={0} marginY={'1rem'} justifyContent={'center'}>
+                  <img style={{ marginRight: '2rem'  }} src={'/icons/chiair/resources-backlayer.svg'} alt={''} />
+                  <MaterialSymbol name={resource?.ms} size={56} style={{ position: 'absolute', marginLeft: '2rem', marginTop: '-0.25rem', color: '#005899' }} />
+                </Grid>
+                <Grid container spacing={3} alignItems={'center'} justifyContent={'center'}>
+                  <ResourceLabel $largeScreen={largeScreen}>{t(`resources.${resource.id}.name`, { platformName })} <ResourceLinkIcon /></ResourceLabel>
+                  <ResourceDescription>{t(`resources.${resource.id}.description`, { platformName })}</ResourceDescription>
+                </Grid>
+              </a>
             </Grid>
           )}
           <Grid key={'resources-view-all'} size={{ xs: 12, md: 3 }} style={{ cursor: 'pointer' }}
@@ -396,11 +289,11 @@ export default function Home() {
                 justifyItems={'center'}>
             <Grid container spacing={0} marginY={'1rem'}>
               <img style={{ marginRight: '2rem'  }} src={'/icons/chiair/resources-backlayer.svg'} alt={''} />
-              <img style={{ position: 'absolute', marginLeft: '2rem' }} src={'/icons/chiair/resources-view-all.svg'} alt={''} />
+              <MaterialSymbol name={'arrow_forward'} size={56} style={{ position: 'absolute', marginLeft: '2rem', marginTop: '-0.25rem', color: '#005899' }} />
             </Grid>
             <Grid container spacing={3} alignItems={'center'} justifyContent={'center'}>
-              <ResourceLabel $largeScreen={largeScreen}>View All Resources</ResourceLabel>
-              <ResourceDescription>Explore more learning materials & lesson plans, access reports, and explore additional maps.</ResourceDescription>
+              <ResourceLabel $largeScreen={largeScreen}>{t('viewAllCard.title')}</ResourceLabel>
+              <ResourceDescription>{t('viewAllCard.description')}</ResourceDescription>
             </Grid>
           </Grid>
         </Grid>
@@ -410,22 +303,31 @@ export default function Home() {
       <WhiteBackground $largeScreen={largeScreen}>
         <ContentContainer>
           <SectionHeader imgSrc={'/icons/chiair/aq-network.svg'}
-                        topRowText={'Empowered by a'}
-                        bottomRowTextBlack={'Record-Breaking'}
-                        bottomRowTextRed={'Network'}
+                        topRowText={t('network.topRow')}
+                        bottomRowTextBlack={t('network.bottomRowBlack')}
+                        bottomRowTextRed={t('network.bottomRowRed')}
           />
         </ContentContainer>
       </WhiteBackground>
 
-      <GradientBackground $largeScreen={largeScreen} style={{ marginBottom: 0 }}>
+      <GradientBackground $largeScreen={largeScreen} style={{ marginBottom: 0, backgroundImage: 'url(img/bg-gradient.svg)', backgroundRepeat: 'no-repeat', backgroundSize: '100% 100%', backgroundPosition: 'bottom center' }}>
         <ContentContainer>
           <Grid container spacing={0} flexDirection={largeScreen ? 'row' : 'column-reverse'} justifyContent={'space-between'} alignItems={'flex-start'}>
             <img style={{ maxWidth: largeScreen ? '300px' : '100%', maxHeight: '500px' }} src={'/icons/chiair/aq-network-large-textless.svg'} alt={''} />
             <Grid size={{ xs:12, md: 6 }} style={{ fontFamily: 'Space Grotesk', fontSize: '18px' }} alignItems={'center'} textAlign={'right'}>
               <Grid container spacing={0}>
-                <div>Traditional monitoring stations are miles apart, missing the pollution pockets that affect specific blocks in our communities. To close this gap, we created the "{platformName} Network" and deployed a network of {sensorCount} Clarity Node-S sensors to blanket the city to measure Fine Particulate Matter (PM2.5) and Nitrogen Dioxide (NO2) in ambient air. {platformName} is co-owned between University of Illinois at Chicago (UIC) and Chicago Department of Public Health (CDPH).</div>
-                <div style={{ margin: '2rem 0 1rem' }}>By operating the largest sensor-based air monitoring network in the U.S. at the time of deployment, the <NavLink className={'no-translate'} to={'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html'} target={'_blank'} style={{ textDecoration: 'none', color: '#005899', fontWeight: 700 }}>{platformName} <FaExternalLinkAlt /></NavLink> platform sets a new standard for environmental justice, delivering granular, research grade data to the people who need it most.</div>
-                <div style={{ margin: '1rem 0 3rem' }}>This mapping application builds on that further, developed with community and cross-sector collaborations to ensure the data is easily accessible, transparent, in context, and ready for action for policy-making and community empowerment, and advocacy. We will continue to refine and add to the dashboard with improvements and more resources overtime. We welcome scientific, regulatory, and community input. <NavLink to={'/about'} style={{ textWrap: 'nowrap', textDecoration: 'none', color: '#005899', fontWeight: 700 }}>Learn more about us &rarr;</NavLink></div>{!largeScreen && <br/> }
+                <div>{t('network.paragraph1', { platformName, sensorCount })}</div>
+                <div style={{ margin: '2rem 0 1rem' }}>
+                  <Trans t={t} i18nKey={'network.paragraph2'} values={{ platformName }}
+                         components={{
+                           anchor: <TransAnchor href={'https://www.chicago.gov/city/en/depts/cdph/supp_info/Environment/open-air-chicago.html'} target={'_blank'} rel={'noreferrer noopener'} style={{ textDecoration: 'none', color: '#005899', fontWeight: 700, display: 'inline-flex', alignItems: 'center' }} />,
+                           icon: <MdArrowOutward />,
+                         }} />
+                </div>
+                <div style={{ margin: '1rem 0 3rem' }}>
+                  <Trans t={t} i18nKey={'network.paragraph3'}
+                         components={{ anchor: <NavLink to={'/about'} style={{ textWrap: 'nowrap', textDecoration: 'none', color: '#005899', fontWeight: 700 }} /> }} />
+                </div>{!largeScreen && <br/> }
               </Grid>
               <Grid container spacing={8} justifyContent={'right'} marginBottom={'4rem'}>
                 <img src={'/icons/chiair/uic-logo.svg'} alt={'UIC'} style={{ maxWidth: '100%' }} />
@@ -437,7 +339,7 @@ export default function Home() {
       </GradientBackground>
 
 
-      <NavBar style={{ padding: '4rem' }} asFooter={true} />
+      <NavBar asFooter={true} />
     </>
   );
 }

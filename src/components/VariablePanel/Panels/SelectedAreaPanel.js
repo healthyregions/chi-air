@@ -1,151 +1,211 @@
-import Grid from "@mui/material/Grid";
-import {FaArrowLeft} from "react-icons/fa";
-import {pm2_5Ranges} from "../../../config";
+import styled from "styled-components";
+import Tooltip from "@mui/material/Tooltip";
+import {MdArrowCircleLeft} from "react-icons/md";
+import {useDispatch, useSelector} from "react-redux";
 import {
   removeSensorsFromSelection,
-  selectClickedSensor, selectMetricData, selectSelectedAreas, selectSelectedSensors,
-  selectSensorGeojsonData,
-  /*selectSensorLocations,*/ selectSensorParameter,
+  selectMetricData, selectSelectedAreas, selectSelectedSensors, selectSelectedTimeIndex,
+  selectSensorGeojsonData, selectSensorParameter,
   setClickedSensor, setSelectedAreas
 } from "../../../store/slices/sensorDataSlice";
-import styled from "styled-components";
-import {useDispatch, useSelector} from "react-redux";
-import {formatDate, getMetadata, LButton, useSelectorAsState} from "../common";
-import {LHeader} from "../common";
+import {useTranslation} from "react-i18next";
+import {
+  formatLongDate, formatTime, getDateLabel, getMetadata, getRange, getRangeTextColor, parseUtcTimestamp, useSelectorAsState
+} from "../common";
+import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
 
-const SelectedSensorsPanelContainer = styled.div`
-    overflow-y: auto;
-    max-height: 40vh;
+// Figma v3.2: "Community area selected" panel
+
+const HeaderRow = styled.div`
+    display: grid;
+    grid-template-columns: 33px 1fr;
+    column-gap: 9px;
+    align-items: center;
+    // Collapses with the divider's 25px bottom margin above
+    margin-top: 29px;
 `;
 
-const GridHeader = styled(Grid)`
-    font-family: Lexend,sans-serif;
-`;
-
-const GridBody = styled(Grid)`
-    font-family: Space Grotesk,serif;
+const BackButton = styled.button`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #005899;
     cursor: pointer;
-    &:hover {
-        background-color: #22222222;
-    }
 `;
-const Color = styled.span`
+
+const AreaName = styled.h2`
+    margin: 0;
+    font-family: Lexend, sans-serif;
+    font-weight: 400;
+    font-size: 32px;
+    line-height: normal;
+    color: #444444;
+    overflow-wrap: anywhere;
+    @media (max-width: 600px) { font-size: 24px; }
+`;
+
+const Indented = styled.div`
+    margin-left: 42px;
+`;
+
+// Columns: dot, value, sensor name, last updated. Scrolls sideways when it doesn't fit.
+const TableScroller = styled.div`
+    margin-top: 37px;
+    overflow-x: auto;
+    padding-bottom: 14px;
+
+    // Figma: 4px bar, #AAAAAA at 25% (track) / 75% (thumb)
+    scrollbar-color: rgba(170, 170, 170, 0.75) rgba(170, 170, 170, 0.25);
+    &::-webkit-scrollbar { height: 4px; }
+    &::-webkit-scrollbar-track { background: rgba(170, 170, 170, 0.25); border-radius: 2px; }
+    &::-webkit-scrollbar-thumb { background: rgba(170, 170, 170, 0.75); border-radius: 2px; }
+`;
+
+const Table = styled.table`
+    width: max-content;
+    border-collapse: collapse;
+    font-family: 'Space Grotesk', sans-serif;
+    color: #444444;
+    white-space: nowrap;
+
+    th, td { padding: 0; text-align: left; height: 41px; vertical-align: top; }
+    th {
+        font-weight: 500;
+        font-size: 18px;
+        color: #444444bf;
+    }
+    td:nth-child(1) { width: 16px; padding-right: 8px; }
+    td:nth-child(2) { min-width: 39px; padding-right: 8px; }
+    th:nth-child(1) { min-width: 71px; }
+    th:nth-child(2), td:nth-child(3) { width: 200px; min-width: 200px; padding-right: 16px; box-sizing: content-box; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover td { background: rgba(65, 182, 230, 0.08); }
+`;
+
+const Dot = styled.span`
     display: block;
-    background-color: ${({ $color }) => $color};
-    border: 2px solid ${({ $border }) => $border};
-    border-radius: 10px;
+    box-sizing: border-box;
     width: 16px;
     height: 16px;
-`;
-const ColorColumn = styled(Grid)`
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    margin-top: 3px;
+    border-radius: 50%;
+    background: ${({ $color }) => $color};
+    border: 2px solid ${({ $border }) => $border};
 `;
 
-const TimestampColumn = styled(Grid)``;
-const AqiValueColumn = styled(Grid)``;
-//const SensorIdColumn = styled(Grid)``;
-const LocationNameColumn = styled(Grid)``;
+const Value = styled.span`
+    font-weight: 500;
+    font-size: 16px;
+    color: ${({ $color }) => $color};
+`;
 
+const NameLink = styled.button`
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 500;
+    font-size: 16px;
+    color: #005899;
+    cursor: pointer;
+    text-align: left;
+    &:hover { text-decoration: underline; }
+`;
+
+const Updated = styled.span`
+    font-size: 14px;
+    line-height: 20px;
+`;
+
+const OFFLINE_COLOR = '#444444bf';
+const OFFLINE_DOT = 'rgba(68, 68, 68, 0.2)';
+
+const titleCase = (value) => String(value || '').split(' ')
+  .map(word => word ? word[0].toUpperCase() + word.substring(1).toLowerCase() : word).join(' ');
+
+// "Greater Grand Crossing", "Zip code 60609" or "Ward 12"
+const getAreaTitle = (selections, t) => {
+  const names = [
+    ...(selections?.community || []).map(titleCase),
+    ...(selections?.zip || []).map(z => t('selectedArea.zipTitle', { zip: z })),
+    ...(selections?.ward || []).map(w => t('areaSelection.wardOption', { number: w })),
+  ];
+  return names.length ? names.join(', ') : t('selectedArea.sensorsInLocation');
+};
+
+const isOffline = (value) => value === undefined || value === null || value === '' || Number.isNaN(Number(value));
 
 export const SelectedAreaPanel = () => {
   const dispatch = useDispatch();
-
-  const [, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
-
-  //const locations = useSelector(selectSensorLocations);
-  const clickedSensor = useSelector(selectClickedSensor);
+  const { t } = useTranslation('panel');
+  const [selections, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
   const selectedSensors = useSelector(selectSelectedSensors);
   const selectedParameter = useSelector(selectSensorParameter);
   const metricData = useSelector(selectMetricData);
   const geojsonData = useSelector(selectSensorGeojsonData);
+  // A date chosen in "Explore Over Time" replaces the latest readings
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+  const rowType = selectedTimeIndex?.index ? selectedTimeIndex.type : 'hour';
 
-  // Grab our previously-fetched data to determine some stats
-  // TODO: we can do better for this logic, but for now this should work alright
+  // Readings for every sensor arrive with the first hourly row
   const firstHourlyRow = metricData?.find((r) => r.type === 'hour');
+  const loading = !firstHourlyRow || Object.keys(firstHourlyRow).length <= 2;
 
-  const resetAll = () => {
-    setSelections({community:[],zip:[],ward:[]});
+  const goBack = () => {
+    setSelections({ community: [], zip: [], ward: [] });
     dispatch(removeSensorsFromSelection([...selectedSensors]));
   };
 
-  const invertedColors = ['Good', 'Moderate'];
+  const valueHeader = selectedParameter === 'nowcast_aqi' ? 'AQI' : selectedParameter === 'clarity_no2' ? 'NO₂' : 'PM2.5';
 
-  const primary = (range) => invertedColors?.includes(range?.label) ? range?.border : range?.color;
-  const secondary = (range) => invertedColors?.includes(range?.label) ? range?.color : range?.border;
+  return (
+    <>
+      <HeaderRow>
+        <Tooltip arrow title={t('sensor.back')}>
+          <BackButton aria-label={t('sensor.back')} onClick={goBack}><MdArrowCircleLeft size={33} /></BackButton>
+        </Tooltip>
+        <AreaName>{getAreaTitle(selections, t)}</AreaName>
+      </HeaderRow>
 
-  return(
-    <SelectedSensorsPanelContainer>
-      <Grid container spacing={0} alignItems={'center'} marginTop={'2rem'}>
-        <Grid size={2}>
-          <LButton onClick={() => resetAll()}>
-            <FaArrowLeft style={{ width: '15px', height: '15px' }} />
-          </LButton>
-        </Grid>
+      <Indented>
+        <LastUpdatedDisplay timestamp={firstHourlyRow?.date} style={{ margin: '22px 0 0' }} />
 
-        {firstHourlyRow && Object.keys(firstHourlyRow)?.length <= 2 ?  <>Loading, Please Wait...</> : <LHeader>Sensors in location</LHeader>}
-      </Grid>
-
-      {!clickedSensor && firstHourlyRow && Object.keys(firstHourlyRow)?.length > 2 && <GridHeader container spacing={0} marginTop={'1rem'}>
-        <ColorColumn size={1}></ColorColumn>
-        <AqiValueColumn size={2}>{selectedParameter === 'nowcast_aqi' ? 'AQI' : selectedParameter === 'clarity_no2' ? 'NO₂' : 'PM2.5'}</AqiValueColumn>
-        <LocationNameColumn size={4}>Name</LocationNameColumn>
-        <TimestampColumn size={3}></TimestampColumn>
-        {/*
-        {selections?.community?.length === 0 && selections?.zip?.length === 0 && selections?.ward?.length === 0 && <SensorIdColumn size={3}>Sensor ID</SensorIdColumn>}
-        {selections?.community?.length > 0 && <SensorIdColumn size={3}>Community</SensorIdColumn>}
-        {selections?.zip?.length > 0 && <SensorIdColumn size={3}>Zip code</SensorIdColumn>}
-        {selections?.ward?.length > 0 && <SensorIdColumn size={3}>Ward</SensorIdColumn>}
-        */}
-      </GridHeader>}
-
-      {!clickedSensor && selectedSensors?.map((s, index) => {
-        const { feature, latestRow, latestValue } = getMetadata({ parameter: selectedParameter, geojsonData, datasourceId: s });
-        if (!latestValue) { return undefined; }
-        const fixed = Number(latestValue)?.toFixed(1);
-        const range = pm2_5Ranges.find(r => {
-          if (selectedParameter === 'nowcast_aqi') {
-            return r.aqi_min <= fixed && fixed <= r.aqi_max;
-          } else if (selectedParameter === 'clarity_pm25') {
-            return r.pm25_min <= fixed && fixed <= r.pm25_max;
-          } else if (selectedParameter === 'clarity_no2') {
-            return r.no2_min <= fixed && fixed <= r.no2_max;
-          } else {
-            console.warn('WARNING: selectedParameter not supported:', selectedParameter);
-            return undefined;
-          }
-        });
-        const {time, date} = formatDate({
-          timestamp: latestRow?.date,
-          format: 'short'
-        });
-
-        return (
-          <GridBody container spacing={0} key={`selected-sensor-${s}-${index}`} onClick={() => dispatch(setClickedSensor(s))}>
-            <ColorColumn size={1}>
-              <Color $color={primary(range)} $border={secondary(range)}></Color>
-            </ColorColumn>
-            <AqiValueColumn size={2}>
-              <strong style={{ color: primary(range) }}>{Number(latestValue)?.toFixed(selectedParameter === 'nowcast_aqi' ? 0 : 1)}</strong>
-            </AqiValueColumn>
-            <LocationNameColumn size={4}>
-              <strong style={{ color: 'rgba(0, 88, 153, 1)' }}>{feature?.properties?.name}</strong>
-            </LocationNameColumn>
-            <TimestampColumn size={3}>
-              <small>{date} {time}</small>
-            </TimestampColumn>
-            {/*
-            <SensorIdColumn size={3}>
-              {selections?.community?.length === 0 && selections?.zip?.length === 0 && selections?.ward?.length === 0 && <small>{feature?.properties?.datasourceId}</small>}
-              {selections?.community?.length > 0 && <small>{locations?.find(l => l.datasourceId === feature?.properties?.datasourceId)?.community}</small>}
-              {selections?.zip?.length > 0 && <small>{locations?.find(l => l.datasourceId === feature?.properties?.datasourceId)?.zip}</small>}
-              {selections?.ward?.length > 0 && <small>{locations?.find(l => l.datasourceId === feature?.properties?.datasourceId)?.ward}</small>}
-            </SensorIdColumn>
-            */}
-          </GridBody>
-        );
-      })}
-    </SelectedSensorsPanelContainer>
+        {loading ? <p style={{ fontFamily: 'Space Grotesk', fontSize: '14px' }}>{t('common.loadingPleaseWait')}</p> : <TableScroller>
+          <Table>
+            <thead>
+              <tr>
+                <th colSpan={2}>{valueHeader}</th>
+                <th>{t('selectedArea.sensorName')}</th>
+                <th>{rowType === 'hour' ? t('selectedArea.lastUpdated') : t(`lastUpdated.pastAverage.${rowType}`)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {selectedSensors?.map((s) => {
+                const { feature, latestRow, latestValue } = getMetadata({ parameter: selectedParameter, geojsonData, datasourceId: s, selectedTimeIndex });
+                const offline = isOffline(latestValue);
+                const range = offline ? undefined : getRange(Number(latestValue), selectedParameter);
+                const textColor = offline ? OFFLINE_COLOR : getRangeTextColor(range);
+                const display = offline ? '?' : (selectedParameter === 'nowcast_aqi' ? Math.round(Number(latestValue)) : Number(latestValue).toFixed(1));
+                const utc = parseUtcTimestamp(latestRow?.date);
+                const updated = rowType !== 'hour' ? getDateLabel(latestRow?.date, rowType).full
+                  : utc && !Number.isNaN(utc.getTime()) ? `${formatTime(utc)}, ${formatLongDate(utc)}` : '';
+                const name = feature?.properties?.name || s;
+                return (
+                  <tr key={`selected-sensor-${s}`} onClick={() => dispatch(setClickedSensor(s))}>
+                    <td><Dot $color={offline ? OFFLINE_DOT : range?.color} $border={offline ? OFFLINE_DOT : range?.border} /></td>
+                    <td><Value $color={textColor} title={offline ? t('sensor.offline') : undefined}>{display}</Value></td>
+                    <td><NameLink onClick={(e) => { e.stopPropagation(); dispatch(setClickedSensor(s)); }}>{name}</NameLink></td>
+                    <td><Updated>{updated}</Updated></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </Table>
+        </TableScroller>}
+      </Indented>
+    </>
   );
-}
+};

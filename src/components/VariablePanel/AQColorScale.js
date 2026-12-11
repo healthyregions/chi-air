@@ -6,11 +6,46 @@ import Tooltip from "@mui/material/Tooltip";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {selectMapParams, selectPanelState, setPanelState} from "../../store/slices/legacyStoreSlice";
 import {useDispatch, useSelector} from "react-redux";
-import {FaKey} from "react-icons/fa";
-import {selectSensorParameter} from "../../store/slices/sensorDataSlice";
+import {MdChevronRight, MdOutlineList} from "react-icons/md";
+import {selectLegendInfoOpen, selectSensorParameter, setLegendInfoOpen} from "../../store/slices/sensorDataSlice";
+import {ParameterExplanation} from "./Panels/ClickedSensorExplainPanel";
 import {LHeader} from "./common";
 import OverlaysColorLegend from "./OverlaysColorLegend";
 import Legend from "../Map/Legend";
+import {ExploreToggleButton} from "./ExploreOverTime";
+import {useTranslation} from "react-i18next";
+import useConfigText from "../../i18n/useConfigText";
+
+// "How do I interpret this?" (Figma v3.2 note: AQI info moved here from the main panel)
+const InfoToggle = styled.button`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 20px 0 0 72px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: Space Grotesk, sans-serif;
+    font-weight: 400;
+    font-size: 18px;
+    color: #444444;
+    cursor: pointer;
+
+    svg {
+        color: #005899;
+        flex-shrink: 0;
+        transition: transform 250ms;
+        transform: rotate(${({ $open }) => $open ? '90deg' : '0deg'});
+    }
+    @media (max-width:600px) { margin-left: 0; font-size: 16px; }
+`;
+
+const InfoBody = styled.div`
+    margin-top: 14px;
+    max-height: 40vh;
+    overflow-y: auto;
+    padding-right: 6px;
+`;
 
 //// Styled components CSS
 // Main container for entire panel
@@ -20,7 +55,7 @@ const ColorScaleContainer = styled.div`
   border: 1px solid rgba(65, 182, 230, 1);
   width: 433px;
   left: ${({ $open }) => $open ? '2rem' : '0'};
-  top: ${({ $large }) => $large ? '2rem' : '0'};
+  top: ${({ $large }) => $large ? '2rem' : 'auto'};
   background: rgba( 255, 255, 255, 0.85 );
   box-shadow: 0 8px 32px 0 rgba( 31, 38, 135, 0.85 );
   backdrop-filter: blur( 20px );
@@ -47,70 +82,32 @@ const ColorScaleContainer = styled.div`
         display: ${props => (props.otherPanels || props.dataLength === 0) ? 'none' : 'initial'};
     }
 
+    // Legend toggle (Figma v3.2: list icon in a 36px circle on the legend's edge)
     button#showHideRight {
-        position:absolute;
-        top:20px;
-        right: ${({  $open }) => $open ? '-20px' : '-60px'};
-        width:40px;
-        height:40px;
-        padding:0;
-        margin:0;
-        background-color: ${colors.white};
-        box-shadow: 2px 0px 2px ${colors.gray}44;
-        border:1px solid ${colors.chicagoBlue};
-        // border-radius:20px;
+        position: absolute;
+        top: 20px;
+        right: ${({ $open }) => $open ? '-18px' : '-58px'};
+        box-sizing: border-box;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        margin: 0;
+        border-radius: 50%;
+        background-color: #ffffff;
+        color: #005899;
+        box-shadow: 2px 2px 4px 0px #1e1e1e0d;
+        border: 1px solid #41B6E6;
         cursor: pointer;
-        transition:500ms all;
-        svg {
-            width:15px;
-            height:15px;
-            margin:12.5px 0 0 0;
-            @media (max-width:600px){
-                margin:5px;
-            }
-            fill:${colors.gray};
-            transform:rotate(180deg);
-            transition:500ms all;
-        }
-        :after {
-            opacity:0;
-            font-weight:bold;
-            color:${colors.gray};
-            position: relative;
-            top:-17px;
-            transition:500ms all;
-            content: 'Report';
-            right:50px;
-            z-index:4;
-        }
-        &.hidden {
-            svg {
-                transform:rotate(0deg);
-            }
-            :after {
-                opacity:1;
-            }
-        }
-        @media (max-width:768px) {
-            top:120px;
-        }
+        transition: 500ms all;
         @media (max-width:600px) {
-            left:calc(100% + 4.5em);
-            width:3em;
-            height:3em;
-            top:0;
-            &.hidden svg {
-                transform:rotate(0deg);
-            }
-            :after {
-                display:none;
-            }
-            &.active {
-                left:90%;
-            }
-            &.active svg {
-                transform:rotate(90deg);
-            }
+            left: calc(100% + 4.5em);
+            right: auto;
+            top: 6px;
+            // Open legend covers the screen: the toggle moves inside its top-right corner to close it
+            &.active { left: calc(100% - 46px); top: 10px; }
         }
     }
     
@@ -122,30 +119,33 @@ export const AQColorScale = () => {
   const selectedParameter = useSelector(selectSensorParameter);
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const mapParams = useSelector(selectMapParams);
+  const { t } = useTranslation('panel');
+  const tc = useConfigText();
 
+  const infoOpen = useSelector(selectLegendInfoOpen);
   const handleOpenClose = () => dispatch(setPanelState({ key: !panelState.key }));
 
   return (
     <ColorScaleContainer $large={largeScreen} $open={panelState.key}>
       <Grid container spacing={0} style={{ fontFamily: 'Lexend', fontWeight: 200 }} justifyContent={'center'}>
         <Grid justifyContent={'end'}>
-          {selectedParameter === 'nowcast_aqi' && <LHeader>EPA PM 2.5 Air Quality Index</LHeader>}
-          {selectedParameter === 'clarity_pm25' && <LHeader>Fine Particulate Matter </LHeader>}
-          {selectedParameter === 'clarity_no2' && <LHeader>Nitrogen Dioxide</LHeader>}
+          {selectedParameter === 'nowcast_aqi' && <LHeader>{t('colorScale.title.aqi')}</LHeader>}
+          {selectedParameter === 'clarity_pm25' && <LHeader>{t('colorScale.title.pm25')}</LHeader>}
+          {selectedParameter === 'clarity_no2' && <LHeader>{t('colorScale.title.no2')}</LHeader>}
         </Grid>
       </Grid>
       <Grid container spacing={0} style={{ fontFamily: 'Lexend', fontWeight: 200, marginBottom: '1rem', marginTop:'0.5rem' }}>
         {selectedParameter === 'nowcast_aqi' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={'EPA’s PM2.5 Air Quality Index (AQI)'}>AQI-PM2.5</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.aqi')}>AQI-PM2.5</Tooltip>
         </Grid>}
         {selectedParameter === 'clarity_pm25' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={'Particle Matter from fine particulates, 2.5 micrometers or less in diameter'}>PM2.5</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.pm25')}>PM2.5</Tooltip>
         </Grid>}
         {selectedParameter === 'clarity_no2' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={'Nitrogen Dioxide'}>NO₂</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.no2')}>NO₂</Tooltip>
         </Grid>}
         <Grid size={1}></Grid>
-        <Grid size={8}>Level of Health Concern</Grid>
+        <Grid size={8}>{t('colorScale.levelOfHealthConcern')}</Grid>
       </Grid>
 
       { pm2_5Ranges?.map(({ pm25_min, pm25_max, aqi_min, aqi_max, no2_min, no2_max, label, color, border}, index) =>
@@ -159,7 +159,8 @@ export const AQColorScale = () => {
               style={{
                 display: 'block',
                 backgroundColor: color,
-                border: `1px solid ${border}`,
+                opacity: '75%',
+                border: `2px solid ${border}`,
                 borderRadius: '10px',
                 width: '16px',
                 height: '16px',
@@ -167,7 +168,7 @@ export const AQColorScale = () => {
             ></span>
           </Grid>
           <Grid size={8}>
-            <span style={{padding:0, margin:'0 0 0 .25em', fontWeight: 800, color: (label === 'Good' || label === 'Moderate') ? border : color}}>{label}</span>
+            <span style={{padding:0, margin:'0 0 0 .25em', fontWeight: 800, color: (label === 'Good' || label === 'Moderate') ? border : color}}>{tc('aqiLevels', label, 'label', label)}</span>
           </Grid>
         </Grid>
       )}
@@ -176,7 +177,17 @@ export const AQColorScale = () => {
 
       <OverlaysColorLegend></OverlaysColorLegend>
 
-      <button onClick={handleOpenClose} id="showHideRight" className={panelState.key ? 'active' : 'hidden'}><FaKey /></button>
+      <InfoToggle $open={infoOpen} aria-expanded={infoOpen} aria-controls={'legend-info'} onClick={() => dispatch(setLegendInfoOpen(!infoOpen))}>
+        <MdChevronRight size={20} /> {t('colorScale.howToInterpret')}
+      </InfoToggle>
+      {infoOpen && <InfoBody id={'legend-info'}><ParameterExplanation parameter={selectedParameter} /></InfoBody>}
+
+      <Tooltip arrow placement={'right'} title={panelState.key ? t('colorScale.hideLegend') : t('colorScale.showLegend')}>
+        <button onClick={handleOpenClose} id="showHideRight" aria-label={t('colorScale.legend')} aria-pressed={!!panelState.key} className={panelState.key ? 'active' : 'hidden'}><MdOutlineList size={20} /></button>
+      </Tooltip>
+      <ExploreToggleButton style={largeScreen
+        ? { top: '68px', right: panelState.key ? '-18px' : '-58px', transition: '500ms all' }
+        : { top: '6px', left: 'calc(100% + 4.5em + 46px)' }} />
     </ColorScaleContainer>
   );
 }

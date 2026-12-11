@@ -5,7 +5,8 @@ import styled from "styled-components";
 
 // deck GL and helper function import
 import { MapView, FlyToInterpolator } from "@deck.gl/core";
-import {GeoJsonLayer, IconLayer, ScatterplotLayer} from "@deck.gl/layers";
+import {GeoJsonLayer, IconLayer, LineLayer, ScatterplotLayer, TextLayer} from "@deck.gl/layers";
+import destination from "@turf/destination";
 import { fitBounds } from "@math.gl/web-mercator";
 import MapboxGLMap, {Popup} from "react-map-gl";
 import { DataFilterExtension, FillStyleExtension } from "@deck.gl/extensions";
@@ -15,6 +16,7 @@ import MapTooltipContent from "./MapTooltipContent";
 import { scaleColor } from "../../utils";
 import {
   colors,
+  chicagoBounds,
   parsedOverlays,
   pm2_5Ranges
 } from "../../config";
@@ -23,7 +25,7 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { useChivesData } from "../../hooks/useChivesData";
 import { useChivesWorkerQuery } from "../../hooks/useChivesWorkerQuery";
 import { MapboxOverlay } from "@deck.gl/mapbox";
-import { useControl } from "react-map-gl";
+import { useControl, useMap } from "react-map-gl";
 import MapOverlayTooltipContent from "./MapOverlayTooltipContent";
 
 import {
@@ -35,17 +37,63 @@ import {
 import MapMarkerPopup from "./MapMarkerPopup";
 import {
   selectClickedSensor, selectSelectedAreas,
-  selectSelectedSensors,
+  selectSelectedSensors, selectSelectedTimeIndex,
   selectSensorGeojsonData, selectSensorParameter,
   setClickedSensor
 } from "../../store/slices/sensorDataSlice";
 import {useSearchParams} from "react-router-dom";
-import {getBoundariesPath, getFeature} from "../VariablePanel/common";
+import {findSelectedRow, getBoundariesPath, getFeature} from "../VariablePanel/common";
 import useMediaQuery from "@mui/material/useMediaQuery";
+import {useTranslation} from "react-i18next";
 
 function DeckGLOverlay(props) {
   const overlay = useControl(() => new MapboxOverlay(props));
   overlay?.setProps(props);
+
+  // WORKAROUND: in interleaved mode, deck.gl draws into Mapbox's WebGL canvas, and luma.gl
+  // attaches to it with autoResize disabled. Its cached drawing-buffer size is never updated
+  // when Mapbox resizes the canvas (window resize, or browser zoom changing devicePixelRatio),
+  // so deck computes the wrong CSS-to-device pixel ratio and the layers render scaled/offset
+  // from the basemap. Keep luma's size in sync with Mapbox's canvas on every map resize.
+  // Still present in deck.gl 9.4 / luma.gl 9.4 - remove once fixed upstream.
+  const { current: mapRef } = useMap();
+  useEffect(() => {
+    const map = mapRef?.getMap();
+    if (!map || !overlay) return;
+
+    const syncCanvasSize = () => {
+      const canvasContext = overlay._deck?.device?.canvasContext;  // private API, see above
+      const canvas = map.getCanvas();
+      if (!canvasContext || !canvas) return;
+      if (canvasContext.drawingBufferWidth === canvas.width
+        && canvasContext.drawingBufferHeight === canvas.height
+        && canvasContext.cssWidth === canvas.clientWidth
+        && canvasContext.cssHeight === canvas.clientHeight) {
+        return;
+      }
+      // Assign fields directly: setDrawingBufferSize() would also write canvas.width/height,
+      // which reallocates (and clears) Mapbox's drawing buffer
+      Object.assign(canvasContext, {
+        cssWidth: canvas.clientWidth,
+        cssHeight: canvas.clientHeight,
+        devicePixelWidth: canvas.width,
+        devicePixelHeight: canvas.height,
+        drawingBufferWidth: canvas.width,
+        drawingBufferHeight: canvas.height,
+      });
+      map.triggerRepaint();
+    };
+
+    syncCanvasSize();
+    map.on('resize', syncCanvasSize);
+    // Initial load / style changes can recreate deck after this effect runs
+    map.on('load', syncCanvasSize);
+    return () => {
+      map.off('resize', syncCanvasSize);
+      map.off('load', syncCanvasSize);
+    };
+  }, [mapRef, overlay]);
+
   return null;
 }
 
@@ -70,6 +118,13 @@ const MapContainer = styled.div`
       display: none;
     }
     width: 100%;
+  }
+  @media (max-width: 599.98px) {
+    /* Fill the space above the DataPanel (see #mainContainer in index.css) */
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
   }
   @media (max-width: 768px) {
     div.mapboxgl-ctrl-bottom-right {
@@ -185,9 +240,21 @@ const NavInlineButton = styled.button`
 `;*/
 
 
-function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
+function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}, setViewStateFn = () => {}, bounds, geoids = [], showSearch = true, showCustom = false }) {
   const dispatch = useDispatch();
   const largeScreen = useMediaQuery('(min-width: 600px)');
+  const { t } = useTranslation('map');
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+
+  // Target of the camera flight in progress, if any. Cleared on moveend.
+  // Lets the ResizeObserver below restart a flight that a resize interrupted.
+  const flyTargetRef = useRef(null);
+  const handlePanMap = useCallback((viewState) => {
+    handlePanMapProp(viewState);
+    // Set after starting the flight: flyTo stops any earlier flight first,
+    // and that fires the moveend that clears the previous target.
+    flyTargetRef.current = viewState;
+  }, [handlePanMapProp]);
 
   const [searchParams, setSearchParams] = useSearchParams();
   const lon = searchParams.get('lon');
@@ -310,7 +377,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         //return [79, 143, 197];
         return [200, 200, 200];
@@ -330,7 +397,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         return [229, 238, 245];
         //return [68, 68, 68];
@@ -362,7 +429,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         const lon = properties?.['locationLongitude'];
         const lat = properties?.['locationLatitude'];
         const z = 7;
-        id && setSearchParams({ lon, lat: lat - 0.02, z, key: 'sensor' });
+        id && setSearchParams({ lon, lat, z, key: 'sensor' });
       }
     },
     beforeId: "water",
@@ -386,7 +453,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
     pickable: true,
     stroked: true,
     filled: true,
-    extruded: false,
+    extruded: true,
     /*pointType: 'circle+text',
     getText: f => f?.properties?.name,
     getTextSize: 12,*/
@@ -396,7 +463,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         //return [79, 143, 197];
         return [100, 100, 100];
@@ -416,7 +483,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         //return [229, 238, 245];
         //return [68, 68, 68];
@@ -465,7 +532,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [79, 143, 197];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         return [200, 200, 200];
       }
@@ -484,7 +551,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       if (!data?.length) {
         return [229, 238, 245];
       }
-      const latest = data?.find(() => true)?.value;
+      const latest = findSelectedRow(data, selectedTimeIndex)?.value;
       if (isSensorOffline(latest)) {
         return [100,100,100];
       }
@@ -508,7 +575,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         popupContent: `{"id": "datasourceId"}`
       }})}
   }),
-  ], [dispatch, clickedSensor, geojsonData, selectedSensors, setSearchParams, selectedParameter, bins, largeScreen]);
+  ], [dispatch, selectedTimeIndex, clickedSensor, geojsonData, selectedSensors, setSearchParams, selectedParameter, bins, largeScreen]);
 
   useEffect(() => {
     setViewStateFn(setViewState);
@@ -519,6 +586,41 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       event.preventDefault();
     });
   }, []);
+
+  // Mapbox only resizes its canvas on window resize, but on mobile the map
+  // container also changes height when the DataPanel opens/closes beside it.
+  // Keep the same geographic center across the resize, so opening/closing
+  // the panel doesn't shift what the user is looking at. Skip that while the
+  // camera is animating (e.g. flying to a clicked sensor, which also opens the
+  // panel): setCenter would cancel the animation.
+  useEffect(() => {
+    let refly;
+    const observer = new ResizeObserver(() => {
+      const map = mapRef?.current;
+      if (!map) return;
+      if (map.isMoving()) {
+        map.resize();
+        // flyTo keeps aiming at the screen point that was the center when it
+        // started, so a resize mid-flight lands the target off-center. Once
+        // the resizing settles, restart the flight toward the same target.
+        clearTimeout(refly);
+        refly = setTimeout(() => {
+          if (flyTargetRef.current && mapRef?.current?.isMoving()) {
+            handlePanMap(flyTargetRef.current);
+          }
+        }, 50);
+        return;
+      }
+      const center = map.getCenter();
+      map.resize();
+      map.setCenter(center);
+    });
+    observer.observe(mapContainerRef.current);
+    return () => {
+      clearTimeout(refly);
+      observer.disconnect();
+    };
+  }, [mapRef, handlePanMap]);
 
   useEffect(() => {
     let handler = (e) => {
@@ -908,18 +1010,60 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
     return object && (object.title) &&
         (`${object.title} (${object.owner})\n` +
             (`${object.address}\n`) +
-            (`Monitors for: ${object.monitors.join(', ')}\n`));
+            (`${t('markerPopup.monitorsFor', { monitors: object.monitors.join(', ') })}\n`));
   }
 
+  // Searched address: a pin with a 0.5 mi circle around it (Figma v3.2 "Address selected").
+  // The circle sits under the sensors; the pin, radius line and label sit above them.
   const geocoderLayers = useMemo(() => {
     const lat = searchParams.get('lat');
     const lon = searchParams.get('lon');
     const key = searchParams.get('key');
-    if (!lat || !lon || key) { return []; }
+    if (!lat || !lon || key) { return { under: [], over: [] }; }
+
+    const center = [+lon, +lat];
+    const radiusMiles = 0.5;
+    const edge = destination(center, radiusMiles, 120, { units: 'miles' }).geometry.coordinates;
+    const middle = destination(center, radiusMiles / 2, 120, { units: 'miles' }).geometry.coordinates;
+
+    const radiusLayer = new ScatterplotLayer({
+      id: 'geocoder-radius',
+      data: [{ coordinates: center }],
+      getPosition: d => d.coordinates,
+      getRadius: radiusMiles * 1609.344,
+      radiusUnits: 'meters',
+      getFillColor: [65, 182, 230, 64],
+      stroked: false,
+    });
+
+    const radiusLineLayer = new LineLayer({
+      id: 'geocoder-radius-line',
+      data: [{ from: center, to: edge }],
+      getSourcePosition: d => d.from,
+      getTargetPosition: d => d.to,
+      getColor: [0, 88, 153, 255],
+      getWidth: 1.5,
+      widthUnits: 'pixels',
+    });
+
+    const radiusLabelLayer = new TextLayer({
+      id: 'geocoder-radius-label',
+      data: [{ position: middle, text: `${radiusMiles} mi` }],
+      getPosition: d => d.position,
+      getText: d => d.text,
+      getAngle: -30,
+      getAlignmentBaseline: 'bottom',
+      getPixelOffset: [4, -2],
+      getSize: 18,
+      getColor: [0, 88, 153, 255],
+      fontFamily: 'Lexend, sans-serif',
+      fontWeight: 500,
+      characterSet: 'auto',
+    });
 
     const iconLayer = new IconLayer({
       id: 'geocoder-icon',
-      data: [{ coordinates: [+lon, +lat] }],
+      data: [{ coordinates: center }],
       getPosition: d => d.coordinates,
       getPixelOffset: [0, -7],
       getColor: d => [0, 88, 153, 255],
@@ -932,24 +1076,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       getSize: 40,
       pickable: true
     });
-
-    const radiusLayer = new ScatterplotLayer({
-      id: 'geocoder-radius',
-      data: [{ coordinates: [+lon, +lat] }],
-
-      getFillColor: [65, 182, 230, 128],
-      getPosition: d => d.coordinates,
-      getRadius: d => 200,
-      radiusUnits: 'meters',
-      getLineWidth: 0,
-      lineWidthScale: 1,
-      lineWidthUnits: 'pixels',
-      radiusScale: 10,
-      radiusMaxPixels: 200,
-      radiusMinPixels: 20,
-      opacity: 0.25,
-    });
-    return [radiusLayer, iconLayer];
+    return { under: [radiusLayer], over: [radiusLineLayer, radiusLabelLayer, iconLayer] };
   }, [searchParams]);
 
 
@@ -958,7 +1085,8 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
     const lon = searchParams.get('lon');
     const lat = searchParams.get('lat');
     const key = searchParams.get('key');
-    if (!lat || !lon || !key) { return; }
+    // Clear the outline when the selection changes to an address or nothing
+    if (!lat || !lon || !key) { setSelectedAreaLayers([]); return; }
 
     const name = selectedAreas[key]?.find(() => true);
     fetch(getBoundariesPath(key)).then(async resp => {
@@ -968,8 +1096,10 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
       const selectedArea = feature ? [new GeoJsonLayer({
         id: 'selected-areas',
         data: { type: "FeatureCollection", features: [feature] },
-        getFillColor: [65, 182, 230, 75],
+        getFillColor: [65, 182, 230, 64],
         getLineColor: [65, 182, 230, 255],
+        getLineWidth: 1.5,
+        lineWidthUnits: 'pixels',
       })] : [];
       setSelectedAreaLayers(selectedArea);
     })
@@ -979,7 +1109,8 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
   //const clickableOverlays = overlayLayers?.filter((layer) => layer?.pickable);
   //const backgroundOverlays = overlayLayers?.filter((layer) => !layer?.pickable);
   const allLayers = useMemo(() => {
-    const layers = [...baseLayers, ...overlayLayers, ...sensorLayers, ...selectedAreaLayers, ...geocoderLayers];
+    // The selected area / address circle is drawn under the sensors so the dots stay readable (Figma v3.2)
+    const layers = [...baseLayers, ...overlayLayers, ...selectedAreaLayers, ...geocoderLayers.under, ...sensorLayers, ...geocoderLayers.over];
     if (mapParams?.overlays?.includes('aq-monitoring-sites')) {
       layers.push(
         new IconLayer({
@@ -1037,6 +1168,14 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
             handleMapClick({ x: null, y: null, object: null }, null);
           setCensorPopupFeature(null)
         }}
+        onLoad={() => {
+          // Fit Chicago to the map's real size (on mobile, the area above the
+          // DataPanel), unless the URL already specifies a position.
+          if (!(lat && lon) && !zoom) {
+            mapRef?.current?.fitBounds(chicagoBounds, { duration: 0 });
+          }
+        }}
+        onMoveEnd={() => { flyTargetRef.current = null; }}
         onViewportLoad={(e) => {
           queryViewport({
             ...(e?.viewState || {}),
@@ -1073,7 +1212,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         <MapButtonContainer $infoPanel={panelState.info}>
           <NavInlineButtonGroup>
             <NavInlineButton
-              title="Geolocate"
+              title={t('mapControls.geolocate')}
               id="geolocate"
               onClick={() => handleGeolocate()}
             >
@@ -1083,21 +1222,21 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
 
           <NavInlineButtonGroup>
             <NavInlineButton
-              title="Zoom In"
+              title={t('mapControls.zoomIn')}
               id="zoomIn"
               onClick={() => handleZoom(0.5)}
             >
               {SVG.plus}
             </NavInlineButton>
             <NavInlineButton
-              title="Zoom Out"
+              title={t('mapControls.zoomOut')}
               id="zoomOut"
               onClick={() => handleZoom(-0.5)}
             >
               {SVG.minus}
             </NavInlineButton>
             <NavInlineButton
-              title="Reset Tilt"
+              title={t('mapControls.resetTilt')}
               id="resetTilt"
               $tilted={mapIsTilted}
               onClick={() => resetTilt()}
@@ -1111,7 +1250,7 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
         <GeocoderContainer>
           <Geocoder
             id="Geocoder"
-            placeholder={"Search for address..."}
+            placeholder={t('geocoder.placeholder')}
             API_KEY={MAPBOX_ACCESS_TOKEN}
             onChange={handleGeocoder}
             height={36}
@@ -1165,11 +1304,11 @@ function MapSection({ mapRef, handlePanMap = (viewState) => {}, setViewStateFn =
               if (typeof value === 'object' && value?.sort) {
                 return (
                   <div key={`sensor-popup-${key}`}>
-                    Arrays Unsupported: {key}
+                    {t('sensorPopup.arraysUnsupported', { key })}
                   </div>
                 );
               } else if (typeof value === 'object' && !value?.sort) {
-                return (<div key={`sensor-popup-${key}`}>Objects Unsupported: {key}</div>);
+                return (<div key={`sensor-popup-${key}`}>{t('sensorPopup.objectsUnsupported', { key })}</div>);
               }
               return <li key={`sensor-popup-${key}`}>{key}: {value}</li>
             })}

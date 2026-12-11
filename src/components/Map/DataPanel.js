@@ -13,104 +13,140 @@ import {
   selectBreadcrumbs, setBreadcrumbs as setBreadcrumbsAction,
   selectClickedSensor, selectSelectedAreas,
   selectSelectedSensors, selectSensorLocations, selectSensorParameter,
-  setClickedSensor, setSelectedAreas, setSelectedSensors, selectSensorGeojsonData, setSensorParameter, setLocale,
+  setClickedSensor, setSelectedAreas, setSelectedSensors, selectSensorGeojsonData, setSensorParameter, setLegendInfoOpen,
 } from "../../store/slices/sensorDataSlice";
-import {NavLink} from "react-router-dom";
-import Grid from "@mui/material/Grid";
-import {FaArrowCircleLeft, FaInfoCircle} from "react-icons/fa";
+import {NavLink, useNavigate} from "react-router-dom";
+import Tooltip from "@mui/material/Tooltip";
 import {LastUpdatedDisplay} from "../VariablePanel/LastUpdatedDisplay";
 import {FaGripLines} from "react-icons/fa";
 import {MapLayersPanel} from "../VariablePanel/Panels/MapLayersPanel";
 import {ClickedSensorPanel} from "../VariablePanel/Panels/ClickedSensorPanel";
 import {SelectedAreaPanel} from "../VariablePanel/Panels/SelectedAreaPanel";
-import {LButton, Divider, useSelectorAsState, getLocaleLabel, locales} from "../VariablePanel/common";
-import {ClickedSensorDetailsPanel} from "../VariablePanel/Panels/ClickedSensorDetailsPanel";
-import {ClickedSensorExplain} from "../VariablePanel/Panels/ClickedSensorExplainPanel";
+import {LButton, useSelectorAsState, getLocaleLabel, locales} from "../VariablePanel/common";
 import {ColorCodingAQPanel} from "../VariablePanel/Panels/ColorCodingAQPanel";
 import {Geocoder} from "./Geocoder";
 import FormControl from "@mui/material/FormControl";
-import Select from "@mui/material/Select";
+import {DesignSelect} from "../VariablePanel/DesignSelect";
 import MenuItem from "@mui/material/MenuItem";
 import {DropdownButton} from "../VariablePanel/DropdownButton";
-import {useCookies} from "react-cookie";
-import {MdHomeFilled, MdOutlineTranslate} from "react-icons/md";
+import {useTranslation} from "react-i18next";
+import {MdHome, MdOutlineInfo, MdOutlineLayers, MdOutlineRestartAlt, MdOutlineTranslate} from "react-icons/md";
 
 /* position: ${({ $large }) => $large ? 'fixed' : 'absolute'}; */
+// On large screens the panel floats over the map. On mobile it sits in the
+// #mainContainer flex column below the map, so the map shrinks to fit above it.
 const DataPanelContainer = styled.div`
-    position: fixed;
+    position: ${({ $large }) => $large ? 'fixed' : 'relative'};
     width: ${({ $large }) => $large ? '500px' : '100%'};
+    box-sizing: ${({ $large }) => $large ? 'content-box' : 'border-box'};
     top: ${({ $large }) => $large ? '2rem' : ''};
-    bottom: ${({ $large }) => $large ? '' : '0'};
-    left: ${({ $large }) => $large ? '' : '0'};
-    right: ${({ $large }) => $large ? '2rem' : '0'};
+    right: ${({ $large }) => $large ? '2rem' : ''};
     z-index: ${({ $large }) => $large ? 5 : 51};
-    display: ${({ $large, $otherPanels, $dataLength }) => $large && ($otherPanels || $dataLength === 0) ? 'none' : 'initial'};
+    display: ${({ $large, $otherPanels, $dataLength }) => $large ? (($otherPanels || $dataLength === 0) ? 'none' : 'initial') : 'flex'};
+    flex-direction: column;
+    flex: 0 0 auto;
+    max-height: ${({ $large, $open }) => $large ? '' : ($open ? '60dvh' : '0')};
 
     transition:250ms all;
-    transform: ${({ $large, $open }) => $open ? 'none' : ($large ? 'translateX(calc(100% + 4.5rem))' : 'translateY(calc(100%))')};
-    
-    padding: ${({ $large }) => $large ? '36px 29px' : '2em 1rem'};
+    transform: ${({ $large, $open }) => $open || !$large ? 'none' : 'translateX(calc(100% + 4.5rem))'};
+
+    padding: ${({ $large, $open }) => $large ? '32px 36px' : ($open ? '2em 1rem' : '0 1rem')};
+
+  .data-panel-content {
+    min-height: 0;
+    overflow-y: ${({ $large }) => $large ? 'visible' : 'auto'};
+  }
     background: linear-gradient(180deg, #e3f4fb 0%, #ffffff 80%);
     border: ${({ $large }) => $large ? '1px solid rgba(65, 182, 230, 1)' : ''};
     border-top: ${({ $large }) => $large ? '' : '1px solid rgba(65, 182, 230, 1)'};
     border-radius: ${({ $large }) => $large ? '8px' : ''};
     
+  // Main panel toggle. Desktop (Figma v3.2): layers icon in a 36px circle on the panel's edge.
+  // Mobile: grip handle at the top of the bottom sheet.
   button#showHideRight {
     position:absolute;
-
-    right: ${({ $large, $open }) => $open ? ($large ? 'calc(100% - 20px)' : '') : 'calc(100% + 60px)'};
-    top: ${({ $large, $open }) => $large ? '20px' : $open ? '-20px' : '-50px' };
+    box-sizing: border-box;
+    right: ${({ $large, $open }) => $open ? ($large ? 'calc(100% - 18px)' : '') : 'calc(100% + 60px)'};
+    top: ${({ $large, $open }) => $large ? '31px' : $open ? '-20px' : '-50px' };
     left: ${({ $large }) => $large ? '' : '45vw'};
-    width: ${({ $large }) => $large ? '40px' : '3em'};
-    height: ${({ $large }) => $large ? '40px' : '3em'};
+    width: ${({ $large }) => $large ? '36px' : '3em'};
+    height: ${({ $large }) => $large ? '36px' : '3em'};
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding:0;
     margin:0;
     background-color: ${colors.white};
-    box-shadow: 2px 0 2px ${colors.gray}44;
-    border:1px solid ${colors.chicagoBlue};
-    // border-radius:20px;
+    color: #005899;
+    box-shadow: ${({ $large }) => $large ? '2px 2px 4px 0px #1e1e1e0d' : `2px 0 2px ${colors.gray}44`};
+    border: 1px solid ${({ $large }) => $large ? '#41B6E6' : colors.chicagoBlue};
+    border-radius: ${({ $large }) => $large ? '50%' : '0'};
     cursor: pointer;
     transition:500ms all;
-    svg {
+    svg.grip {
       width:15px;
       height:15px;
-      margin:12.5px 0 0 0;
-      @media (max-width:600px){
-        margin:5px;
-      }
       fill:${colors.gray};
-      transform:rotate(180deg);
-      transition:500ms all;
     }
-    :after {
-      opacity:0;
-      font-weight:bold;
-      color:${colors.gray};
-      position: relative;
-      top:-17px;
-      transition:500ms all;
-      content: 'Report';
-      right:50px;
-      z-index:4;
-    }  
   }
 `;
 
-const DropdownHeader = styled.span`
-    font-size: ${({ size }) => size === 'small' ? '14px' : '18px'};
-    font-weight: 200;
-    flex-direction: column;
-    align-content: center;
-    font-family: Space Grotesk;
+// Panel text colors (Figma v3.2)
+const TEXT_COLOR = '#444444';
+const BRAND_DARK_BLUE = '#005899';
 
-    strong { font-weight: 600; }
+const PanelRow = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 1rem;
 `;
 
+const DropdownHeader = styled.label`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 11px;
+    font-size: 16px;
+    font-weight: 400;
+    font-family: Space Grotesk, sans-serif;
+    color: ${TEXT_COLOR};
+    white-space: nowrap;
+`;
+
+// Top-of-panel links: "Homepage", "Reset Map", "+ Community Context"
+const PanelLink = styled(LButton)`
+    padding: 0;
+    min-width: 0;
+    gap: 5px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: normal;
+    // Translated labels move to their own line instead of breaking mid-label
+    white-space: nowrap;
+    &.Mui-disabled {
+        color: ${TEXT_COLOR}80;
+    }
+    &:hover {
+        background: transparent;
+        text-decoration: underline;
+    }
+`;
+
+const PanelDivider = styled.hr`
+    border: 0;
+    border-top: 1px solid ${TEXT_COLOR}40;
+    margin: 30px 0 25px;
+`;
+
+
 // DataPanel Function Component
-const DataPanel = ({ mapRef }) => {
+const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const largeScreen = useMediaQuery('(min-width: 600px)');
-  const [cookies] = useCookies(['googtrans']);
+  const { t, i18n } = useTranslation('map');
 
   // Legacy map controls
   const panelState = useSelector(selectPanelState);
@@ -170,47 +206,63 @@ const DataPanel = ({ mapRef }) => {
     }
   };
 
-  const onLocaleChange = (locale) => {
-    dispatch(setLocale(locale));
-  }
+  const onLocaleChange = (locale) => i18n.changeLanguage(locale);
 
   const paramDisplayName = selectedParameter === 'nowcast_aqi' ? 'AQI-PM2.5' : selectedParameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
 
+  // "Reset Map" is only enabled once the user has selected something to reset
+  const hasAreaSelection = ['community', 'zip', 'ward'].some(k => selections?.[k]?.length > 0);
+  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || breadcrumbs?.length > 1;
+  const handleResetMap = () => {
+    dispatch(setClickedSensor());
+    dispatch(setSelectedSensors([]));
+    setSelections({ ...selections, community: [], zip: [], ward: [] });
+    setBreadcrumbs(['root']);
+    navigate({ pathname: '/map' });
+    onResetView();
+  };
+
   return (
     <DataPanelContainer $large={largeScreen} $open={!!panelState.info} id="data-panel">
-      <Grid container spacing={2} alignItems={'center'} justifyContent={'space-between'} flexWrap={'nowrap'}>
-        <Grid size={9}><img src={'/icons/chiair-logo.svg'} alt={'Chicago Air Quality'} width={254} height={41}/></Grid>
-        <Grid><DropdownButton size={'large'} ButtonComponent={LButton} truncate={3} label={getLocaleLabel(cookies['googtrans'])} onChange={onLocaleChange} icon={<MdOutlineTranslate />}  options={locales} /></Grid>
-      </Grid>
+      <div className="data-panel-content">
+      <PanelRow>
+        <img src={'/icons/chiair-logo.svg'} alt={t('dataPanel.logoAlt')} width={largeScreen ? 200 : 140} height={largeScreen ? 32 : 23}/>
+        <PanelRow style={{ gap: largeScreen ? '24px' : '16px' }}>
+          <DropdownButton
+            size={'large'}
+            ButtonComponent={PanelLink}
+            label={''}
+            iconMargin={'6px'}
+            onChange={onLocaleChange}
+            icon={<MdOutlineTranslate size={16} />}
+            options={locales}
+            buttonProps={{ title: t('dataPanel.languageTitle', { language: getLocaleLabel(i18n.resolvedLanguage) || 'English' }) }}
+          />
+          <PanelLink component={NavLink} to="/" variant="text" title={t('dataPanel.goHomeTitle')}>
+            <MdHome size={16} /> {t('dataPanel.homepage')}
+          </PanelLink>
+        </PanelRow>
+      </PanelRow>
 
-      <Grid container spacing={8} alignItems={'center'} justifyContent={'space-between'} marginBottom={'1rem'}>
-        <LButton
-          component={NavLink}
-          size={'large'}
-          to="/"
-          variant="text"
-          style={{ paddingLeft: '0', gap: '0.4rem' }}
-          title="Go to Home page"
-        >
-          <MdHomeFilled style={{ width: '15px', height: '15px' }} /> Home
-        </LButton>
-        <LButton variant={'text'} size={'large'} onClick={() => pushPage(['Map Layers'])}>Add Community Context</LButton>
-      </Grid>
+      <PanelRow style={{ marginTop: '18px' }}>
+        <PanelLink variant={'text'} disabled={!canReset} onClick={handleResetMap} title={t('dataPanel.resetMapTitle')}>
+          <MdOutlineRestartAlt size={16} /> {t('dataPanel.resetMap')}
+        </PanelLink>
+        <PanelLink variant={'text'} onClick={() => pushPage(['Map Layers'])}>+ {t('dataPanel.communityContext')}</PanelLink>
+      </PanelRow>
+
+      <PanelDivider />
 
       {currentPage === 'root' && <>
-        {(largeScreen || !clickedSensor) && <>
-          <Grid container spacing={2} alignItems={'start'}>
-            <Grid size={{ xs: 4 }}>
-              <DropdownHeader htmlFor="paramSelect" size={'small'}>Indicator</DropdownHeader>
-              <FormControl id="paramSelect" variant="outlined" fullWidth margin={'dense'} style={{
-                border: '1px solid rgba(0, 88, 153, 0.5)',
-                borderRadius: '5px'
-              }}>
-                <Select
-                  variant={"outlined"}
-                  size={'small'}
-                  margin={'none'}
-                  style={{ height: '36px' }}
+        {/* Figma v3.2: the selected-area view replaces the pollutant/search controls */}
+        {(clickedSensor ? largeScreen : !(selectedSensors?.length > 0)) && <>
+          <PanelRow style={{ justifyContent: 'flex-start', alignItems: 'flex-start', gap: 0, flexWrap: 'nowrap' }}>
+            <div style={{ width: largeScreen ? '222px' : '173px' }}>
+              <DropdownHeader htmlFor="paramSelect">{t('dataPanel.selectPollutant')}</DropdownHeader>
+              <FormControl variant="outlined">
+                <DesignSelect
+                  id="paramSelect"
+                  width={140}
                   value={selectedParameter}
                   onChange={(e) => setSelectedParameter(e.target.value)}
                 >
@@ -218,48 +270,59 @@ const DataPanel = ({ mapRef }) => {
                   <MenuItem value="clarity_pm25">PM2.5 (μg/m³)</MenuItem>
                   <MenuItem value="clarity_no2">NO₂ (ppb)</MenuItem>
                   {/*<MenuItem value="mean_bc">BC (ng/m³)</MenuItem>*/}
-                </Select>
+                </DesignSelect>
               </FormControl>
-              <LButton as={Grid} size={'small'} style={{ textWrap: 'nowrap', display: 'flex', flexDirection:'row', width: '2rem' }} onClick={() => pushPage(['Explain'])}>
-                <span style={{ display:'flex', flexDirection: 'row', alignItems: 'center' }}>
-                  <FaInfoCircle style={{ margin: '.5rem .2rem' }} color={'rgba(0, 88, 153, 0.5)'} size={'0.75rem'} />
-                  What is {paramDisplayName}?
-                </span>
-              </LButton>
-            </Grid>
-            <Grid size={{ xs: 8 }}>
-              <Geocoder size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
-            </Grid>
-          </Grid>
+              <PanelLink
+                variant={'text'}
+                onClick={() => {
+                  // The explanation now lives in the legend
+                  dispatch(setPanelState({ key: true }));
+                  dispatch(setLegendInfoOpen(true));
+                }}
+                style={{ marginTop: '11px', fontFamily: 'Space Grotesk, sans-serif', fontSize: '14px', fontWeight: 400, whiteSpace: 'nowrap' }}
+              >
+                <MdOutlineInfo size={12} /> {t('dataPanel.whatIsParam', { param: paramDisplayName })}
+              </PanelLink>
+            </div>
+            <div>
+              <DropdownHeader htmlFor="networkSelect">
+                {t('dataPanel.selectNetwork')}
+                <Tooltip arrow title={t('dataPanel.networkTooltip')}>
+                  <span style={{ display: 'inline-flex' }}><MdOutlineInfo size={12} color={BRAND_DARK_BLUE} /></span>
+                </Tooltip>
+              </DropdownHeader>
+              <FormControl variant="outlined">
+                <DesignSelect id="networkSelect" width={140} sx={{ background: 'transparent', boxShadow: 'none' }} value={'open-air'}>
+                  <MenuItem value="open-air">Open Air</MenuItem>
+                </DesignSelect>
+              </FormControl>
+            </div>
+          </PanelRow>
+          <div style={{ marginTop: '28px' }}>
+            <Geocoder size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
+          </div>
         </>}
 
         {!clickedSensor && selectedSensors?.length === 0 && <LastUpdatedDisplay timestamp={latestRow?.date} />}
-        {(clickedSensor || selectedSensors?.length > 0) && <Divider />}
+        {clickedSensor && largeScreen && <PanelDivider style={{ margin: '40px 0 0' }} />}
         {!clickedSensor && selectedSensors?.length > 0 && <SelectedAreaPanel  />}
-        {clickedSensor && <ClickedSensorPanel push={pushPage} pop={popPage} />}
+        {clickedSensor && <ClickedSensorPanel />}
       </>}
 
       {currentPage === 'Color Coding Air Quality' && <ColorCodingAQPanel pop={popPage} />}
-
-      {(breadcrumbs?.includes('Details') || breadcrumbs?.includes('Explain')) && currentPage !== 'Color Coding Air Quality' && <>
-        <Grid container spacing={0} marginTop={'1rem'}>
-          {currentPage !== 'Map Layers' && <Grid size={1}><LButton as={Grid} variant={'text'} onClick={() => popPage('root')}
-                   style={{ cursor: 'pointer', marginTop: '0.4rem' }}>
-              <FaArrowCircleLeft style={{ width: '19px', height: '19px' }} />
-            </LButton>
-          </Grid>}
-
-          {currentPage === 'Details' && <ClickedSensorDetailsPanel pop={popPage} push={pushPage} />}
-          {currentPage === 'Explain' && <ClickedSensorExplain pop={popPage} />}
-        </Grid>
-      </>}
 
       {breadcrumbs?.includes('Map Layers') && <>
         <MapLayersPanel pop={popPage} push={pushPage} breadcrumbs={breadcrumbs} />
       </>}
 
+      </div>
+
       {/* <Popover />     */}
-      <button onClick={handleOpenClose} id="showHideRight" className={panelState.info ? 'active' : 'hidden'}><FaGripLines /></button>
+      <Tooltip arrow placement={'left'} title={largeScreen ? (panelState.info ? t('dataPanel.hidePanel') : t('dataPanel.showPanel')) : ''}>
+        <button onClick={handleOpenClose} id="showHideRight" aria-label={t('dataPanel.mainPanel')} aria-pressed={!!panelState.info} className={panelState.info ? 'active' : 'hidden'}>
+          {largeScreen ? <MdOutlineLayers size={20} /> : <FaGripLines className={'grip'} />}
+        </button>
+      </Tooltip>
     </DataPanelContainer>
   );
 }

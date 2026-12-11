@@ -1,0 +1,29 @@
+{
+  "nav": {
+    "mapsAndMore": "Mapas y más",
+    "productMap": "Nuestro AirMap",
+    "allResources": "Todos los recursos",
+    "about": "Acerca de",
+    "team": "Equipo",
+    "infoFaq": "Información y preguntas frecuentes",
+    "contactUs": "Contáctenos",
+    "logoAlt": "Calidad del aire de Chicago",
+    "home": "Inicio",
+    "mainLabel": "Principal",
+    "footerLabel": "Pie de página"
+  },
+  "footer": {
+    "home": "Inicio",
+    "map": "Mapa",
+    "about": "Acerca de"
+  },
+  "errorPage": {
+    "title": "Página no encontrada",
+    "body": "Error 404: lo sentimos, no encontramos la página que busca.<br/><br/>Volvamos al camino. Consulte la calidad del aire en su vecindario explorando el mapa, o busque una dirección de Chicago, un área comunitaria, un código postal o un distrito electoral para comenzar.",
+    "homepage": "Página de inicio",
+    "exploreMap": "Explorar mapa →"
+  },
+  "loading": {
+    "message": "cargando..."
+  }
+}
