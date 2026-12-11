@@ -10,7 +10,9 @@
     "message": "Wiadomość",
     "messagePlaceholder": "Twoja wiadomość...",
     "send": "Wyślij",
-    "sentConfirmation": "Opinia została wysłana"
+    "sentConfirmation": "Opinia została wysłana",
+    "purpose": "Cel",
+    "submit": "Wyślij"
   },
   "messageTypes": {
     "general": "Ogólne",

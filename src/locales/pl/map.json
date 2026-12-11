@@ -6,7 +6,18 @@
     "home": "Strona główna",
     "addCommunityContext": "Dodaj kontekst społeczności",
     "indicator": "Wskaźnik",
-    "whatIsParam": "Co to jest {{param}}?"
+    "whatIsParam": "Co to jest {{param}}?",
+    "homepage": "Strona główna",
+    "languageTitle": "Język: {{language}}",
+    "resetMap": "Resetuj mapę",
+    "resetMapTitle": "Wyczyść wybór i zresetuj mapę",
+    "communityContext": "Kontekst społeczności",
+    "selectPollutant": "Zanieczyszczenie",
+    "selectNetwork": "Sieć czujników",
+    "networkTooltip": "Sieć czujników jakości powietrza widoczna na mapie",
+    "hidePanel": "Ukryj panel główny",
+    "showPanel": "Pokaż panel główny",
+    "mainPanel": "Panel główny"
   },
   "geocoder": {
     "header": "<strong>Wyszukaj</strong> dowolny adres w Chicago",

@@ -460,7 +460,7 @@ export default function About() {
 
 
 
-         <NavBar style={{ padding: '4rem' }} asFooter={true} />
+         <NavBar asFooter={true} />
        </AboutPage>
     );
 }

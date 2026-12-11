@@ -8,7 +8,9 @@
     "infoFaq": "Informacje i FAQ",
     "contactUs": "Kontakt",
     "logoAlt": "Jakość powietrza w Chicago",
-    "home": "Strona główna"
+    "home": "Strona główna",
+    "mainLabel": "Główna",
+    "footerLabel": "Stopka"
   },
   "footer": {
     "home": "Strona główna",

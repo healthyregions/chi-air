@@ -35,6 +35,8 @@ const initialState = {
   selectedParameter: 'nowcast_aqi',
   clickedSensor: undefined,
   averageType: 'hour',
+  // Legend: "How do I interpret this?" expanded
+  legendInfoOpen: false,
 };
 
 export const sensorDataSlice = createSlice({
@@ -99,6 +101,10 @@ export const sensorDataSlice = createSlice({
     setAverageType: (state, action) => ({
       ...state,
       averageType: action.payload
+    }),
+    setLegendInfoOpen: (state, action) => ({
+      ...state,
+      legendInfoOpen: action.payload
     }),
     setClickedSensor: (state, action) => ({
       ...state,
@@ -166,6 +172,7 @@ export const sensorDataSlice = createSlice({
     selectMetricData: state => state.metrics?.[state.selectedParameter]?.data,
     selectMetrics: state => state.metrics,
     selectBreadcrumbs: state => state.breadcrumbs,
+    selectLegendInfoOpen: state => state.legendInfoOpen,
     selectIsLoading: state => state.isLoading,
   }
 });
@@ -185,6 +192,7 @@ export const {
   setMetricIndex,
   setMetricData,
   setBreadcrumbs,
+  setLegendInfoOpen,
   setSelectedTimeIndex,
   setIsLoading,
 } = sensorDataSlice.actions;
@@ -202,6 +210,7 @@ export const {
   selectMetricData,
   selectMetrics,
   selectBreadcrumbs,
+  selectLegendInfoOpen,
   selectSelectedTimeIndex,
   selectIsLoading,
 } = sensorDataSlice.selectors

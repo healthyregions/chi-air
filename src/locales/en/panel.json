@@ -48,7 +48,11 @@
       "no2": "Nitrogen Dioxide"
     },
     "levelOfHealthConcern": "Level of Health Concern",
-    "report": "Report"
+    "report": "Report",
+    "howToInterpret": "How do I interpret this?",
+    "hideLegend": "Hide legend",
+    "showLegend": "Show legend",
+    "legend": "Legend"
   },
   "colorCoding": {
     "title": {
@@ -69,7 +73,13 @@
     "copyLink": "Copy link",
     "exploreHistorical": "Explore Historical Trends & Download",
     "loading": "LOADING",
-    "pleaseWait": "Please Wait..."
+    "pleaseWait": "Please Wait...",
+    "copied": "Copied",
+    "back": "Back",
+    "previous": "Previous sensor",
+    "next": "Next sensor",
+    "position": "Sensor {{index}} of {{count}}",
+    "copyLinkSensor": "Copy link to this sensor"
   },
   "lastUpdated": {
     "tooltip": "Updated hourly: {{date}}",
@@ -132,14 +142,18 @@
   },
   "selectedArea": {
     "sensorsInLocation": "Sensors in location",
-    "name": "Name"
+    "name": "Name",
+    "zipTitle": "Zip code {{zip}}",
+    "sensorName": "Sensor name",
+    "lastUpdated": "Last updated"
   },
   "areaSelection": {
     "tabs": {
       "community": "Community",
       "zip": "Zip",
       "zipCode": "Zip code",
-      "ward": "Ward"
+      "ward": "Ward",
+      "wards": "Wards"
     },
     "wardOption": "Ward {{number}}",
     "search": "Search",
@@ -151,7 +165,10 @@
       "zipCode": "Zip code:",
       "ward": "Ward:"
     },
-    "orYour": "Or your"
+    "orYour": "Or your",
+    "find": "Find",
+    "your": "your",
+    "findAll": "your community, zip code, or ward"
   },
   "chart": {
     "startOfWeek": "Start of Week",
@@ -163,7 +180,10 @@
       "summer": "Summer",
       "fall": "Fall",
       "autumn": "Autumn"
-    }
+    },
+    "noReadings": "No readings available for this interval.",
+    "older": "Show older readings",
+    "newer": "Show newer readings"
   },
   "timeslider": {
     "title": "Change Over Time",
@@ -187,6 +207,15 @@
     },
     "chooseRange": "Click the Start/End Date to choose a new range.",
     "weekOf": "Week of {{date}}",
-    "monthOf": "Month of {{date}}"
+    "monthOf": "Month of {{date}}",
+    "exploreTitle": "Explore Over Time",
+    "open": "Explore over time",
+    "close": "Close Explore Over Time",
+    "interval": "Interval",
+    "date": "Date",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "loading": "Loading...",
+    "changeRange": "Change start/end date or select a new interval"
   }
 }

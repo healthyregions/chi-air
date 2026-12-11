@@ -1,43 +1,50 @@
-import {LHeader, LinkText, SGBody} from "../common";
-import Grid from "@mui/material/Grid";
 import styled from "styled-components";
-import {useSelector} from "react-redux";
-import {selectBreadcrumbs} from "../../../store/slices/sensorDataSlice";
 import {useTranslation} from "react-i18next";
 
-
-const SGHeader = styled.div`
-    font-family: Space Grotesk;
-    font-weight: 500;
+const Section = styled.div`
+    & + & { margin-top: 14px; }
 `;
 
-export const ClickedSensorExplain = ({ pop }) => {
-  const breadcrumbs = useSelector(selectBreadcrumbs);
-  const { t } = useTranslation('panel');
-  return(
-    <Grid size={11}>
-      <LHeader>
-        <LinkText onClick={() => pop('root')}>...</LinkText>{breadcrumbs?.includes('Details') ? <> / <LinkText onClick={() => pop('Details')}>{t('breadcrumbs.details')}</LinkText></> : <></>} / {t('breadcrumbs.explain')}
-      </LHeader>
+const SGHeader = styled.div`
+    font-family: Space Grotesk, sans-serif;
+    font-weight: 500;
+    font-size: 16px;
+    color: #444444;
+    margin-bottom: 4px;
+`;
 
-      <Grid container spacing={2} marginTop={'1.5rem'}>
-        <Grid size={12}>
-          <SGHeader>{t('explain.aqi.title')}</SGHeader>
-          <SGBody>{t('explain.aqi.body')}</SGBody>
-        </Grid>
-        <Grid size={12}>
-          <SGHeader>{t('explain.pm25.title')}</SGHeader>
-          <SGBody>{t('explain.pm25.body')}</SGBody>
-        </Grid>
-        <Grid size={12}>
-          <SGHeader>{t('explain.no2.title')}</SGHeader>
-          <SGBody>{t('explain.no2.body')}</SGBody>
-        </Grid>
-        {/*<Grid size={12}>
-          <SGHeader>BC - Black Carbon</SGHeader>
-          <SGBody>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</SGBody>
-        </Grid>*/}
-      </Grid>
-    </Grid>
+const Body = styled.p`
+    margin: 0;
+    font-family: Space Grotesk, sans-serif;
+    font-weight: 400;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #444444;
+`;
+
+const sections = ['aqi', 'pm25', 'no2'];
+
+// Which explanations apply to each pollutant shown on the map
+const sectionsByParameter = {
+  nowcast_aqi: ['aqi', 'pm25'],
+  clarity_pm25: ['pm25'],
+  clarity_no2: ['no2'],
+};
+
+/**
+ * What the selected pollutant means (shown in the legend under "How do I interpret this?").
+ * Previously its own "Explain" page in the main panel.
+ */
+export const ParameterExplanation = ({ parameter }) => {
+  const { t } = useTranslation('panel');
+  return (
+    <div>
+      {(sectionsByParameter[parameter] || sections).map(key => (
+        <Section key={key}>
+          <SGHeader>{t(`explain.${key}.title`)}</SGHeader>
+          <Body>{t(`explain.${key}.body`)}</Body>
+        </Section>
+      ))}
+    </div>
   );
 };

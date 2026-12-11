@@ -7,8 +7,8 @@ import {
 } from "../../components";
 import { selectMapParams } from "../../store/slices/legacyStoreSlice";
 import { AQColorScale } from "../VariablePanel/AQColorScale";
+import { ExploreOverTime } from "../VariablePanel/ExploreOverTime";
 import { chicagoBounds } from "../../config";
-import {HistoricalTimeslider} from "../VariablePanel/HistoricalTimeslider";
 
 // Chicago bounds, fit to the full window. MapSection re-fits to the map's
 // actual size on load (smaller on mobile, where the DataPanel sits below it).
@@ -39,9 +39,9 @@ function Map() {
             <MapSection bounds={defaultBounds} mapRef={mapRef} handlePanMap={handlePanMap} />
             {/*{mapParams?.variableName && <Legend />}*/}
             {/*<VariablePanel />*/}
-            <DataPanel mapRef={mapRef} handlePanMap={handlePanMap} />
+            <DataPanel mapRef={mapRef} handlePanMap={handlePanMap} onResetView={() => handlePanMap({ ...defaultBounds, bearing: 0, pitch: 0 })} />
             <AQColorScale />
-            <HistoricalTimeslider />
+            <ExploreOverTime />
           </>
         }
       </div>

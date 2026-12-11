@@ -380,7 +380,7 @@ const Download = () => {
           </ContentContainer>
         </GradientBackground>
 
-        <NavBar style={{ padding: '4rem' }} asFooter={true} />
+        <NavBar asFooter={true} />
       </DownloadPage>
     </LocalizationProvider>
   );

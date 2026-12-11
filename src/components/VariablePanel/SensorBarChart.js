@@ -1,422 +1,189 @@
-import {BarChart, BarChartProps} from "@mui/x-charts/BarChart";
-import {pm2_5Ranges} from "../../config";
-import Grid from "@mui/material/Grid";
+import styled from "styled-components";
+import Tooltip from "@mui/material/Tooltip";
 import {useEffect, useMemo, useRef, useState} from "react";
-import { animated } from '@react-spring/web';
-import {FaChevronCircleLeft} from "react-icons/fa";
-import {FaChevronCircleRight} from "react-icons/fa";
-import {formatDate, getIsoWeekRange, LButton} from "./common";
-import {useDispatch, useSelector} from "react-redux";
-import {
-  selectClickedSensor,
-  selectSelectedTimeIndex,
-  setSelectedTimeIndex
-} from "../../store/slices/sensorDataSlice";
-import {scaleColor} from "../../utils";
+import {MdChevronLeft, MdChevronRight} from "react-icons/md";
 import {useTranslation} from "react-i18next";
-//import {useDrawingArea, useXScale, useYScale} from "@mui/x-charts";
-//import styled from "styled-components";
+import {formatValueWithUnits, getDateLabel, getRange, getRangeTextColor} from "./common";
 
+// Figma v3.2: 10px bars, 4px apart, max 105px tall, labels below every 6th bar
+const BAR_WIDTH = 10;
+const BAR_GAP = 4;
+const MAX_BAR_HEIGHT = 105;
+const LABEL_EVERY = 6;
 
-// const LoadingRect = styled.rect`
-//   opacity: 0.5;
-//   fill: none;
-// `;
-//
-// const LoadingText = styled.text`
-//   stroke: none;
-//   fill: #444444;
-//   font-family: Lexend, serif;
-//   font-weight: bold;
-//   font-size: 1rem;
-//   shape-rendering: crispEdges;
-//   text-anchor: middle;
-//   dominant-baseline: middle;
-// `;
-//
-//const random = () => 0.5 * Math.random();
-// const LoadingOverlay = () => {
-//   const xScale = useXScale();
-//   const yScale = useYScale();
-//   const { left, width, height } = useDrawingArea();
-//   const bandWidth = xScale.bandwidth();
-//   const [bottom, top] = yScale.range();
-//
-//   return (
-//     <g style={{ zIndex: 0 }}>
-//       {xScale.domain().map((item, index) => {
-//         const ratio = random();
-//         const barHeight = ratio * (bottom - top);
-//
-//         return (
-//           <LoadingRect
-//             key={index}
-//             x={xScale(item)}
-//             width={bandWidth}
-//             y={bottom - barHeight}
-//             height={height}
-//           />
-//         );
-//       })}
-//       <LoadingText x={left + width / 2} y={top + height / 2}>
-//         Loading data...
-//       </LoadingText>
-//     </g>
-//   );
-// }
+const ChartRow = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 35px;
+`;
 
-// Display-only date formatters, localized to the current UI language
-const getShortDateFormat = (lng) => new Intl.DateTimeFormat(lng, {
-  dateStyle: "medium",
-  timeZone: "UTC",
-});
-// Axis tick label: month + day only (no year), split across two lines
-const getTickDateFormat = (lng) => new Intl.DateTimeFormat(lng, {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-const formatTick = (fmt, d) => fmt.format(d).replaceAll(' ', "\n");
+const PageButton = styled.button`
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: ${({ disabled }) => disabled ? '#444444' : '#005899'};
+    opacity: ${({ disabled }) => disabled ? 0.5 : 1};
+    cursor: ${({ disabled }) => disabled ? 'default' : 'pointer'};
+`;
 
+const Plot = styled.div`
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+`;
 
-export const SensorBarChart = ({ context = 'recent', selectedParameter, margin = {left:30,top:30}, style = {}, showScroll = false, pageSize = 20, metricData, averageType }) => {
+const Bars = styled.div`
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    align-items: flex-end;
+    gap: ${BAR_GAP}px;
+    height: ${({ $showValues }) => MAX_BAR_HEIGHT + ($showValues ? 18 : 0)}px;
+`;
+
+const BarColumn = styled.div`
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 1 ${BAR_WIDTH}px;
+    min-width: 4px;
+    height: 100%;
+    cursor: pointer;
+`;
+
+const Bar = styled.div`
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 3px;
+    border-radius: 4px 4px 0 0;
+    border: ${({ $selected, $border }) => $selected ? `2.5px solid ${$border}` : '1px solid #44444480'};
+    background: ${({ $color }) => $color};
+`;
+
+const BarValue = styled.span`
+    margin-bottom: 3px;
+    font-family: Lexend, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: ${({ $color }) => $color};
+    white-space: nowrap;
+`;
+
+const AxisLabels = styled.div`
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    gap: ${BAR_GAP}px;
+    margin-top: 8px;
+`;
+
+const AxisLabel = styled.div`
+    flex: 0 1 ${BAR_WIDTH}px;
+    min-width: 4px;
+    display: flex;
+    justify-content: center;
+    white-space: nowrap;
+    text-align: center;
+    font-family: Space Grotesk, sans-serif;
+    font-size: 14px;
+    line-height: normal;
+    color: #444444;
+
+    strong { font-weight: 700; }
+`;
+
+const EmptyMessage = styled.div`
+    margin: 20px 0;
+    font-family: Space Grotesk, sans-serif;
+    font-size: 14px;
+    color: #444444;
+    text-align: center;
+`;
+
+/**
+ * Bar chart of readings for one sensor.
+ *
+ * data: [{ date, value }] ordered newest-first (as stored in metricData)
+ * selectedDate: date of the highlighted bar (defaults to the newest reading)
+ * onSelect: called with a data row when a bar is clicked
+ */
+export const SensorBarChart = ({ data = [], averageType, selectedParameter, selectedDate, onSelect = () => {}, pageSize = 25, showValues = false }) => {
   const [page, setPage] = useState(0);
-  const { t, i18n } = useTranslation('panel');
-  const lng = i18n.resolvedLanguage;
-  const shortDateFormat = useMemo(() => getShortDateFormat(lng), [lng]);
-  const tickDateFormat = useMemo(() => getTickDateFormat(lng), [lng]);
-  const clickedSensor = useSelector(selectClickedSensor);
-  const dispatch = useDispatch();
-  //const metricIndex = useSelector(selectMetricIndex);
-  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
+  const { t } = useTranslation('panel');
 
-  // Listen for changes to averageType or selectedParameter
-  // Reset page number when averageType or selectedParameter changes
-  const prevType = useRef();
-  const prevParam = useRef();
-  const prevSensor = useRef();
+  // Reset to the newest page when the interval or pollutant changes
+  const prevKey = useRef();
   useEffect(() => {
-    if (prevType.current !== averageType) {
-      prevType.current = averageType;
-      setPage(0);
-      //const index = metricIndex[averageType];
-      const row = metricData?.[0];
-      const date = row?.date;
-      //const value = row?.[selectedParameter];
-      dispatch(setSelectedTimeIndex({ type: averageType, index: 0, date }));
-    } else if (prevParam.current !== selectedParameter) {
-      prevParam.current = selectedParameter;
-      setPage(0);
-    } else if (prevSensor.current !== clickedSensor) {
-      prevSensor.current = clickedSensor;
+    const key = `${averageType}:${selectedParameter}`;
+    if (prevKey.current !== key) {
+      prevKey.current = key;
       setPage(0);
     }
-  }, [dispatch, metricData, averageType, selectedParameter, clickedSensor]);
+  }, [averageType, selectedParameter]);
 
-  const scrollBack = () => page > 0 && setPage(page - 1);
-  const scrollForward = () => page < (numPages - 1) && setPage(page + 1);
+  const readings = useMemo(() => data?.filter(d => d?.value !== undefined && d?.value !== null && !Number.isNaN(Number(d?.value))) || [], [data]);
+  const numPages = Math.max(1, Math.ceil(readings.length / pageSize));
 
-  const formatValue = (v) => {
-    if (selectedParameter === 'nowcast_aqi') {
-      return `${Math.round(Number(v))} AQI`;
-    } else if (selectedParameter === 'clarity_no2') {
-      return `${Number(v)?.toFixed(1)} ppb`;
-    } else if (selectedParameter === 'mean_pm25' || selectedParameter === 'clarity_pm25') {
-      return `${Number(v)?.toFixed(1)} μg/m³`;
-    } else {
-      return t('chart.error');
-    }
+  // Page 0 is the newest page; display oldest -> newest, left to right
+  const pageData = useMemo(() => readings.slice(page * pageSize, (page + 1) * pageSize).reverse(), [readings, page, pageSize]);
+  const maxValue = useMemo(() => pageData.reduce((max, d) => Math.max(max, Number(d.value)), 0), [pageData]);
+
+  if (pageData.length === 0) {
+    return <EmptyMessage>{t('chart.noReadings')}</EmptyMessage>;
   }
 
-  const getMaxValue = () => {
-    // For all metrics on the current page, compute and return the max numerical value
-    return metricData
-      ?.slice(pageStart, pageEnd)
-      ?.reduce((max, m) => {
-        const value =  m?.value || m?.[selectedParameter];
-        return value > max ? value : max;
-      }, -Infinity);
-  };
-
-  // Paging metadata: item count, number of pages, page number, page size, etc
-  // TODO: how to calculate this with multiple parameters?
-  const numItems = metricData?.length;
-  const numPages = Math.ceil(numItems / pageSize);
-  const pageStart = useMemo(() => pageSize * (page), [page, pageSize]);
-  const pageEnd = useMemo(() => pageSize * (page + 1), [page, pageSize]);
-  const isLastPage = useMemo(() => page === numPages - 1, [page, numPages]);
-  const numItemsOnLastPage = useMemo(() => numItems % pageSize, [numItems, pageSize]);
-
-  //const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
-
-  /*useEffect(() => {
-    const type = selectedTimeIndex?.type;
-    const index = metricIndex?.[type];
-    const date = metricData?.[index]?.date;
-
-    dispatch(setSelectedTimeIndex({ index, type, date }))
-  }, [selectedTimeIndex?.type, dispatch, metricData, metricIndex]);*/
-
-  const maxValue = getMaxValue();
-
-  // Filter the data and build a bar graph from it
-  const filteredData = useMemo(() => metricData?.slice(pageStart, pageEnd)?.reverse(), [metricData, pageStart, pageEnd]);
-
-  const chartSettings: BarChartProps = {
-    dataset: filteredData,
-    height: 175,
-    borderRadius: 4,
-
-    // Data to graph: Mean PM2.5 Values
-    series: [
-      {
-        dataKey: selectedParameter,
-        minBarSize: 8,
-        barLabel: context === 'historical' ? 'value' : '',
-        barLabelPlacement: context === 'historical' ? 'outside' : '',
-        valueGetter: (v) =>
-          selectedParameter === 'nowcast_aqi' ? Math.round(Number(v?.[selectedParameter])) : Number(v?.[selectedParameter])?.toFixed(1),
-        valueFormatter: (v) => formatValue(v)
-      }
-    ],
-
-    // Y-Axis: Mean PM2.5 values
-    yAxis: [{
-      disableLine: true, // Hides the main vertical line
-      disableTicks: true,
-      position: 'none',  // Hides the Y-Axis, since bars have individual values
-      width: 60,
-      max: maxValue + (0.15 * maxValue),
-      colorMap: {
-        type: 'piecewise',
-        thresholds: pm2_5Ranges?.map(r => {
-          if (selectedParameter === 'nowcast_aqi') {
-            return r.aqi_min;
-          } else if (selectedParameter === 'clarity_pm25' || selectedParameter === 'mean_pm25') {
-            return r.pm25_min;
-          } else if (selectedParameter === 'clarity_no2') {
-            return r.no2_min;
-          } else {
-            console.error('Unsupported metric name: ' + selectedParameter)
-            return undefined;
-          }
-        }).slice(1),
-        colors: pm2_5Ranges?.map(r => r.color),
-      },
-    }],
-
-    // X-Axis: Date
-    xAxis: [{
-      height: 25,
-      disableLine: true, // Hides the main vertical line
-      disableTicks: true,
-      scaleType: 'band',
-      dataKey: 'date',
-      barGapRatio: 3,
-      tickPlacement: 'middle',
-      tickLabelStyle: {
-        fontFamily: 'Space Grotesk',
-        fontSize: '0.7rem',
-        color: '#444444'
-      },
-      valueFormatter: (v, context) => {
-        // no-op for weekly / seasonal averages (e.g. 2026-W01, 2026-S1, etc)
-        if (averageType === 'hour') {
-          const {date, time} = formatDate({
-            timestamp: v,
-            format: 'long',
-            year: context.location !== 'tick'
-          });
-          return context.location === 'tick' ? time?.split(' ')?.join( '\n') : `${date} ${time}`;
-        } else if (averageType === 'day') {
-          // Daily values are calendar dates (e.g. 2026-11-19), not instants: format the
-          // parsed UTC-midnight Date in UTC so the day never shifts with the viewer's timezone
-          const {utc} = formatDate({ timestamp: v, format: 'long' });
-          const shortStartDate = shortDateFormat.format(utc);
-
-          // Format xAxisLabel - strip off the year but show this in tooltip
-          const xAxisLabel = formatTick(tickDateFormat, utc);
-          return context.location === 'tick' ? xAxisLabel : shortStartDate;
-        } else if (averageType === 'week') {
-          const segments = v?.split('-W');
-          const year = segments[0];
-          const weekNum = segments[1];
-
-          const {startDate, endDate} = getIsoWeekRange(year, weekNum);
-
-          // Format ISO dates to be more human-readable
-          const startOfWeek = new Date(startDate.toISOString().split('T')[0]);
-          const endOfWeek = new Date(endDate.toISOString().split('T')[0]);
-          const shortStartDate = shortDateFormat.format(startOfWeek);
-          const shortEndDate = shortDateFormat.format(endOfWeek);
-
-          // Format xAxisLabel strip off the year but show this in tooltip
-          const xAxisLabel = formatTick(tickDateFormat, startOfWeek);
-
-          return context.location === 'tick' ? xAxisLabel : `${shortStartDate.toString()} - ${shortEndDate.toString()}`;
-        } else if (averageType === 'month') {
-          const segments = v?.split('-');
-          const year = segments[0];
-          const month = segments[1];
-          const monthNum = Number(month);
-          if (!(monthNum >= 1 && monthNum <= 12)) {
-            console.error(`Encountered unsupported month=${month}: ` + v)
-            return t('chart.unknown');
-          }
-          // Localized month names (e.g. "Jan\n2026" / "January 2026")
-          const monthDate = new Date(Date.UTC(Number(year), monthNum - 1, 1));
-          return context.location === 'tick'
-            ? `${new Intl.DateTimeFormat(lng, { month: 'short', timeZone: 'UTC' }).format(monthDate)}\n${year}`
-            : new Intl.DateTimeFormat(lng, { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(monthDate);
-        } else if (averageType === 'season') {
-          const segments = v?.split('-');
-          const year = segments[0];
-          const season = segments[1];
-          const seasonName = t(`chart.seasons.${season?.toLowerCase()}`, { defaultValue: season.substring(0,1).toUpperCase() + season.substring(1) });
-          return context.location === 'tick' ? `${seasonName}\n${year} ` : `${seasonName} ${year}`
-        } else if (averageType === 'year') {
-          return v;
-        } else {
-          console.error(`ERROR: Encountered an unsupported averageType=${averageType}`)
-        }
-      }
-    }],
-  };
-
-  const bins = pm2_5Ranges.map(r => {
-    if (selectedParameter === 'nowcast_aqi') {
-      return r.aqi_max;
-    } else if (selectedParameter === 'clarity_pm25' || selectedParameter === 'mean_pm25') {
-      return r.pm25_max;
-    } else if (selectedParameter === 'clarity_no2') {
-      return r.no2_max;
-    } else {
-      console.error('Unsupported metric name: ' + selectedParameter)
-      return undefined
-    }
-  });
-
-  const onBarClick = (d) => {
-    const negativeOffset = d?.dataIndex;
-    const offset = (page * pageSize) + ((pageSize-1) - negativeOffset);
-    //const startIndex = metricIndex?.[averageType];
-
-    const index = /*startIndex + */ offset;
-    const row = metricData?.[index];
-    const type = averageType;
-    const date = row?.date;
-
-    //console.log(`Selected:  negativeOffset=${negativeOffset}   index=${index}   date=${date}   type=${type}`, metricIndex);
-    dispatch(setSelectedTimeIndex({ index, date, type }));
-  };
+  const selected = selectedDate ?? readings[0]?.date;
 
   return (
-    <>
-      <Grid container spacing={0} alignItems={'center'}>
-        {showScroll && <Grid size={1}>
-          {(page + 1) < numPages && <LButton style={{ fontSize: '28px', width: '36px', height: '36px', zIndex: 20 }} onClick={scrollForward}>
-            <FaChevronCircleLeft style={{ ...style, border: '2px solid white', borderRadius: '100px', backgroundColor: 'white', color: 'rgba(0, 88, 153, 1)' }} />
-          </LButton>}
-        </Grid>}
+    <ChartRow>
+      <PageButton aria-label={t('chart.older')} disabled={page >= numPages - 1} onClick={() => setPage(page + 1)}>
+        <MdChevronLeft size={24} />
+      </PageButton>
 
-        {filteredData.length > 0 && <Grid size={showScroll ? 10 : 12}>
-          <BarChart {...chartSettings} /*loading={loading}*/ onItemClick={(event, d) => onBarClick(d)} slots={{
-            //loadingOverlay: LoadingOverlay,
-            axisTickLabel: (props) => {
-              const { text, ...otherProps } = props;
-              if (!text) { return (<></>); }
-              const [pre,post] = text?.split('\n');
-              return (<text {...otherProps}>
-                <tspan style={{ fontWeight: 'bold' }}>{pre}</tspan>
-                {post && <tspan
-                  x={otherProps.x}
-                  dy="1.2em">{post}</tspan>
-                }
-              </text>);
-            },
-            // Conditionally color the barLabel text
-            barLabel: (props) => {
-              // Extract positioning metrics supplied by MUI X
-              const {
-                seriesId,
-                dataIndex,
-                color,
-                isFaded,
-                isHighlighted,
-                classes,
-                xOrigin,
-                yOrigin,
-                x,
-                y,
-                width,
-                height,
-                layout,
-                skipAnimation,
-                ...restOfMuiProps
-              } = props;
+      <Plot>
+        <Bars $showValues={showValues}>
+          {pageData.map((d) => {
+            const value = Number(d.value);
+            const range = getRange(value, selectedParameter);
+            const textColor = getRangeTextColor(range);
+            const height = maxValue > 0 ? Math.max(3, Math.round((value / maxValue) * MAX_BAR_HEIGHT)) : 3;
+            const label = getDateLabel(d.date, averageType);
+            const displayValue = selectedParameter === 'nowcast_aqi' ? Math.round(value) : value.toFixed(1);
+            return (
+              <Tooltip key={d.date} arrow title={`${label.full}: ${formatValueWithUnits(value, selectedParameter)}`}>
+                <BarColumn onClick={() => onSelect(d)} role={'button'} aria-label={`${label.full}: ${formatValueWithUnits(value, selectedParameter)}`}>
+                  {showValues && <BarValue $color={textColor}>{displayValue}</BarValue>}
+                  <Bar style={{ height }} $color={range?.color || '#d8d8d8'} $border={textColor} $selected={d.date === selected} />
+                </BarColumn>
+              </Tooltip>
+            );
+          })}
+        </Bars>
 
-              // BarGraph dataIndex returns a reverse index into the page
-              const offsetIntoPage = (isLastPage ? numItemsOnLastPage : pageSize) - 1 - Number(props.dataIndex);
-              const startOfPage = pageSize*page;
-              const index = startOfPage + offsetIntoPage;
-              const value = metricData?.[index]?.[selectedParameter];
-              const rounded = Number(value?.toFixed(selectedParameter === 'nowcast_aqi' ? 0 : 1));
-              const colors = rounded >= 100 ? pm2_5Ranges.map(r => r.color) : pm2_5Ranges.map(r => r.border);
-              const fill = scaleColor(rounded, bins, colors);
-              //console.log(`BARLABEL  offsetIntoPage=${offsetIntoPage}   startOfPage=${startOfPage}   index=${index}   value=${value}   fill=${fill}`);
+        <AxisLabels>
+          {pageData.map((d, i) => {
+            const label = getDateLabel(d.date, averageType);
+            return (
+              <AxisLabel key={d.date}>
+                {i % LABEL_EVERY === 0 && <span><strong>{label.primary}</strong>{label.secondary && <><br />{label.secondary}</>}</span>}
+              </AxisLabel>
+            );
+          })}
+        </AxisLabels>
+      </Plot>
 
-              // Calculate the exact horizontal midpoint of the bar
-              const barCenterRelativeX = x + width / 2;
-
-              // Offset the Y value slightly if you want a bit of breathing room above the bar
-              const labelSpacingAboveY = y - 6;
-              return (
-                <animated.text
-                  {...restOfMuiProps}
-                  fill={fill}
-                  x={barCenterRelativeX}       // Assign the calculated center point
-                  y={labelSpacingAboveY}       // Assign the vertical placement
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  style={{ fontWeight: 'semibold', fontFamily: 'Lexend', fontSize: '0.5rem' }}
-                >
-                  {selectedParameter === 'nowcast_aqi' ? Number(value)?.toFixed(0) : Number(value)?.toFixed(1)}
-                </animated.text>
-              );
-            },
-          }} slotProps={{
-            bar: (ownerState) => {
-              // BarGraph dataIndex is a reverse index into the page
-              const offsetIntoPage = (isLastPage ? numItemsOnLastPage : pageSize) - 1 - Number(ownerState.dataIndex);
-              const startOfPage = pageSize*page;
-              const index = startOfPage + offsetIntoPage;
-              const value = metricData?.[index]?.[selectedParameter];
-
-              const rounded = Number(value?.toFixed(selectedParameter === 'nowcast_aqi' ? 0 : 1));
-              const colors = rounded >= 100 ? pm2_5Ranges.map(r => r.color) : pm2_5Ranges.map(r => r.border);
-              const stroke = scaleColor(rounded, bins, colors);
-              //console.log(`BAR  offsetIntoPage=${offsetIntoPage}   startOfPage=${startOfPage}   index=${index}   value=${value}   stroke=${stroke}`);
-
-              return {
-                stroke,
-                strokeWidth: index === selectedTimeIndex?.index ? 6 : 3,
-              }
-            },
-          }} />
-        </Grid>}
-
-        {showScroll && <Grid size={1}>
-          {page > 0 && <LButton style={{ fontSize: '28px', right: '2rem', width: '36px', height: '36px' }} onClick={scrollBack}>
-            <FaChevronCircleRight style={{ ...style, border: '2px solid white', borderRadius: '100px', backgroundColor: 'white', color: 'rgba(0, 88, 153, 1)' }} />
-          </LButton>}
-        </Grid>}
-      </Grid>
-
-      <Grid container>
-        <Grid size={{ xs: 12 }} textAlign={'center'} style={{ fontFamily: 'Lexend', color: '#444444' }}>
-          { averageType === 'week' && <>{t('chart.startOfWeek')}</> }
-        </Grid>
-      </Grid>
-    </>
+      <PageButton aria-label={t('chart.newer')} disabled={page === 0} onClick={() => setPage(page - 1)}>
+        <MdChevronRight size={24} />
+      </PageButton>
+    </ChartRow>
   );
-}
+};

@@ -10,7 +10,9 @@
     "message": "留言",
     "messagePlaceholder": "请输入您的留言...",
     "send": "发送",
-    "sentConfirmation": "反馈已发送"
+    "sentConfirmation": "反馈已发送",
+    "purpose": "目的",
+    "submit": "提交"
   },
   "messageTypes": {
     "general": "一般问题",
