@@ -19,6 +19,7 @@ import InputBase from "@mui/material/InputBase";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
 import {useTranslation} from "react-i18next";
+import {FaCaretUp} from "@react-icons/all-files/fa/FaCaretUp";
 
 // Figma v3.2 "Geocoder search suggestions": search row, light-blue divider, then options in Lexend
 // with the typed text in grey and the rest of the name in blue
@@ -110,7 +111,7 @@ const HomeDropdownOption = styled.button`
   font-style: normal;
   font-weight: 500;
   line-height: normal;
-  &:hover, &:focus-visible { text-decoration: underline; }
+  scrollbar-gutter: transparent;
 `;
 
 // The part of the option that matches what was typed
@@ -286,10 +287,10 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
               lineHeight: 'normal',
               padding: 0,
               minWidth: 0,
-              textDecoration: type===key ? 'underline' : 'none',
+              textDecoration: 'none',
             }}
           >
-            {prettyTypeName(key)} <FaCaretDown style={{ marginLeft: '4px', fontSize: isHomeVariant ? undefined : '12px' }} />
+            {prettyTypeName(key)} <FaCaretDown style={{ marginLeft: '4px', rotate: type === key ? '-180deg' : '', transition: 'rotate 0.3s ease-in-out', fontSize: isHomeVariant ? undefined : '12px' }} />
           </LButton>
 
           {type === key && <>
@@ -308,7 +309,7 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
                   </LButton>
                 </HomeDropdownSearchRow>
                 <HomeDropdownDivider />
-                <HomeDropdownOptions>
+                <HomeDropdownOptions style={{ scrollbarWidth: 'thin', scrollbarColor: '#888888 transparent' }}>
                   {filteredOptions.length > 0 ? filteredOptions.map(({ raw, label }) => {
                     const matches = match(label, searchTerm, { insideWords: true });
                     const parts = parse(label, matches);

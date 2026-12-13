@@ -368,6 +368,13 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     stroked: true,
     filled: true,
     extruded: false,
+    getText: f => {
+      const data = f.properties.metrics?.[selectedParameter]?.data;
+      return (findSelectedRow(data, selectedTimeIndex)?.value || '')?.toString();
+    },
+    pointType: 'circle+text',
+    getTextSize: 12,
+    textFontFamily: 'Lexend',
     getFillColor: (feature) => {
       if (selectedSensors?.length > 0) {
         return [250, 250, 250];
@@ -454,9 +461,13 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     stroked: true,
     filled: true,
     extruded: true,
-    /*pointType: 'circle+text',
-    getText: f => f?.properties?.name,
-    getTextSize: 12,*/
+    getText: f => {
+      const data = f.properties.metrics?.[selectedParameter]?.data;
+      return (findSelectedRow(data, selectedTimeIndex)?.value || '')?.toString();
+    },
+    pointType: 'circle+text',
+    getTextSize: 12,
+    textFontFamily: 'Lexend',
     getFillColor: (feature) => {
       // Detect loading state, display soft colors while loading
       const data = feature.properties.metrics?.[selectedParameter]?.data;
@@ -522,10 +533,14 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     stroked: true,
     filled: true,
     extruded: false,
-    // pointType: 'circle+text',
-    // getText: f => f?.properties?.name,
-    // getTextSize: 12,
-    // textFontFamily: 'Lexend',
+    // TODO: show value
+    getText: f => {
+      const data = f.properties.metrics?.[selectedParameter]?.data;
+      return (findSelectedRow(data, selectedTimeIndex)?.value || '')?.toString();
+    },
+    pointType: 'circle+text',
+    getTextSize: 12,
+    textFontFamily: 'Lexend',
     getFillColor: (feature) => {
       // Detect loading state, display soft colors while loading
       const data = feature.properties.metrics?.[selectedParameter]?.data;

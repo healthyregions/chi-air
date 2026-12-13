@@ -10,10 +10,20 @@ import {selectPanelState, setPanelState} from '../../store/slices/legacyStoreSli
 import {colors} from '../../config';
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {
-  selectBreadcrumbs, setBreadcrumbs as setBreadcrumbsAction,
-  selectClickedSensor, selectSelectedAreas,
-  selectSelectedSensors, selectSensorLocations, selectSensorParameter,
-  setClickedSensor, setSelectedAreas, setSelectedSensors, selectSensorGeojsonData, setSensorParameter, setLegendInfoOpen,
+  selectBreadcrumbs,
+  setBreadcrumbs as setBreadcrumbsAction,
+  selectClickedSensor,
+  selectSelectedAreas,
+  selectSelectedSensors,
+  selectSensorLocations,
+  selectSensorParameter,
+  setClickedSensor,
+  setSelectedAreas,
+  setSelectedSensors,
+  selectSensorGeojsonData,
+  setSensorParameter,
+  setLegendInfoOpen,
+  selectLegendInfoOpen,
 } from "../../store/slices/sensorDataSlice";
 import {NavLink, useNavigate} from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
@@ -31,13 +41,14 @@ import MenuItem from "@mui/material/MenuItem";
 import {DropdownButton} from "../VariablePanel/DropdownButton";
 import {useTranslation} from "react-i18next";
 import {MdHome, MdOutlineInfo, MdOutlineLayers, MdOutlineRestartAlt, MdOutlineTranslate} from "react-icons/md";
+import {NavDropdown} from "../Layout/NavDropdown";
 
 /* position: ${({ $large }) => $large ? 'fixed' : 'absolute'}; */
 // On large screens the panel floats over the map. On mobile it sits in the
 // #mainContainer flex column below the map, so the map shrinks to fit above it.
 const DataPanelContainer = styled.div`
     position: ${({ $large }) => $large ? 'fixed' : 'relative'};
-    width: ${({ $large }) => $large ? '500px' : '100%'};
+    width: ${({ $large }) => $large ? '426px' : '100%'};
     box-sizing: ${({ $large }) => $large ? 'content-box' : 'border-box'};
     top: ${({ $large }) => $large ? '2rem' : ''};
     right: ${({ $large }) => $large ? '2rem' : ''};
@@ -130,7 +141,7 @@ const PanelLink = styled(LButton)`
     }
     &:hover {
         background: transparent;
-        text-decoration: underline;
+        text-decoration: none;
     }
 `;
 
@@ -150,6 +161,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
 
   // Legacy map controls
   const panelState = useSelector(selectPanelState);
+  const legendInfoOpen = useSelector(selectLegendInfoOpen);
 
   // New sensor data
   const selectedSensors = useSelector(selectSelectedSensors);
@@ -222,33 +234,34 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
     onResetView();
   };
 
+  const currentLocale = locales.find(l => l.value === i18n.resolvedLanguage)?.value || 'en';
+  const current = locales.find(l => l.value === currentLocale);
+
+
   return (
     <DataPanelContainer $large={largeScreen} $open={!!panelState.info} id="data-panel">
       <div className="data-panel-content">
       <PanelRow>
         <img src={'/icons/chiair-logo.svg'} alt={t('dataPanel.logoAlt')} width={largeScreen ? 200 : 140} height={largeScreen ? 32 : 23}/>
         <PanelRow style={{ gap: largeScreen ? '24px' : '16px' }}>
-          <DropdownButton
-            size={'large'}
-            ButtonComponent={PanelLink}
-            label={''}
-            iconMargin={'6px'}
-            onChange={onLocaleChange}
-            icon={<MdOutlineTranslate size={16} />}
-            options={locales}
-            buttonProps={{ title: t('dataPanel.languageTitle', { language: getLocaleLabel(i18n.resolvedLanguage) || 'English' }) }}
-          />
-          <PanelLink component={NavLink} to="/" variant="text" title={t('dataPanel.goHomeTitle')}>
+          <NavDropdown variant={'language'} small={true}
+                       label={<span lang={current?.value}>{current?.short}</span>}
+                       items={locales.map(l => ({
+                         label: <span lang={l.value}>{l.label}</span>,
+                         selected: l.value === currentLocale,
+                         onClick: () => i18n.changeLanguage(l.value),
+                       }))} />
+          <PanelLink disableRipple component={NavLink} to="/" variant="text" title={t('dataPanel.goHomeTitle')}>
             <MdHome size={16} /> {t('dataPanel.homepage')}
           </PanelLink>
         </PanelRow>
       </PanelRow>
 
       <PanelRow style={{ marginTop: '18px' }}>
-        <PanelLink variant={'text'} disabled={!canReset} onClick={handleResetMap} title={t('dataPanel.resetMapTitle')}>
+        <PanelLink disableRipple variant={'text'} disabled={!canReset} onClick={handleResetMap} title={t('dataPanel.resetMapTitle')}>
           <MdOutlineRestartAlt size={16} /> {t('dataPanel.resetMap')}
         </PanelLink>
-        <PanelLink variant={'text'} onClick={() => pushPage(['Map Layers'])}>+ {t('dataPanel.communityContext')}</PanelLink>
+        <PanelLink disableRipple variant={'text'} onClick={() => pushPage(['Map Layers'])}>+ {t('dataPanel.communityContext')}</PanelLink>
       </PanelRow>
 
       <PanelDivider />
@@ -273,11 +286,12 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
                 </DesignSelect>
               </FormControl>
               <PanelLink
+                disableRipple
                 variant={'text'}
                 onClick={() => {
                   // The explanation now lives in the legend
                   dispatch(setPanelState({ key: true }));
-                  dispatch(setLegendInfoOpen(true));
+                  dispatch(setLegendInfoOpen(!legendInfoOpen));
                 }}
                 style={{ marginTop: '11px', fontFamily: 'Space Grotesk, sans-serif', fontSize: '14px', fontWeight: 400, whiteSpace: 'nowrap' }}
               >
@@ -298,7 +312,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
               </FormControl>
             </div>
           </PanelRow>
-          <div style={{ marginTop: '28px' }}>
+          <div style={{ marginTop: '28px', borderRadius: '8px' }}>
             <Geocoder size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
           </div>
         </>}

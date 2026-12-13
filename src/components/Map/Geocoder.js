@@ -103,18 +103,10 @@ export const Geocoder = ({ showSelectedAreas = true, onDropdownChange, placehold
         <Grid size={isHomeVariant ? { xs: 12, md: 8 } : { xs: 12 }}>
           <Autocomplete
             id="geocoder-search"
-            style={{ width: '100%', borderRadius: isHomeVariant ? '100px' : '5px' }}
+            style={{ width: '100%', borderRadius: isHomeVariant ? '100px' : '8px' }}
             freeSolo
             disableClearable
             slotProps={{
-              paper: {
-                sx: {
-                  marginTop: '6px',
-                  border: '1px solid #005899',
-                  borderRadius: '8px',
-                  boxShadow: '2px 2px 4px 0px #1e1e1e0d',
-                },
-              },
               listbox: {
                 sx: {
                   padding: '8px 0',
@@ -174,7 +166,7 @@ export const Geocoder = ({ showSelectedAreas = true, onDropdownChange, placehold
               <TextField
                 {...params}
                 margin={"none"}
-                style={{ borderRadius: isHomeVariant ? '100px' : '5px', border: '1px solid rgba(0, 88, 153, 1)' }}
+                style={{ borderRadius: isHomeVariant ? '100px' : '8px', border: 'none' }}
                 placeholder={placeholder}
                 slotProps={{
                   input: {

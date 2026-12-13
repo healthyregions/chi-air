@@ -33,6 +33,7 @@ const VariablesDropdown = () => {
     <>
       <FormControl id="newVariableSelect" variant="outlined">
         <DesignSelect
+          style={{ marginTop: '1rem' }}
           aria-label={'Neighborhood indicator'}
           value={mapParams.variableName || ''}
           onChange={handleVariable}

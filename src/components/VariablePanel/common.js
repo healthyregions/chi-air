@@ -126,9 +126,9 @@ export const formatValueWithUnits = (value, parameter) => {
 const CHICAGO_TZ = 'America/Chicago';
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// e.g. "15 Nov 2026"
+// e.g. "09 Nov 2026"
 export const formatLongDate = (date, timeZone = CHICAGO_TZ) => {
-  const parts = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone }).formatToParts(date);
+  const parts = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone }).formatToParts(date);
   const get = (t) => parts.find(p => p.type === t)?.value;
   return `${get('day')} ${get('month')} ${get('year')}`;
 };

@@ -45,6 +45,8 @@ const InfoBody = styled.div`
     max-height: 40vh;
     overflow-y: auto;
     padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: #888888 transparent;
 `;
 
 //// Styled components CSS
@@ -136,20 +138,20 @@ export const AQColorScale = () => {
       </Grid>
       <Grid container spacing={0} style={{ fontFamily: 'Space Grotesk', fontWeight: 200, marginBottom: '1rem', marginTop:'0.75rem' }}>
         {selectedParameter === 'nowcast_aqi' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.aqi')}>AQI-PM2.5</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted', textDecorationColor: '#41B6E6' }} title={t('colorScale.tooltip.aqi')}>AQI-PM2.5</Tooltip>
         </Grid>}
         {selectedParameter === 'clarity_pm25' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.pm25')}>PM2.5</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted', textDecorationColor: '#41B6E6' }} title={t('colorScale.tooltip.pm25')}>PM2.5</Tooltip>
         </Grid>}
         {selectedParameter === 'clarity_no2' && <Grid size={3} style={{ textAlign: 'right' }}>
-          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.no2')}>NO₂</Tooltip>
+          <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted', textDecorationColor: '#41B6E6' }} title={t('colorScale.tooltip.no2')}>NO₂</Tooltip>
         </Grid>}
         <Grid size={1}></Grid>
         <Grid size={8}>{t('colorScale.levelOfHealthConcern')}</Grid>
       </Grid>
 
       { pm2_5Ranges?.map(({ pm25_min, pm25_max, aqi_min, aqi_max, no2_min, no2_max, label, color, border}, index) =>
-        <Grid key={`color-range-${index}`} container spacing={0} style={{ display: 'flex', fontFamily: 'Space Grotesk', margin: '0.5rem 0' }}>
+        <Grid key={`color-range-${index}`} container spacing={0} style={{ display: 'flex', fontFamily: 'Space Grotesk', margin: '0.5rem 0', alignItems: 'center' }}>
           {selectedParameter === 'nowcast_aqi' && <Grid size={3} style={{ textAlign: 'right', }}><small>{Number(aqi_min)}{Number(aqi_max) > 999 ? '+' : <> - {Number(aqi_max)}</>}</small></Grid>}
           {selectedParameter === 'clarity_pm25' && <Grid size={3} style={{ textAlign: 'right', }}><small>{pm25_min.toFixed(1)}{pm25_max.toFixed(1) > 9999 ? '+' : <> - {pm25_max.toFixed(1)}</>}</small></Grid>}
           {selectedParameter === 'clarity_no2' && <Grid size={3} style={{ textAlign: 'right', }}><small>{no2_min.toFixed(1)}{no2_max.toFixed(1) > 9999 ? '+' : <> - {no2_max.toFixed(1)}</>}</small></Grid>}

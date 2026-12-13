@@ -44,6 +44,7 @@ const OverlaysDropdown = () => {
       <FormControl id="newOverlaySelect" variant="outlined">
         <DesignSelect
           id="overlay-select"
+          style={{ marginTop: '1rem' }}
           aria-label={'Overlays'}
           value={mapParams.overlays}
           onChange={(e) => handleMapOverlay(e.target.value)}
