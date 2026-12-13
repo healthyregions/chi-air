@@ -57,7 +57,7 @@ const itemSx = (variant, small) => ({
   ...(variant === 'language'
     ? { fontWeight: 400, fontSize: small ? '16px' : '18px', lineHeight: '23px', padding: small ? '4px 16px' : '4px 19px' }
     : { fontWeight: 500, fontSize: small ? '18px' : '24px', lineHeight: '31px', padding: small ? '6px 16px' : '10px 19px' }),
-  '&:hover, &.Mui-focusVisible': { backgroundColor: 'rgba(65, 182, 230, 0.15)' },
+  '&:hover, &.Mui-focusVisible': { backgroundColor: 'rgba(65, 182, 230, 0.2)' },
   '&.Mui-selected, &.Mui-selected:hover': { backgroundColor: 'rgba(65, 182, 230, 0.2)' },
 });
 
