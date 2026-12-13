@@ -1,0 +1,175 @@
+{
+  "title": "Pobieranie danych",
+  "intro": "Dane o jakości powietrza, na których opiera się <b>{{productName}}</b>, są otwarte dla wszystkich. Wybierz potrzebne zanieczyszczenia, czujniki i zakres czasu, a następnie wykorzystaj dane we własnych badaniach, raportach lub działaniach rzeczniczych.",
+  "form": {
+    "header": {
+      "top": "Dostosuj swoje",
+      "bottomBlack": "pobieranie",
+      "bottomRed": "danych"
+    },
+    "aboutFormat": "Informacje o formacie",
+    "title": "Eksport danych o jakości powietrza",
+    "metrics": "Wskaźniki (AQI zaznaczony domyślnie)",
+    "sensors": "Czujniki / lokalizacje",
+    "allSensors": "Wszystkie czujniki (domyślnie)",
+    "addSensor": "Dodaj czujnik...",
+    "granularity": "Szczegółowość danych",
+    "format": "Format pliku",
+    "timeframe": "Filtr zakresu czasu",
+    "start": "Data i godzina początkowa",
+    "end": "Data i godzina końcowa",
+    "localize": "Przelicz pobrane dane na strefę czasową {{timezone}} (z uwzględnieniem czasu letniego)",
+    "export": "Eksportuj dane",
+    "preparing": "Przygotowywanie pliku..."
+  },
+  "granularity": {
+    "hour": "Godzina",
+    "day": "Dzień",
+    "week": "Tydzień",
+    "month": "Miesiąc",
+    "season": "Pora roku",
+    "year": "Rok"
+  },
+  "status": {
+    "noMetric": "Wybierz co najmniej jeden wskaźnik.",
+    "noGranularity": "Wybierz co najmniej jeden typ szczegółowości danych.",
+    "endBeforeStart": "Data/godzina końcowa nie może być wcześniejsza niż data/godzina początkowa.",
+    "locationsLoading": "Lokalizacje czujników wciąż się ładują. Spróbuj ponownie za chwilę.",
+    "noData": "Żadne dane nie pasują do Twojego wyboru. Spróbuj poszerzyć zakres czasu lub wybrać inne opcje.",
+    "failed": "Nie udało się pobrać danych. Spróbuj ponownie.",
+    "exported_one": "Wyeksportowano {{count}} odczyt.",
+    "exported_few": "Wyeksportowano {{count}} odczyty.",
+    "exported_many": "Wyeksportowano {{count}} odczytów.",
+    "exported_other": "Wyeksportowano {{count}} odczytu."
+  },
+  "dataFormat": {
+    "header": {
+      "top": "Format",
+      "bottomBlack": "pobranych",
+      "bottomRed": "danych"
+    },
+    "expandAll": "Rozwiń wszystko",
+    "collapseAll": "Zwiń wszystko",
+    "table": {
+      "column": "Kolumna",
+      "description": "Opis",
+      "metric": "Wskaźnik",
+      "units": "Jednostki",
+      "type": "Typ",
+      "averageOf": "Średnia z",
+      "minimum": "Minimum wymagane do uwzględnienia",
+      "example": "Przykład",
+      "meaning": "Znaczenie"
+    },
+    "topics": {
+      "columns": {
+        "question": "Jakie kolumny zawiera pobrany plik CSV?",
+        "intro": "Każdy wiersz pliku CSV to jeden odczyt z jednej lokalizacji czujnika za jeden okres. Jeśli wybierzesz więcej niż jeden wskaźnik, zostaną one połączone w tym samym wierszu, po jednej kolumnie na wskaźnik.",
+        "rows": {
+          "datasourceId": "Unikalny, stały identyfikator fizycznej lokalizacji czujnika (np. DACZY2913). Użyj go do łączenia z innymi pobranymi plikami.",
+          "name": "Czytelna nazwa czujnika, zwykle nazwa obszaru społeczności, po której następuje numer (np. \"Rogers Park 2\").",
+          "community": "Nazwa obszaru społeczności Chicago, w którym znajduje się czujnik.",
+          "comarea": "Numer (1-77) tego obszaru społeczności. <code>community</code> i <code>comarea</code> zawsze odnoszą się do tego samego obszaru.",
+          "ward": "Okręg wyborczy rady miasta Chicago, w którym znajduje się czujnik (granice okręgów z 2023 roku).",
+          "zip": "Kod pocztowy, w którym znajduje się czujnik.",
+          "latitude": "Szerokość geograficzna czujnika (WGS 84).",
+          "longitude": "Długość geograficzna czujnika (WGS 84).",
+          "period": "Szczegółowość odczytu: <code>hour</code>, <code>day</code>, <code>week</code>, <code>month</code>, <code>season</code> lub <code>year</code>.",
+          "date": "Okres, którego dotyczy odczyt. Format zależy od okresu (zob. „Jak sformatowane są daty?”).",
+          "nowcast_aqi": "Wartość NowCast AQI, jeśli wybrano AQI.",
+          "clarity_pm25": "Stężenie PM2.5 w μg/m³, jeśli wybrano PM2.5.",
+          "clarity_no2": "Stężenie NO₂ w ppb, jeśli wybrano NO2."
+        },
+        "empty": "Kolumna wskaźnika pozostaje pusta, gdy dany czujnik nie ma prawidłowego odczytu tego wskaźnika w danym okresie."
+      },
+      "geojson": {
+        "question": "Jaką strukturę ma pobrany plik GeoJSON?",
+        "structure": "Pobrany plik GeoJSON to <code>FeatureCollection</code> z jednym obiektem <code>Point</code> na każdą lokalizację czujnika. Pole <code>properties</code> każdego obiektu zawiera te same pola lokalizacji co plik CSV (<code>datasourceId</code>, <code>name</code>, <code>community</code>, <code>comarea</code>, <code>ward</code>, <code>zip</code>) oraz listę <code>readings</code>. Każdy odczyt ma <code>period</code>, <code>date</code> i po jednej wartości dla każdego wybranego wskaźnika.",
+        "why": "Dzięki temu plik jest mały, a jednocześnie pozwala umieścić czujniki na mapie w narzędziach takich jak QGIS czy ArcGIS. Jeśli potrzebujesz jednego wiersza na odczyt do arkusza kalkulacyjnego lub pakietu statystycznego, wybierz CSV."
+      },
+      "metrics": {
+        "question": "Co mierzą wskaźniki i w jakich jednostkach?",
+        "aqiUnits": "Indeks (bez jednostek)",
+        "aqi": "Indeks jakości powietrza NowCast dla PM2.5, obliczany przez Clarity zgodnie z wytycznymi EPA. NowCast wykorzystuje średnią ważoną z ostatnich 12 godzin, dzięki czemu reaguje na nagłe zmiany szybciej niż 24-godzinny AQI. Aby dowiedzieć się, jak odczytywać wartości, zobacz <aqiLink>podstawowe informacje o AQI na stronie AirNow</aqiLink>.",
+        "pm25": "Stężenie pyłu drobnego (cząstki o średnicy 2,5 mikrometra lub mniejszej) po kontroli jakości (QA/QC) i kalibracji przeprowadzonych przez Clarity.",
+        "no2": "Stężenie dwutlenku azotu po kontroli jakości (QA/QC) i kalibracji przeprowadzonych przez Clarity.",
+        "lowCost": "Są to tańsze czujniki, które pokazują, jak jakość powietrza różni się między okolicami. Nie są regulacyjnymi monitorami referencyjnymi, więc nie można ich używać do oceny zgodności z normami jakości powietrza EPA."
+      },
+      "granularity": {
+        "question": "Co oznaczają typy szczegółowości?",
+        "intro": "Wartości godzinowe pochodzą bezpośrednio z Clarity. Dłuższe okresy są średnimi z prawidłowych krótszych okresów, które się w nich mieszczą. Okres jest uwzględniany tylko wtedy, gdy wystarczająca jego część ma prawidłowe dane:",
+        "averageOf": {
+          "hour": "Pomiary w ciągu godziny",
+          "validHours": "Prawidłowe godziny",
+          "validDays": "Prawidłowe dni"
+        },
+        "minimum": {
+          "hour": "Co najmniej 75% kompletności",
+          "day": "Ponad 20 prawidłowych godzin",
+          "week": "Ponad 5 prawidłowych dni",
+          "month": "Ponad 21 prawidłowych dni",
+          "season": "Ponad 60 prawidłowych dni",
+          "year": "Ponad 220 prawidłowych dni"
+        },
+        "gaps": "Z powodu tych minimów okresu może brakować dla jednego czujnika, nawet jeśli inne czujniki go mają (na przykład gdy dany czujnik był wyłączony z powodu konserwacji). Średnie sezonowe i roczne pojawiają się dopiero po zebraniu danych z pełnej pory roku lub pełnego roku."
+      },
+      "dates": {
+        "question": "Jak sformatowane są daty?",
+        "hour": "Godzina <b>rozpoczynająca się</b> o tej porze, więc ten przykład obejmuje okres od 18:00 do 19:00 UTC. Podawana w UTC (z końcówką <code>Z</code>) lub z przesunięciem względem UTC, np. <code>-06:00</code>, po przeliczeniu na czas chicagowski.",
+        "day": "Dzień kalendarzowy.",
+        "week": "Tydzień według ISO 8601, od poniedziałku do niedzieli. Tydzień 1 to tydzień, w którym wypada 4 stycznia.",
+        "month": "Miesiąc kalendarzowy.",
+        "season": "Zima (gru-lut), <code>spring</code> (mar-maj), <code>summer</code> (cze-sie) lub <code>autumn</code> (wrz-lis). Zima obejmuje grudzień <em>poprzedniego</em> roku, więc <code>2026-winter</code> to okres od grudnia 2025 do lutego 2026.",
+        "year": "Rok kalendarzowy."
+      },
+      "timezones": {
+        "question": "W jakiej strefie czasowej są znaczniki czasu?",
+        "utc": "Wszystkie dane są przechowywane w UTC (uniwersalnym czasie koordynowanym). UTC nigdy nie zmienia się z powodu czasu letniego, więc każda godzina ma dokładnie jeden znacznik czasu. W czasie lokalnym co wiosnę jedna godzina jest pomijana, a co jesień jedna godzina występuje dwa razy.",
+        "switchOn": "Gdy przełącznik <b>Przelicz pobrane dane na strefę czasową {{timezone}}</b> jest włączony (domyślnie):",
+        "pickChicago": "Wybrane godziny początkowa i końcowa są traktowane jako czas chicagowski.",
+        "hourlyChicago": "Godzinowe znaczniki czasu są przeliczane na czas chicagowski i zawierają przesunięcie względem UTC (<code>-06:00</code> dla czasu środkowoamerykańskiego standardowego, <code>-05:00</code> dla czasu środkowoamerykańskiego letniego). Dzięki temu dwa odczyty z powtarzającej się jesiennej godziny nadal można od siebie odróżnić.",
+        "switchOff": "Gdy przełącznik jest wyłączony, wybrane godziny i wszystkie godzinowe znaczniki czasu są w UTC.",
+        "periods": "Dni, tygodnie, miesiące, pory roku i lata w obu przypadkach zachowują oryginalne etykiety. Są to okresy kalendarzowe w UTC. Na przykład wartość dzienna dla <code>2026-11-19</code> obejmuje okres od północy do północy UTC. W Chicago w czasie standardowym jest to okres od 18:00 18 listopada do 18:00 19 listopada."
+      },
+      "locations": {
+        "question": "Czym różni się datasourceId od sourceId?",
+        "intro": "Clarity używa dwóch różnych identyfikatorów dla każdego czujnika:",
+        "datasourceId": "<code>datasourceId</code> identyfikuje <b>fizyczną lokalizację</b>, np. konkretną latarnię. Nie zmienia się w czasie, dlatego wszystkie pobierane dane są według niego uporządkowane.",
+        "sourceId": "<code>sourceId</code> identyfikuje zainstalowane tam <b>urządzenie czujnika</b>. Jeśli czujnik zostanie wymieniony podczas konserwacji, lokalizacja zachowuje swój <code>datasourceId</code>, ale otrzymuje nowy <code>sourceId</code>. <code>currentSourceId</code> to obecnie zainstalowane urządzenie.",
+        "otherColumns": "Zbiór danych o lokalizacjach źródeł zawiera też <code>sourceType</code> (udostępniamy tu tylko czujniki <code>CLARITY_NODE</code>), <code>group</code> oraz <code>tags</code> (na przykład czujniki umieszczone przez <code>ComEd</code>). Kolumn <code>community</code>, <code>comarea</code>, <code>ward</code> i <code>zip</code> nie dostarcza Clarity. Dodaje je potok danych, sprawdzając, w której granicy mieszczą się współrzędne każdego czujnika, przy użyciu tych samych plików granic co mapa:",
+        "communityFile": "<code>community</code> i <code>comarea</code>: <fileLink>Obszary społeczności Chicago</fileLink>",
+        "wardFile": "<code>ward</code>: <fileLink>Okręgi wyborcze Chicago (granice z 2023 roku)</fileLink>",
+        "zipFile": "<code>zip</code>: <fileLink>Kody pocztowe Chicago</fileLink>"
+      },
+      "parquet": {
+        "question": "Skąd pochodzą te dane i dlaczego Parquet?",
+        "intro": "Ta strona odczytuje te same publiczne zbiory danych, z których korzysta mapa. Są one przechowywane jako pliki <parquetLink>Apache Parquet</parquetLink> z <brotliLink>kompresją Brotli</brotliLink>:",
+        "locationsFile": "<fileLink><code>locations.parquet.brotli</code></fileLink>: jeden wiersz na lokalizację czujnika.",
+        "metricFiles": "<aqiFile><code>nowcast_aqi.parquet.brotli</code></aqiFile>, <pm25File><code>clarity_pm25.parquet.brotli</code></pm25File> i <no2File><code>clarity_no2.parquet.brotli</code></no2File>: jeden plik na wskaźnik.",
+        "layout": "W plikach wskaźników każdy wiersz to jeden okres, identyfikowany przez <code>type</code> (<code>hour</code>, <code>day</code> itd.) i <code>date</code>. Każdy czujnik ma jedną kolumnę, nazwaną jego <code>datasourceId</code>. Nowsze wiersze są na początku. Ta strona przekształca dane do postaci jednego wiersza na czujnik i okres w pobieranym pliku.",
+        "why": "Parquet przechowuje dane kolumnami i dobrze je kompresuje. Przeglądarka może pobrać tylko potrzebne kolumny, np. odczyty jednego czujnika, zamiast całego pliku. Dzięki temu mapa działa szybko na telefonach i przy wolniejszych połączeniach. Pliki Parquet można otworzyć bezpośrednio w wielu narzędziach, w tym w Python (pandas, Polars), R (arrow) i DuckDB."
+      },
+      "pipeline": {
+        "question": "Jak dane są zbierane i przetwarzane?",
+        "intro": "Zautomatyzowany <pipelineLink>potok danych</pipelineLink> działa w GitHub Actions:",
+        "fetch": "<b>Pobieranie:</b> Nowe pomiary godzinowe i szczegóły czujników są pobierane z API Clarity mniej więcej raz na godzinę.",
+        "clean": "<b>Oczyszczanie:</b> Używane są wyłącznie wartości QA/QC obliczane przez Clarity w chmurze. Odczyty oznaczone przez Clarity jako nieprawidłowe są odrzucane. Następnie wartości godzinowe są uśredniane do dłuższych okresów z zastosowaniem opisanych wyżej minimów.",
+        "merge": "<b>Scalanie:</b> Oczyszczone wartości są scalane ze zbiorami danych Parquet, które odczytują ta strona i mapa.",
+        "changes": "Opublikowane już dane zmieniają się tylko wtedy, gdy zmienimy sposób ich przetwarzania i ponownie przetworzymy wcześniejsze okresy. Ostatnie uruchomienia można zobaczyć na <actionsLink>stronie Actions potoku</actionsLink>."
+      },
+      "limitations": {
+        "question": "Czy dane mają znane problemy?",
+        "intro": "Pracujemy nad kilkoma znanymi problemami:",
+        "olderData": "Niektóre starsze odczyty zebrano, zanim zaczęliśmy używać wartości QA/QC Clarity, i mogą one zawierać nierealistycznie wysokie wartości. Planujemy ponownie przetworzyć wszystkie starsze dane (<issueLink>clarity-aq-pipeline#80</issueLink>).",
+        "duplicates": "Zbiór danych o lokalizacjach może zawierać zduplikowane wpisy dla czujnika wymienionego podczas konserwacji (<issueLink>clarity-aq-pipeline#79</issueLink>).",
+        "gaps": "W danych mogą występować luki, gdy czujniki są offline lub gdy odczyty nie spełniają opisanych wyżej minimów."
+      },
+      "sourceCode": {
+        "question": "Gdzie mogę znaleźć kod źródłowy?",
+        "intro": "Obie części projektu są otwartoźródłowe:",
+        "frontend": "<repoLink>healthyregions/chi-air</repoLink>: ta strona internetowa, w tym strona pobierania danych.",
+        "pipeline": "<repoLink>healthyregions/clarity-aq-pipeline</repoLink>: potok, który pobiera, oczyszcza i publikuje dane."
+      }
+    }
+  }
+}

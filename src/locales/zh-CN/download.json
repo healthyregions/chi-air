@@ -1,0 +1,172 @@
+{
+  "title": "数据下载",
+  "intro": "<b>{{productName}}</b> 背后的空气质量数据向所有人开放。选择您需要的污染物、传感器和时间范围，即可将数据用于您自己的研究、报道或倡导工作。",
+  "form": {
+    "header": {
+      "top": "自定义您的",
+      "bottomBlack": "数据",
+      "bottomRed": "下载"
+    },
+    "aboutFormat": "关于数据格式",
+    "title": "空气质量数据导出",
+    "metrics": "指标（默认勾选 AQI）",
+    "sensors": "传感器 / 位置",
+    "allSensors": "所有传感器（默认）",
+    "addSensor": "添加传感器...",
+    "granularity": "数据粒度类型",
+    "format": "下载格式",
+    "timeframe": "时间范围筛选",
+    "start": "开始日期和时间",
+    "end": "结束日期和时间",
+    "localize": "将下载的数据转换为 {{timezone}} 时区（自动处理夏令时）",
+    "export": "导出数据",
+    "preparing": "正在准备下载..."
+  },
+  "granularity": {
+    "hour": "小时",
+    "day": "日",
+    "week": "周",
+    "month": "月",
+    "season": "季节",
+    "year": "年"
+  },
+  "status": {
+    "noMetric": "请至少选择一项指标。",
+    "noGranularity": "请至少选择一种数据粒度类型。",
+    "endBeforeStart": "结束日期/时间不能早于开始日期/时间。",
+    "locationsLoading": "传感器位置仍在加载中，请稍后再试。",
+    "noData": "没有与您的选择匹配的数据。请尝试扩大时间范围或选择其他选项。",
+    "failed": "数据下载失败，请重试。",
+    "exported_other": "已导出 {{count}} 条读数。"
+  },
+  "dataFormat": {
+    "header": {
+      "top": "下载的",
+      "bottomBlack": "数据",
+      "bottomRed": "格式"
+    },
+    "expandAll": "全部展开",
+    "collapseAll": "全部收起",
+    "table": {
+      "column": "列",
+      "description": "说明",
+      "metric": "指标",
+      "units": "单位",
+      "type": "类型",
+      "averageOf": "平均对象",
+      "minimum": "纳入的最低要求",
+      "example": "示例",
+      "meaning": "含义"
+    },
+    "topics": {
+      "columns": {
+        "question": "CSV 下载文件中包含哪些列？",
+        "intro": "CSV 中的每一行是一个传感器位置在一个时间段内的一条读数。如果您选择了多项指标，它们会合并到同一行中，每项指标占一列。",
+        "rows": {
+          "datasourceId": "实体传感器位置的唯一且固定不变的 ID（例如 DACZY2913）。可用它与其他下载文件进行关联。",
+          "name": "便于阅读的传感器名称，通常为社区区域名称加一个编号（例如 \"Rogers Park 2\"）。",
+          "community": "传感器所在的芝加哥社区区域名称。",
+          "comarea": "该社区区域的编号（1-77）。<code>community</code> 和 <code>comarea</code> 始终指同一个区域。",
+          "ward": "传感器所在的芝加哥市议会选区（2023 年选区边界）。",
+          "zip": "传感器所在的邮政编码。",
+          "latitude": "传感器纬度（WGS 84）。",
+          "longitude": "传感器经度（WGS 84）。",
+          "period": "读数的粒度：<code>hour</code>、<code>day</code>、<code>week</code>、<code>month</code>、<code>season</code> 或 <code>year</code>。",
+          "date": "该读数所涵盖的时间段。格式取决于时间段类型（请参阅“日期采用什么格式？”）。",
+          "nowcast_aqi": "NowCast AQI 数值（如果选择了 AQI）。",
+          "clarity_pm25": "PM2.5 浓度，单位为 μg/m³（如果选择了 PM2.5）。",
+          "clarity_no2": "NO₂ 浓度，单位为 ppb（如果选择了 NO2）。"
+        },
+        "empty": "如果某个传感器在该时间段内没有某项指标的有效读数，该指标列将留空。"
+      },
+      "geojson": {
+        "question": "GeoJSON 下载文件的结构是怎样的？",
+        "structure": "GeoJSON 下载文件是一个 <code>FeatureCollection</code>，每个传感器位置对应一个 <code>Point</code> 要素。每个要素的 <code>properties</code> 包含与 CSV 相同的位置字段（<code>datasourceId</code>、<code>name</code>、<code>community</code>、<code>comarea</code>、<code>ward</code>、<code>zip</code>）以及一个 <code>readings</code> 列表。每条读数包含一个 <code>period</code>、一个 <code>date</code>，以及每项所选指标的一个数值。",
+        "why": "这样既能让文件保持较小，又能让您在 QGIS 或 ArcGIS 等工具中将传感器显示在地图上。如果您需要每条读数占一行，以便用于电子表格或统计软件，请改选 CSV。"
+      },
+      "metrics": {
+        "question": "这些指标测量的是什么？单位是什么？",
+        "aqiUnits": "指数（无单位）",
+        "aqi": "PM2.5 的 NowCast 空气质量指数，由 Clarity 按照 EPA 指南计算。NowCast 使用过去 12 小时的加权平均值，因此比 24 小时 AQI 能更快地反映突然变化。有关如何解读这些数值，请参阅 <aqiLink>AirNow 的 AQI 基础知识</aqiLink>。",
+        "pm25": "细颗粒物（2.5 微米或更小）的浓度，已经过 Clarity 的 QA/QC 和校准。",
+        "no2": "二氧化氮的浓度，已经过 Clarity 的 QA/QC 和校准。",
+        "lowCost": "这些是低成本传感器，用于显示各社区之间空气质量的差异。它们不是监管级参比监测仪，因此不能用于判断是否符合 EPA 空气质量标准。"
+      },
+      "granularity": {
+        "question": "各种粒度类型是什么意思？",
+        "intro": "每小时数值直接来自 Clarity。更长的时间段是其中所含有效较短时间段的平均值。只有当一个时间段内有足够的有效数据时，才会纳入该时间段：",
+        "averageOf": {
+          "hour": "该小时内的测量值",
+          "validHours": "有效小时",
+          "validDays": "有效天数"
+        },
+        "minimum": {
+          "hour": "完整度至少 75%",
+          "day": "超过 20 个有效小时",
+          "week": "超过 5 个有效天",
+          "month": "超过 21 个有效天",
+          "season": "超过 60 个有效天",
+          "year": "超过 220 个有效天"
+        },
+        "gaps": "由于这些最低要求，即使其他传感器有某个时间段的数据，某个传感器也可能缺少该时间段（例如该传感器因维护而离线）。季节和年度平均值只有在收集满一整个季节或一整年的数据后才会出现。"
+      },
+      "dates": {
+        "question": "日期采用什么格式？",
+        "hour": "表示从该时间<b>开始</b>的一小时，因此此示例涵盖 UTC 18:00 至 19:00。以 UTC 显示（以 <code>Z</code> 结尾），或在转换为芝加哥时间时带有 UTC 偏移量，例如 <code>-06:00</code>。",
+        "day": "一个日历日。",
+        "week": "一个 ISO 8601 周，从周一到周日。第 1 周是包含 1 月 4 日的那一周。",
+        "month": "一个日历月。",
+        "season": "冬季（12 月至 2 月）、<code>spring</code>（3 月至 5 月）、<code>summer</code>（6 月至 8 月）或 <code>autumn</code>（9 月至 11 月）。冬季包含<em>上一年</em>的 12 月，因此 <code>2026-winter</code> 指 2025 年 12 月至 2026 年 2 月。",
+        "year": "一个日历年。"
+      },
+      "timezones": {
+        "question": "时间戳采用哪个时区？",
+        "utc": "所有数据均以 UTC（协调世界时）存储。UTC 不会因夏令时而改变，因此每个小时都恰好只有一个时间戳。而在当地时间中，每年春季会跳过一个小时，每年秋季会有一个小时出现两次。",
+        "switchOn": "当<b>将下载的数据转换为 {{timezone}} 时区</b>开关打开时（默认）：",
+        "pickChicago": "您选择的开始和结束时间将被视为芝加哥时间。",
+        "hourlyChicago": "每小时时间戳会转换为芝加哥时间，并带有 UTC 偏移量（中部标准时间为 <code>-06:00</code>，中部夏令时间为 <code>-05:00</code>）。因此，秋季重复的那一小时内的两条读数仍可区分开来。",
+        "switchOff": "当该开关关闭时，您选择的时间以及所有每小时时间戳均为 UTC。",
+        "periods": "无论开关是否打开，日、周、月、季节和年都保留其原始标签。它们是以 UTC 计算的日历时间段。例如，<code>2026-11-19</code> 的每日数值涵盖 UTC 午夜至次日午夜。在芝加哥的标准时间期间，这相当于 11 月 18 日下午 6:00 至 11 月 19 日下午 6:00。"
+      },
+      "locations": {
+        "question": "datasourceId 和 sourceId 有什么区别？",
+        "intro": "Clarity 为每个传感器使用两种不同的 ID：",
+        "datasourceId": "<code>datasourceId</code> 标识一个<b>实体位置</b>，例如某根路灯杆。它不会随时间改变，因此所有下载文件都按它来组织。",
+        "sourceId": "<code>sourceId</code> 标识安装在该位置的<b>传感器硬件</b>。如果传感器在维护期间被更换，该位置会保留其 <code>datasourceId</code>，但会获得新的 <code>sourceId</code>。<code>currentSourceId</code> 是当前安装的硬件。",
+        "otherColumns": "源位置数据集还包括 <code>sourceType</code>（此处仅提供 <code>CLARITY_NODE</code> 传感器）、<code>group</code> 和 <code>tags</code>（例如由 <code>ComEd</code> 托管的传感器）。<code>community</code>、<code>comarea</code>、<code>ward</code> 和 <code>zip</code> 列并非由 Clarity 提供。数据管道会检查每个传感器的坐标落在哪个边界内来添加这些列，所用的边界文件与地图相同：",
+        "communityFile": "<code>community</code> 和 <code>comarea</code>：<fileLink>芝加哥社区区域</fileLink>",
+        "wardFile": "<code>ward</code>：<fileLink>芝加哥选区（2023 年边界）</fileLink>",
+        "zipFile": "<code>zip</code>：<fileLink>芝加哥邮政编码</fileLink>"
+      },
+      "parquet": {
+        "question": "这些数据来自哪里？为什么使用 Parquet？",
+        "intro": "本页面读取的是为地图提供数据的同一批公开数据集。它们以 <parquetLink>Apache Parquet</parquetLink> 文件存储，并采用 <brotliLink>Brotli 压缩</brotliLink>：",
+        "locationsFile": "<fileLink><code>locations.parquet.brotli</code></fileLink>：每个传感器位置一行。",
+        "metricFiles": "<aqiFile><code>nowcast_aqi.parquet.brotli</code></aqiFile>、<pm25File><code>clarity_pm25.parquet.brotli</code></pm25File> 和 <no2File><code>clarity_no2.parquet.brotli</code></no2File>：每项指标一个文件。",
+        "layout": "在指标文件中，每一行是一个时间段，由其 <code>type</code>（<code>hour</code>、<code>day</code> 等）和 <code>date</code> 标识。每个传感器占一列，列名为其 <code>datasourceId</code>。较新的行排在前面。本页面会将数据重新整理为每个传感器和时间段一行，供您下载。",
+        "why": "Parquet 按列存储数据，压缩效果很好。浏览器可以只请求所需的列（例如某个传感器的读数），而不必下载整个文件。正因如此，地图在手机和较慢的网络连接上也能保持流畅。许多工具都可以直接打开 Parquet 文件，包括 Python（pandas、Polars）、R（arrow）和 DuckDB。"
+      },
+      "pipeline": {
+        "question": "数据是如何收集和处理的？",
+        "intro": "一个自动化的<pipelineLink>数据管道</pipelineLink>在 GitHub Actions 上运行：",
+        "fetch": "<b>获取：</b>大约每小时一次，从 Clarity API 请求新的每小时测量值和传感器详情。",
+        "clean": "<b>清洗：</b>仅使用 Clarity 云端计算的 QA/QC 数值。Clarity 标记为无效的读数会被剔除。然后按照上文列出的最低要求，将每小时数值平均为更长的时间段。",
+        "merge": "<b>合并：</b>清洗后的数值会合并到 Parquet 数据集中，供本页面和地图读取。",
+        "changes": "已发布的数据只有在我们更改处理方式并重新处理过去的时间段时才会改变。您可以在<actionsLink>数据管道的 Actions 页面</actionsLink>上查看最近的运行记录。"
+      },
+      "limitations": {
+        "question": "数据是否存在已知问题？",
+        "intro": "我们正在处理以下几个已知问题：",
+        "olderData": "部分较早的读数是在我们改用 Clarity 的 QA/QC 数值之前收集的，可能包含不切实际的偏高数值。我们计划重新处理所有较早的数据（<issueLink>clarity-aq-pipeline#80</issueLink>）。",
+        "duplicates": "对于在维护期间被更换过的传感器，位置数据集中可能存在重复条目（<issueLink>clarity-aq-pipeline#79</issueLink>）。",
+        "gaps": "当传感器离线或读数未达到上述最低要求时，数据中可能会出现缺口。"
+      },
+      "sourceCode": {
+        "question": "在哪里可以找到源代码？",
+        "intro": "本项目的两个部分均为开源：",
+        "frontend": "<repoLink>healthyregions/chi-air</repoLink>：本网站，包括此下载页面。",
+        "pipeline": "<repoLink>healthyregions/clarity-aq-pipeline</repoLink>：负责获取、清洗和发布数据的数据管道。"
+      }
+    }
+  }
+}

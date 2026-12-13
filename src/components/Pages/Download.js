@@ -2,7 +2,7 @@ import styled from 'styled-components';
 import { NavBar } from '..';
 import Grid from "@mui/material/Grid";
 import useMediaQuery from "@mui/material/useMediaQuery";
-import {GradientBackground, WhiteBackground} from "../VariablePanel/common";
+import {GradientBackground, productName, TopDivider, WhiteBackground} from "../VariablePanel/common";
 import {SectionHeader} from "../VariablePanel/SectionHeader";
 import Stack from "@mui/material/Stack";
 import Chip from "@mui/material/Chip";
@@ -24,13 +24,26 @@ import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import {LocalizationProvider} from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { enUS, esES, plPL, zhCN } from "@mui/x-date-pickers/locales";
+import 'dayjs/locale/es';
+import 'dayjs/locale/pl';
+import 'dayjs/locale/zh-cn';
+import { useTranslation, Trans } from 'react-i18next';
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
 import {allDataFormatTopicIds, DataFormatSection} from "./DataFormatSection";
-import {fetchDownloadData, pickerToEpoch, saveFile, toCsv, toGeoJson} from "../../utils/dataDownload";
+import {CHICAGO_TZ, fetchDownloadData, pickerToEpoch, saveFile, toCsv, toGeoJson} from "../../utils/dataDownload";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
+
+// Site language => dayjs locale + MUI date picker text (month names, field placeholders, buttons)
+const PICKER_LOCALES = {
+  'en': { adapterLocale: 'en', localeText: enUS },
+  'es': { adapterLocale: 'es', localeText: esES },
+  'pl': { adapterLocale: 'pl', localeText: plPL },
+  'zh-CN': { adapterLocale: 'zh-cn', localeText: zhCN },
+};
 
 const DownloadPage = styled.div`
     background:white;
@@ -54,7 +67,9 @@ const DownloadBodyText = styled(Grid)`
 `;
 
 const Download = () => {
+  const { t, i18n } = useTranslation('download');
   const largeScreen = useMediaQuery('(min-width: 600px)');
+  const pickerLocale = PICKER_LOCALES[i18n.resolvedLanguage] || PICKER_LOCALES.en;
 
   const locations = useSelector(selectSensorLocations);
 
@@ -70,6 +85,8 @@ const Download = () => {
 
   const ALL_METRICS = ['PM2.5', 'NO2', 'AQI'];
   const TIME_TYPES = ['Hour', 'Day', 'Week', 'Month', 'Season', 'Year'];
+  // TIME_TYPES values are passed to the data filter, so only translate them for display
+  const timeTypeLabel = (type) => t(`granularity.${type.toLowerCase()}`);
 
   // 1. Metrics (AQI checked by default)
   const [selectedMetrics, setSelectedMetrics] = useState(['AQI']);
@@ -92,7 +109,7 @@ const Download = () => {
 
   // 7. Export progress / result feedback
   const [exporting, setExporting] = useState(false);
-  const [status, setStatus] = useState(null); // { severity, message }
+  const [status, setStatus] = useState(null); // { severity, key, count } => t(`status.${key}`, { count })
 
   // 8. Expanded topics in the "Downloaded Data Format" section
   const [expandedFormatIds, setExpandedFormatIds] = useState([]);
@@ -118,23 +135,23 @@ const Download = () => {
     setStatus(null);
 
     if (selectedMetrics.length === 0) {
-      setStatus({ severity: 'error', message: 'Please select at least one metric.' });
+      setStatus({ severity: 'error', key: 'noMetric' });
       return;
     }
     if (selectedTypes.length === 0) {
-      setStatus({ severity: 'error', message: 'Please select at least one data granularity type.' });
+      setStatus({ severity: 'error', key: 'noGranularity' });
       return;
     }
     // Strict validation to ensure user doesn't pick an end date prior to start date
     if (startDateTime && endDateTime && endDateTime.isBefore(startDateTime)) {
-      setStatus({ severity: 'error', message: 'End date/time cannot be before start date/time.' });
+      setStatus({ severity: 'error', key: 'endBeforeStart' });
       return;
     }
 
     // Empty => all sensors
     const effectiveSensors = selectedSensors.length === 0 ? sorted : selectedSensors;
     if (effectiveSensors.length === 0) {
-      setStatus({ severity: 'error', message: 'Sensor locations are still loading. Please try again in a moment.' });
+      setStatus({ severity: 'error', key: 'locationsLoading' });
       return;
     }
 
@@ -151,7 +168,7 @@ const Download = () => {
       });
 
       if (data.records.length === 0) {
-        setStatus({ severity: 'warning', message: 'No data matched your selection. Try widening the timeframe or choosing other options.' });
+        setStatus({ severity: 'warning', key: 'noData' });
         return;
       }
 
@@ -161,10 +178,10 @@ const Download = () => {
       } else {
         saveFile(toCsv(data), `${filename}.csv`, 'text/csv');
       }
-      setStatus({ severity: 'success', message: `Exported ${data.records.length.toLocaleString()} reading${data.records.length === 1 ? '' : 's'}.` });
+      setStatus({ severity: 'success', key: 'exported', count: data.records.length });
     } catch (err) {
       console.error('Failed to export data:', err);
-      setStatus({ severity: 'error', message: 'Failed to download data. Please try again.' });
+      setStatus({ severity: 'error', key: 'failed' });
     } finally {
       setExporting(false);
     }
@@ -177,20 +194,22 @@ const Download = () => {
   };
 
   return (
-    <LocalizationProvider dateAdapter={AdapterDayjs}>
+    <LocalizationProvider dateAdapter={AdapterDayjs}
+                          adapterLocale={pickerLocale.adapterLocale}
+                          localeText={pickerLocale.localeText.components.MuiLocalizationProvider.defaultProps.localeText}>
       <DownloadPage>
         <NavBar />
 
         <WhiteBackground $largeScreen={largeScreen}>
           <ContentContainer>
-            <Grid container spacing={3} justifyContent={'right'} textAlign={'right'}>
+            <Grid container spacing={3} justifyContent={'right'} textAlign={'right'} style={{ marginTop:'4rem' }}>
               <Grid size={6} style={{ fontFamily: 'Lexend', fontSize: '48px', fontWeight: 700, color: '#005899' }}>
-                Data
+                {t('title')}
               </Grid>
             </Grid>
-            <Grid container spacing={3} textAlign={'right'} marginTop={'2rem'}>
-              <DownloadBodyText size={12}>
-                This is the subheader for the page
+            <Grid container spacing={3} justifyContent={'right'} textAlign={'right'} marginTop={'2rem'}>
+              <DownloadBodyText size={9}>
+                <Trans t={t} i18nKey="intro" values={{ productName }} components={{ b: <b className={'notranslate'} /> }} />
               </DownloadBodyText>
             </Grid>
           </ContentContainer>
@@ -198,26 +217,26 @@ const Download = () => {
 
         <WhiteBackground $largeScreen={largeScreen}>
           <ContentContainer>
-            <hr />
+            <TopDivider />
             <SectionHeader imgSrc={'/icons/chiair/aq-network.svg'}
-                           topRowText={'Customize your'}
-                           bottomRowTextBlack={'Data'}
-                           bottomRowTextRed={'Download'}
+                           topRowText={t('form.header.top')}
+                           bottomRowTextBlack={t('form.header.bottomBlack')}
+                           bottomRowTextRed={t('form.header.bottomRed')}
                            buttonOnClick={() => scrollTo('data-format')}
-                           buttonText={'About the Format'}
+                           buttonText={t('form.aboutFormat')}
                            buttonIcon={<FaMagnifyingGlassArrowRight style={{ marginLeft: '.5rem' }} />}
             />
 
               <Paper elevation={3} sx={{ p: 4, maxWidth: 650, mx: 'auto', my: 4 }}>
                 <Typography variant="h5" gutterBottom fontWeight="bold">
-                  Air Quality Data Export
+                  {t('form.title')}
                 </Typography>
 
                 <Box component="form" onSubmit={handleSubmit} noValidate>
                   {/* Metrics as Chips */}
                   <FormControl fullWidth sx={{ mb: 3 }}>
                     <FormLabel sx={{ mb: 1, fontWeight: 600 }}>
-                      Metrics (AQI checked by default)
+                      {t('form.metrics')}
                     </FormLabel>
                     <Stack direction="row" spacing={1} flexWrap="wrap">
                       {ALL_METRICS.map((metric) => {
@@ -238,7 +257,7 @@ const Download = () => {
                   {/* Sensors/Locations as Chips (empty => all sensors) */}
                   {/* New Multi-Select Autocomplete for 250+ Sensors */}
                   <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>Sensors / Locations</FormLabel>
+                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>{t('form.sensors')}</FormLabel>
                     <Autocomplete
                       multiple
                       id="sensor-selector"
@@ -251,7 +270,7 @@ const Download = () => {
                       renderInput={(params) => (
                         <TextField
                           {...params}
-                          placeholder={selectedSensors.length === 0 ? "All Sensors (Default)" : "Add sensor..."}
+                          placeholder={selectedSensors.length === 0 ? t('form.allSensors') : t('form.addSensor')}
                         />
                       )}
                       renderTags={(tagValue, getTagProps) =>
@@ -270,18 +289,18 @@ const Download = () => {
                   {/* Granularity Type as Multiselect Dropdown */}
                   <FormControl fullWidth sx={{ mb: 3 }}>
                     <FormLabel sx={{ mb: 1, fontWeight: 600 }}>
-                      Data Granularity Type
+                      {t('form.granularity')}
                     </FormLabel>
                     <Select
                       multiple
                       value={selectedTypes}
                       onChange={handleTypeChange}
-                      renderValue={(selected) => selected.join(', ')}
+                      renderValue={(selected) => selected.map(timeTypeLabel).join(', ')}
                       variant={'filled'}>
                       {TIME_TYPES.map((type) => (
                         <MenuItem key={type} value={type}>
                           <Checkbox checked={selectedTypes.indexOf(type) > -1} />
-                          <ListItemText primary={type} />
+                          <ListItemText primary={timeTypeLabel(type)} />
                         </MenuItem>
                       ))}
                     </Select>
@@ -290,7 +309,7 @@ const Download = () => {
                   {/* Format as Radio Buttons */}
                   <FormControl fullWidth sx={{ mb: 3 }}>
                     <FormLabel sx={{ mb: 1, fontWeight: 600 }}>
-                      Download Format
+                      {t('form.format')}
                     </FormLabel>
                     <RadioGroup
                       row
@@ -312,16 +331,16 @@ const Download = () => {
 
                   {/* Community Range Strategy: Two Side-by-Side DateTimePickers */}
                   <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>Timeframe Filter</FormLabel>
+                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>{t('form.timeframe')}</FormLabel>
                     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                       <DateTimePicker
-                        label="Start Date & Time"
+                        label={t('form.start')}
                         value={startDateTime}
                         onChange={(newValue) => setStartDateTime(newValue)}
                         slotProps={{ textField: { fullWidth: true } }}
                       />
                       <DateTimePicker
-                        label="End Date & Time"
+                        label={t('form.end')}
                         value={endDateTime}
                         onChange={(newValue) => setEndDateTime(newValue)}
                         minDateTime={startDateTime || undefined} // Prevents picking an end date prior to start date
@@ -341,19 +360,19 @@ const Download = () => {
                           onChange={(e) => setLocalizeChicago(e.target.checked)}
                         />
                       }
-                      label="Localize downloaded data to America/Chicago timezone (handles Daylight Saving Time)"
+                      label={t('form.localize', { timezone: CHICAGO_TZ })}
                     />
                   </FormControl>
 
                   {status && (
                     <Alert severity={status.severity} sx={{ mb: 2 }} onClose={() => setStatus(null)}>
-                      {status.message}
+                      {t(`status.${status.key}`, { count: status.count })}
                     </Alert>
                   )}
 
                   <Button type="submit" variant="contained" size="large" fullWidth disabled={exporting}
                           startIcon={exporting ? <CircularProgress size={20} color="inherit" /> : null}>
-                    {exporting ? 'Preparing download...' : 'Export Data'}
+                    {exporting ? t('form.preparing') : t('form.export')}
                   </Button>
                 </Box>
               </Paper>
@@ -365,11 +384,11 @@ const Download = () => {
         <GradientBackground id={'data-format'} $largeScreen={largeScreen} style={{ marginBottom: 0, paddingBottom: largeScreen ? '5rem' : '4rem' }}>
           <ContentContainer>
             <SectionHeader imgSrc={'/icons/chiair/aq-faq.svg'}
-                           topRowText={'Downloaded'}
-                           bottomRowTextBlack={'Data'}
-                           bottomRowTextRed={'Format'}
+                           topRowText={t('dataFormat.header.top')}
+                           bottomRowTextBlack={t('dataFormat.header.bottomBlack')}
+                           bottomRowTextRed={t('dataFormat.header.bottomRed')}
                            buttonOnClick={toggleAllFormatTopics}
-                           buttonText={areAllFormatTopicsExpanded ? 'Collapse all' : 'Expand all'}
+                           buttonText={areAllFormatTopicsExpanded ? t('dataFormat.collapseAll') : t('dataFormat.expandAll')}
             />
 
             <DataFormatSection largeScreen={largeScreen}

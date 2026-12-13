@@ -7,7 +7,7 @@ import { locales } from "../components/VariablePanel/common";
 // Each language is a separate file, so editing Spanish never touches any other language.
 // Missing keys fall back to English (see fallbackLng).
 const languages = locales.map((l) => l.value); // e.g. ['en', 'es', 'zh-CN', 'pl']
-export const namespaces = ["common", "home", "about", "team", "resources", "contact", "map", "panel", "data"];
+export const namespaces = ["common", "home", "about", "team", "resources", "contact", "map", "panel", "data", "download"];
 
 // Bundle every translation file at build time (they are small), so there is no loading flicker.
 const context = require.context("../locales", true, /\.json$/);
