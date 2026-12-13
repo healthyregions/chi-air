@@ -19,7 +19,7 @@ export const MapLayersPanel = ({ push, pop, breadcrumbs }) => {
   const currentPage = breadcrumbs[breadcrumbs.length - 1];
 
   return (
-    <Grid container spacing={0} marginTop={'1rem'} maxHeight={'60vh'} overflow={'auto'}>
+    <Grid container spacing={0} marginTop={'1rem'} maxHeight={'60vh'} overflow={'auto'} style={{ scrollbarColor: '#888888 transparent', scrollbarWidth: 'thin' }}>
       <Grid size={1}><LButton variant={'text'} onClick={() => pop()}
                style={{ marginLeft: '-1.25rem' }}>
         <FaArrowCircleLeft style={{ width: '19px', height: '19px' }} />

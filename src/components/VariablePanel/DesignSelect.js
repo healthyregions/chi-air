@@ -47,7 +47,8 @@ export const fieldSx = (width = 222) => ({
 });
 
 const scrollbarSx = {
-  scrollbarColor: 'rgba(170, 170, 170, 0.75) rgba(170, 170, 170, 0.25)',
+  scrollbarColor: '#888888 transparent',
+  scrollbarWidth: 'thin',
   '&::-webkit-scrollbar': { width: '2px' },
   '&::-webkit-scrollbar-track': { background: 'rgba(170, 170, 170, 0.25)' },
   '&::-webkit-scrollbar-thumb': { background: 'rgba(170, 170, 170, 0.75)' },
@@ -127,7 +128,11 @@ export const DesignSelect = ({ children, value, onChange, multiple = false, labe
             },
           },
         },
-        MenuListProps: { sx: { padding: '0 0 10px', overflowY: 'auto', ...scrollbarSx } },
+        MenuListProps: { sx: {
+            padding: '0 0 10px',
+            overflowY: 'auto',
+            ...scrollbarSx,
+          } },
       }}
       {...props}
     >

@@ -58,7 +58,7 @@ const OverlaysDropdown = () => {
           <ListSubheader>{t('overlays.categories.communityBoundaries')}</ListSubheader>
           {
             parsedOverlays?.filter(o => o?.categoryType === 'Community Boundary')?.map((overlay) =>
-              <MenuItem value={overlay.id} key={overlay.id}>
+              <MenuItem disableRipple value={overlay.id} key={overlay.id}>
                 {tc('overlays', overlay.id, 'displayName', overlay.displayName)}
               </MenuItem>
             )
@@ -66,7 +66,7 @@ const OverlaysDropdown = () => {
           <ListSubheader>{t('overlays.categories.communityResources')}</ListSubheader>
           {
             parsedOverlays?.filter(o => o?.categoryType === 'Community Resource')?.map((overlay) =>
-              <MenuItem value={overlay.id} key={overlay.id}>
+              <MenuItem disableRipple value={overlay.id} key={overlay.id}>
                 {tc('overlays', overlay.id, 'displayName', overlay.displayName)}
               </MenuItem>
             )
@@ -74,7 +74,7 @@ const OverlaysDropdown = () => {
           <ListSubheader>{t('overlays.categories.builtInfrastructure')}</ListSubheader>
           {
             parsedOverlays?.filter(o => o?.categoryType === 'Built Infrastructure')?.map((overlay) =>
-              <MenuItem value={overlay.id} key={overlay.id}>
+              <MenuItem disableRipple value={overlay.id} key={overlay.id}>
                 {tc('overlays', overlay.id, 'displayName', overlay.displayName)}
               </MenuItem>
             )

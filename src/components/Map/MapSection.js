@@ -368,9 +368,11 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     stroked: true,
     filled: true,
     extruded: false,
+    // show value on each sensor point
     getText: f => {
       const data = f.properties.metrics?.[selectedParameter]?.data;
-      return (findSelectedRow(data, selectedTimeIndex)?.value || '')?.toString();
+      const value = findSelectedRow(data, selectedTimeIndex)?.value;
+      return !value? '' : Number(value)?.toFixed(selectedParameter?.includes('aqi') ? 0 : 1);
     },
     pointType: 'circle+text',
     getTextSize: 12,
@@ -461,9 +463,11 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     stroked: true,
     filled: true,
     extruded: true,
+    // show value on each sensor point
     getText: f => {
       const data = f.properties.metrics?.[selectedParameter]?.data;
-      return (findSelectedRow(data, selectedTimeIndex)?.value || '')?.toString();
+      const value = findSelectedRow(data, selectedTimeIndex)?.value;
+      return !value? '' : Number(value)?.toFixed(selectedParameter?.includes('aqi') ? 0 : 1);
     },
     pointType: 'circle+text',
     getTextSize: 12,
@@ -533,10 +537,11 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     stroked: true,
     filled: true,
     extruded: false,
-    // TODO: show value
+    // show value on each sensor point
     getText: f => {
       const data = f.properties.metrics?.[selectedParameter]?.data;
-      return (findSelectedRow(data, selectedTimeIndex)?.value || '')?.toString();
+      const value = findSelectedRow(data, selectedTimeIndex)?.value;
+      return !value? '' : Number(value)?.toFixed(selectedParameter?.includes('aqi') ? 0 : 1);
     },
     pointType: 'circle+text',
     getTextSize: 12,
