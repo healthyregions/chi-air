@@ -1,6 +1,10 @@
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import {useState} from "react";
+import MenuList from "@mui/material/MenuList";
+import Paper from "@mui/material/Paper";
+import Popper from "@mui/material/Popper";
+import ClickAwayListener from "@mui/material/ClickAwayListener";
+import {forwardRef, useEffect, useRef, useState} from "react";
 import styled from "styled-components";
 
 // Figma v3.2 "Language options": nav labels are Lexend Medium 24 with a 19x9 caret.
@@ -60,25 +64,46 @@ const itemSx = (variant, small) => ({
  * A nav label with a caret that opens a menu.
  *   items: [{ label, onClick, selected?, className? }]
  *   variant: 'page' (gradient, 24px items) or 'language' (white, bordered, 18px items)
+ * Page menus open on hover or click; the language menu opens only on click.
  */
-export const NavDropdown = ({ keyName = 'basic', label, items = [], variant = 'page', dropup = false, small = false }) => {
+export const NavDropdown = (props) => props.variant === 'language'
+  ? <ClickMenu {...props} />
+  : <HoverMenu {...props} />;
+
+const Label = forwardRef(({ keyName, label, open, dropup, small, ...rest }, ref) => (
+  <NavLabelButton
+    ref={ref}
+    id={`${keyName}-button`}
+    type="button"
+    $small={small}
+    aria-controls={open ? `${keyName}-menu` : undefined}
+    aria-haspopup="true"
+    aria-expanded={open ? 'true' : undefined}
+    {...rest}
+  >
+    {label}<NavCaret up={dropup} small={small} />
+  </NavLabelButton>
+));
+
+// Returns the MenuItems as an array (not a component) so MenuList can see them for keyboard focus
+const menuItems = ({ keyName, items, variant, small, close }) => items.map((item, i) => (
+  <MenuItem key={`${keyName}-${i}`} selected={!!item.selected} className={item.className}
+            sx={itemSx(variant, small)}
+            onClick={() => { close(); item.onClick?.(); }}>
+    {item.label}
+  </MenuItem>
+));
+
+// Language menu: a modal MUI Menu, opened by clicking the label
+const ClickMenu = ({ keyName = 'basic', label, items = [], variant = 'language', dropup = false, small = false }) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
   const close = () => setAnchorEl(null);
 
   return (
     <>
-      <NavLabelButton
-        id={`${keyName}-button`}
-        type="button"
-        $small={small}
-        aria-controls={open ? `${keyName}-menu` : undefined}
-        aria-haspopup="true"
-        aria-expanded={open ? 'true' : undefined}
-        onClick={(e) => setAnchorEl(e.currentTarget)}
-      >
-        {label}<NavCaret up={dropup} small={small} />
-      </NavLabelButton>
+      <Label keyName={keyName} label={label} open={open} dropup={dropup} small={small}
+             onClick={(e) => setAnchorEl(e.currentTarget)} />
       <Menu
         id={`${keyName}-menu`}
         anchorEl={anchorEl}
@@ -92,14 +117,67 @@ export const NavDropdown = ({ keyName = 'basic', label, items = [], variant = 'p
           list: { 'aria-labelledby': `${keyName}-button`, sx: listSx(variant, small) },
         }}
       >
-        {items.map((item, i) => (
-          <MenuItem key={`${keyName}-${i}`} selected={!!item.selected} className={item.className}
-                    sx={itemSx(variant, small)}
-                    onClick={() => { close(); item.onClick?.(); }}>
-            {item.label}
-          </MenuItem>
-        ))}
+        {menuItems({ keyName, items, variant, small, close })}
       </Menu>
     </>
+  );
+};
+
+// Grace period for moving the pointer across the gap between label and menu
+const HOVER_CLOSE_MS = 150;
+
+// Page menus: hovering the label opens the menu until the pointer leaves both;
+// clicking the label (or tapping it) keeps it open until a click elsewhere, Escape or a pick
+const HoverMenu = ({ keyName = 'basic', label, items = [], variant = 'page', dropup = false, small = false }) => {
+  const [hovered, setHovered] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const [focusFirst, setFocusFirst] = useState(false);
+  const buttonRef = useRef(null);
+  const timer = useRef(null);
+  const open = hovered || pinned;
+
+  const cancelClose = () => clearTimeout(timer.current);
+  useEffect(() => cancelClose, []);
+
+  const onEnter = () => { cancelClose(); setHovered(true); };
+  const onLeave = () => { cancelClose(); timer.current = setTimeout(() => setHovered(false), HOVER_CLOSE_MS); };
+  const close = () => { cancelClose(); setHovered(false); setPinned(false); setFocusFirst(false); };
+
+  const onClick = (e) => {
+    // A click on a label the pointer already opened keeps the menu; a second click closes it.
+    // Keyboard clicks (detail 0) move focus into the menu so arrow keys work.
+    if (pinned) { close(); return; }
+    setPinned(true);
+    setFocusFirst(e.detail === 0);
+  };
+
+  const onMenuKeyDown = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); close(); buttonRef.current?.focus(); }
+    else if (e.key === 'Tab') { close(); }
+  };
+
+  return (
+    <ClickAwayListener onClickAway={() => { if (open) close(); }}>
+      <span style={{ display: 'inline-flex' }} onMouseEnter={onEnter} onMouseLeave={onLeave}>
+        <Label ref={buttonRef} keyName={keyName} label={label} open={open} dropup={dropup} small={small}
+               onClick={onClick}
+               onKeyDown={(e) => { if (e.key === 'Escape' && open) { close(); } }} />
+        <Popper
+          open={open}
+          anchorEl={buttonRef.current}
+          placement={dropup ? 'top-start' : 'bottom-start'}
+          disablePortal
+          style={{ zIndex: 1300 }}
+        >
+          <Paper sx={{ ...paperSx(variant, dropup, small), marginTop: 0 }}
+                 style={{ [dropup ? 'marginBottom' : 'marginTop']: '8px' }}>
+            <MenuList id={`${keyName}-menu`} aria-labelledby={`${keyName}-button`}
+                      autoFocusItem={focusFirst} onKeyDown={onMenuKeyDown} sx={listSx(variant, small)}>
+              {menuItems({ keyName, items, variant, small, close })}
+            </MenuList>
+          </Paper>
+        </Popper>
+      </span>
+    </ClickAwayListener>
   );
 };
