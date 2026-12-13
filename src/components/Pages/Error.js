@@ -31,7 +31,7 @@ const Error = () => {
   return (
   <ErrorPage>
     <NavBar />
-    <Hero>
+    <Hero style={{ marginBottom: '120px' }}>
       <PageContainer>
         <PageTitle>{t('errorPage.title')}</PageTitle>
         <PageLead>

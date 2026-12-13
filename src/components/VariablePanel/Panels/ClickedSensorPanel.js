@@ -6,7 +6,7 @@ import {
   setAverageType, setClickedSensor,
   selectSelectedTimeIndex, setSelectedTimeIndex
 } from "../../../store/slices/sensorDataSlice";
-import {selectPanelState} from "../../../store/slices/legacyStoreSlice";
+import {selectPanelState, setPanelState} from "../../../store/slices/legacyStoreSlice";
 import {useTranslation} from "react-i18next";
 import styled from "styled-components";
 import FormControl from "@mui/material/FormControl";
@@ -221,7 +221,7 @@ export const ClickedSensorPanel = () => {
   const [selectedDate, setSelectedDate] = useState();
   useEffect(() => setSelectedDate(undefined), [clickedSensor, averageType, selectedParameter]);
   // While exploring over time, the chart highlights the date shown on the map (and vice versa)
-  const exploreOpen = !!useSelector(selectPanelState)?.history;
+  const panelState = useSelector(selectPanelState);
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
   const exploreDate = selectedTimeIndex?.index && selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
   useEffect(() => { if (exploreDate) { setSelectedDate(exploreDate); } }, [exploreDate, clickedSensor]);
@@ -306,11 +306,10 @@ export const ClickedSensorPanel = () => {
         selectedDate={selectedDate}
         onSelect={(row) => {
           setSelectedDate(row.date);
-          if (exploreOpen) {
-            // Show the same date on the map (index = the row in the Parquet file)
-            const index = metricData?.findIndex(r => r.type === averageType && r.date === row.date);
-            if (index >= 0) { dispatch(setSelectedTimeIndex({ index, date: row.date, type: averageType })); }
-          }
+          // Show the same date on the map (index = the row in the Parquet file)
+          const index = metricData?.findIndex(r => r.type === averageType && r.date === row.date);
+          if (index >= 0) { dispatch(setSelectedTimeIndex({ index, date: row.date, type: averageType })); }
+          dispatch(setPanelState({ history: true }));
         }}
         showValues={averageType !== 'hour'}
       />
