@@ -23,7 +23,7 @@ import {SensorValueDisplay} from "../SensorValueDisplay";
 import {SensorBarChart} from "../SensorBarChart";
 import {DesignSelect} from "../DesignSelect";
 import {averageTypeOptions, getDateLabel, getLocation, getMetadata, LButton} from "../common";
-import {useSearchParams} from "react-router-dom";
+import {useNavigate, useSearchParams} from "react-router-dom";
 import {useEffect, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 import useMediaQuery from "@mui/material/useMediaQuery";
@@ -82,7 +82,7 @@ const PanelLink = styled(LButton)`
     white-space: nowrap;
     &:hover {
         background: transparent;
-        text-decoration: underline;
+        text-decoration: none;
     }
 `;
 
@@ -182,22 +182,26 @@ const DownloadMenu = ({ selectedParameter, geojsonData, compact = false }) => {
 
   // MINIO => host="http://localhost:9000" bucket_name="chicago-aq"
   // AWS S3 => host="s3.us-east-2.amazonaws.com" bucket_name="chicago-aq"
-  const downloadParquet = () => window.open(`${s3endpoint}/${bucketName}/current/${selectedParameter}.parquet.brotli`, '_blank');
-  const downloadGeoJson = () => downloadFile(JSON.stringify(geojsonData, null, 2), `chicago_${selectedParameter}.geojson`);
-  const downloadCsv = () => downloadFile(convertGeoJsonToCsv(geojsonData, selectedParameter), `chicago_${selectedParameter}.csv`);
+  // const downloadParquet = () => window.open(`${s3endpoint}/${bucketName}/current/${selectedParameter}.parquet.brotli`, '_blank');
+  // const downloadGeoJson = () => downloadFile(JSON.stringify(geojsonData, null, 2), `chicago_${selectedParameter}.geojson`);
+  // const downloadCsv = () => downloadFile(convertGeoJsonToCsv(geojsonData, selectedParameter), `chicago_${selectedParameter}.csv`);
+
+  // const showDropdown = (e) => setAnchorEl(e.currentTarget);
+
+  const navigate = useNavigate();
 
   return (
     <>
-      <PanelLink variant={'text'} onClick={(e) => setAnchorEl(e.currentTarget)} aria-label={t('details.download')} title={compact ? t('details.download') : undefined}>
+      <PanelLink disableRipple variant={'text'} onClick={(e) => navigate('/download')} aria-label={t('details.download')} title={compact ? t('details.download') : undefined}>
         {!compact && t('details.download')} <MdOutlineFileDownload size={compact ? 20 : 16} />
       </PanelLink>
-      <Menu anchorEl={anchorEl} open={!!anchorEl} onClose={close}>
-        <ListSubheader>{t('details.downloadSession')}</ListSubheader>
-        <MenuItem onClick={() => { downloadCsv(); close(); }}>CSV</MenuItem>
-        <MenuItem onClick={() => { downloadGeoJson(); close(); }}>GeoJSON</MenuItem>
-        <ListSubheader>{t('details.downloadIndicator')}</ListSubheader>
-        <MenuItem onClick={() => { downloadParquet(); close(); }}>Parquet</MenuItem>
-      </Menu>
+      {/*<Menu anchorEl={anchorEl} open={!!anchorEl} onClose={close}>*/}
+      {/*  <ListSubheader>{t('details.downloadSession')}</ListSubheader>*/}
+      {/*  <MenuItem onClick={() => { downloadCsv(); close(); }}>CSV</MenuItem>*/}
+      {/*  <MenuItem onClick={() => { downloadGeoJson(); close(); }}>GeoJSON</MenuItem>*/}
+      {/*  <ListSubheader>{t('details.downloadIndicator')}</ListSubheader>*/}
+      {/*  <MenuItem onClick={() => { downloadParquet(); close(); }}>Parquet</MenuItem>*/}
+      {/*</Menu>*/}
     </>
   );
 };
