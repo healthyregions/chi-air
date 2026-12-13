@@ -6,7 +6,7 @@ import {
   setAverageType, setClickedSensor,
   selectSelectedTimeIndex, setSelectedTimeIndex
 } from "../../../store/slices/sensorDataSlice";
-import {selectPanelState, setPanelState} from "../../../store/slices/legacyStoreSlice";
+import {setPanelState} from "../../../store/slices/legacyStoreSlice";
 import {useTranslation} from "react-i18next";
 import styled from "styled-components";
 import FormControl from "@mui/material/FormControl";
@@ -221,7 +221,6 @@ export const ClickedSensorPanel = () => {
   const [selectedDate, setSelectedDate] = useState();
   useEffect(() => setSelectedDate(undefined), [clickedSensor, averageType, selectedParameter]);
   // While exploring over time, the chart highlights the date shown on the map (and vice versa)
-  const panelState = useSelector(selectPanelState);
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
   const exploreDate = selectedTimeIndex?.index && selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
   useEffect(() => { if (exploreDate) { setSelectedDate(exploreDate); } }, [exploreDate, clickedSensor]);
