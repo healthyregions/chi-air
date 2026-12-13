@@ -10,7 +10,6 @@ import {FaMagnifyingGlassArrowRight} from "react-icons/fa6";
 import {useSelector} from "react-redux";
 import {selectSensorLocations} from "../../store/slices/sensorDataSlice";
 import {Alert, Checkbox, CircularProgress, FormControlLabel, FormLabel, ListItemText, Paper, Radio, RadioGroup, Switch} from "@mui/material";
-import Typography from "@mui/material/Typography";
 import FormControl from "@mui/material/FormControl";
 import Box from "@mui/material/Box";
 import Select from "@mui/material/Select";
@@ -203,7 +202,7 @@ const Download = () => {
         <WhiteBackground $largeScreen={largeScreen}>
           <ContentContainer>
             <Grid container spacing={3} justifyContent={'right'} textAlign={'right'} style={{ marginTop:'4rem' }}>
-              <Grid size={6} style={{ fontFamily: 'Lexend', fontSize: '48px', fontWeight: 700, color: '#005899' }}>
+              <Grid size={12} style={{ fontFamily: 'Lexend', fontSize: '48px', fontWeight: 700, color: '#005899' }}>
                 {t('title')}
               </Grid>
             </Grid>
@@ -226,157 +225,160 @@ const Download = () => {
                            buttonText={t('form.aboutFormat')}
                            buttonIcon={<FaMagnifyingGlassArrowRight style={{ marginLeft: '.5rem' }} />}
             />
+              <Grid container justifyContent="end">
+                <Grid size={9}>
 
-              <Paper elevation={3} sx={{ p: 4, maxWidth: 650, mx: 'auto', my: 4 }}>
-                <Typography variant="h5" gutterBottom fontWeight="bold">
-                  {t('form.title')}
-                </Typography>
+                  <Paper sx={{ border:'none', boxShadow: 'none', p: 4, width: '100%', mx: 'auto', my: 4, fontFamily: 'Lexend', textAlign: 'end'  }}>
+                    <Box component="form" onSubmit={handleSubmit} noValidate>
+                      {/* Metrics as Chips */}
+                      <FormControl fullWidth sx={{ mb: 3 }}>
+                        <FormLabel sx={{ mb: 1, fontWeight: 600, fontFamily: 'Space Grotesk' }}>
+                          {t('form.metrics')}
+                        </FormLabel>
+                        <Stack direction="row" spacing={1} flexWrap="wrap" alignItems="center" justifyContent="end">
+                          {ALL_METRICS.map((metric) => {
+                            const isSelected = selectedMetrics.includes(metric);
+                            return (
+                              <Chip
+                                style={{ fontFamily: 'Space Grotesk' }}
+                                key={metric}
+                                label={metric}
+                                onClick={() => toggleMetric(metric)}
+                                color={isSelected ? 'primary' : 'default'}
+                                variant={isSelected ? 'filled' : 'outlined'}
+                              />
+                            );
+                          })}
+                        </Stack>
+                      </FormControl>
 
-                <Box component="form" onSubmit={handleSubmit} noValidate>
-                  {/* Metrics as Chips */}
-                  <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>
-                      {t('form.metrics')}
-                    </FormLabel>
-                    <Stack direction="row" spacing={1} flexWrap="wrap">
-                      {ALL_METRICS.map((metric) => {
-                        const isSelected = selectedMetrics.includes(metric);
-                        return (
-                          <Chip
-                            key={metric}
-                            label={metric}
-                            onClick={() => toggleMetric(metric)}
-                            color={isSelected ? 'primary' : 'default'}
-                            variant={isSelected ? 'filled' : 'outlined'}
-                          />
-                        );
-                      })}
-                    </Stack>
-                  </FormControl>
-
-                  {/* Sensors/Locations as Chips (empty => all sensors) */}
-                  {/* New Multi-Select Autocomplete for 250+ Sensors */}
-                  <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>{t('form.sensors')}</FormLabel>
-                    <Autocomplete
-                      multiple
-                      id="sensor-selector"
-                      options={sorted}
-                      value={selectedSensors}
-                      onChange={(event, newValue) => setSelectedSensors(newValue)}
-                      getOptionLabel={(option) => option.name}
-                      isOptionEqualToValue={(option, value) => option.datasourceId === value.datasourceId}
-                      filterSelectedOptions // Hides already selected sensors from the menu dropdown
-                      renderInput={(params) => (
-                        <TextField
-                          {...params}
-                          placeholder={selectedSensors.length === 0 ? t('form.allSensors') : t('form.addSensor')}
+                      {/* Sensors/Locations as Chips (empty => all sensors) */}
+                      {/* New Multi-Select Autocomplete for 250+ Sensors */}
+                      <FormControl fullWidth sx={{ mb: 3 }}>
+                        <FormLabel sx={{ mb: 1, fontWeight: 600, fontFamily: 'Space Grotesk' }}>{t('form.sensors')}</FormLabel>
+                        <Autocomplete
+                          multiple
+                          style={{ fontFamily: 'Space Grotesk' }}
+                          id="sensor-selector"
+                          options={sorted}
+                          value={selectedSensors}
+                          onChange={(event, newValue) => setSelectedSensors(newValue)}
+                          getOptionLabel={(option) => option.name}
+                          isOptionEqualToValue={(option, value) => option.datasourceId === value.datasourceId}
+                          filterSelectedOptions // Hides already selected sensors from the menu dropdown
+                          renderInput={(params) => (
+                            <TextField
+                              {...params}
+                              placeholder={selectedSensors.length === 0 ? t('form.allSensors') : t('form.addSensor')}
+                            />
+                          )}
+                          renderTags={(tagValue, getTagProps) =>
+                            tagValue.map((option, index) => (
+                              <Chip
+                                label={option.name.split(' - ')[0]} // Truncates display label slightly inside text fields
+                                size="small"
+                                {...getTagProps({ index })}
+                              />
+                            ))
+                          }
                         />
+                      </FormControl>
+
+
+                      {/* Granularity Type as Multiselect Dropdown */}
+                      <FormControl fullWidth sx={{ mb: 3 }}>
+                        <FormLabel sx={{ mb: 1, fontWeight: 600, fontFamily: 'Space Grotesk' }}>
+                          {t('form.granularity')}
+                        </FormLabel>
+                        <Select
+                          style={{ fontFamily: 'Space Grotesk' }}
+                          multiple
+                          value={selectedTypes}
+                          onChange={handleTypeChange}
+                          renderValue={(selected) => selected.map(timeTypeLabel).join(', ')}
+                          variant={'filled'}>
+                          {TIME_TYPES.map((type) => (
+                            <MenuItem key={type} value={type}>
+                              <Checkbox checked={selectedTypes.indexOf(type) > -1} />
+                              <ListItemText primary={timeTypeLabel(type)} />
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+
+                      {/* Format as Radio Buttons */}
+                      <FormControl fullWidth sx={{ mb: 3 }}>
+                        <FormLabel sx={{ mb: 1, fontWeight: 600, fontFamily: 'Space Grotesk' }}>
+                          {t('form.format')}
+                        </FormLabel>
+                        <RadioGroup
+                          style={{ display: 'flex', justifyContent: 'end' }}
+                          row
+                          value={format}
+                          onChange={(e) => setFormat(e.target.value)}
+                        >
+                          <FormControlLabel
+                            value="CSV"
+                            control={<Radio />}
+                            label="CSV"
+                          />
+                          <FormControlLabel
+                            value="GeoJSON"
+                            control={<Radio />}
+                            label="GeoJSON"
+                          />
+                        </RadioGroup>
+                      </FormControl>
+
+                      {/* Community Range Strategy: Two Side-by-Side DateTimePickers */}
+                      <FormControl fullWidth sx={{ mb: 3 }}>
+                        <FormLabel sx={{ mb: 1, fontWeight: 600, fontFamily: 'Space Grotesk' }}>{t('form.timeframe')}</FormLabel>
+                        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                          <DateTimePicker
+                            label={t('form.start')}
+                            value={startDateTime}
+                            onChange={(newValue) => setStartDateTime(newValue)}
+                            slotProps={{ textField: { fullWidth: true } }}
+                          />
+                          <DateTimePicker
+                            label={t('form.end')}
+                            value={endDateTime}
+                            onChange={(newValue) => setEndDateTime(newValue)}
+                            minDateTime={startDateTime || undefined} // Prevents picking an end date prior to start date
+                            slotProps={{ textField: { fullWidth: true } }}
+                          />
+                        </Stack>
+                      </FormControl>
+
+                      <Divider sx={{ my: 2 }} />
+
+                      {/* Timezone Localization Toggle */}
+                      <FormControl fullWidth sx={{ mb: 3 }}>
+                        <FormControlLabel
+                          control={
+                            <Switch
+                              checked={localizeChicago}
+                              onChange={(e) => setLocalizeChicago(e.target.checked)}
+                            />
+                          }
+                          label={t('form.localize', { timezone: CHICAGO_TZ })}
+                        />
+                      </FormControl>
+
+                      {status && (
+                        <Alert severity={status.severity} sx={{ mb: 2 }} onClose={() => setStatus(null)}>
+                          {t(`status.${status.key}`, { count: status.count })}
+                        </Alert>
                       )}
-                      renderTags={(tagValue, getTagProps) =>
-                        tagValue.map((option, index) => (
-                          <Chip
-                            label={option.name.split(' - ')[0]} // Truncates display label slightly inside text fields
-                            size="small"
-                            {...getTagProps({ index })}
-                          />
-                        ))
-                      }
-                    />
-                  </FormControl>
 
-
-                  {/* Granularity Type as Multiselect Dropdown */}
-                  <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>
-                      {t('form.granularity')}
-                    </FormLabel>
-                    <Select
-                      multiple
-                      value={selectedTypes}
-                      onChange={handleTypeChange}
-                      renderValue={(selected) => selected.map(timeTypeLabel).join(', ')}
-                      variant={'filled'}>
-                      {TIME_TYPES.map((type) => (
-                        <MenuItem key={type} value={type}>
-                          <Checkbox checked={selectedTypes.indexOf(type) > -1} />
-                          <ListItemText primary={timeTypeLabel(type)} />
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-
-                  {/* Format as Radio Buttons */}
-                  <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>
-                      {t('form.format')}
-                    </FormLabel>
-                    <RadioGroup
-                      row
-                      value={format}
-                      onChange={(e) => setFormat(e.target.value)}
-                    >
-                      <FormControlLabel
-                        value="CSV"
-                        control={<Radio />}
-                        label="CSV"
-                      />
-                      <FormControlLabel
-                        value="GeoJSON"
-                        control={<Radio />}
-                        label="GeoJSON"
-                      />
-                    </RadioGroup>
-                  </FormControl>
-
-                  {/* Community Range Strategy: Two Side-by-Side DateTimePickers */}
-                  <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormLabel sx={{ mb: 1, fontWeight: 600 }}>{t('form.timeframe')}</FormLabel>
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                      <DateTimePicker
-                        label={t('form.start')}
-                        value={startDateTime}
-                        onChange={(newValue) => setStartDateTime(newValue)}
-                        slotProps={{ textField: { fullWidth: true } }}
-                      />
-                      <DateTimePicker
-                        label={t('form.end')}
-                        value={endDateTime}
-                        onChange={(newValue) => setEndDateTime(newValue)}
-                        minDateTime={startDateTime || undefined} // Prevents picking an end date prior to start date
-                        slotProps={{ textField: { fullWidth: true } }}
-                      />
-                    </Stack>
-                  </FormControl>
-
-                  <Divider sx={{ my: 2 }} />
-
-                  {/* Timezone Localization Toggle */}
-                  <FormControl fullWidth sx={{ mb: 3 }}>
-                    <FormControlLabel
-                      control={
-                        <Switch
-                          checked={localizeChicago}
-                          onChange={(e) => setLocalizeChicago(e.target.checked)}
-                        />
-                      }
-                      label={t('form.localize', { timezone: CHICAGO_TZ })}
-                    />
-                  </FormControl>
-
-                  {status && (
-                    <Alert severity={status.severity} sx={{ mb: 2 }} onClose={() => setStatus(null)}>
-                      {t(`status.${status.key}`, { count: status.count })}
-                    </Alert>
-                  )}
-
-                  <Button type="submit" variant="contained" size="large" fullWidth disabled={exporting}
-                          startIcon={exporting ? <CircularProgress size={20} color="inherit" /> : null}>
-                    {exporting ? t('form.preparing') : t('form.export')}
-                  </Button>
-                </Box>
-              </Paper>
-
+                      <Button type="submit" variant="contained" size="large" fullWidth disabled={exporting}
+                              startIcon={exporting ? <CircularProgress size={20} color="inherit" /> : null}>
+                        {exporting ? t('form.preparing') : t('form.export')}
+                      </Button>
+                    </Box>
+                  </Paper>
+                </Grid>
+              </Grid>
           </ContentContainer>
         </WhiteBackground>
 
