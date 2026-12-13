@@ -21,13 +21,13 @@ const InfoToggle = styled.button`
     display: flex;
     align-items: center;
     gap: 6px;
-    margin: 20px 0 0 72px;
+    margin: 20px 0 0 0;
     padding: 0;
     border: 0;
     background: transparent;
     font-family: Space Grotesk, sans-serif;
     font-weight: 400;
-    font-size: 18px;
+    font-size: 16px;
     color: #444444;
     cursor: pointer;
 
@@ -65,9 +65,9 @@ const ColorScaleContainer = styled.div`
   padding: 36px 29px;
   box-sizing: border-box;
   transition:250ms all;
-  font-family: 'Roboto', sans-serif;
+  font-family: 'Lexend', sans-serif;
   color:${colors.black};
-  font-size:100%;
+  font-size: 16px;
   z-index:7;
   transform: ${({ $large, $open }) => $open ? 'none' : ($large ? 'translateX(calc(-100%))' : 'translateX(calc(-100% - 1em))')};
 
@@ -127,14 +127,14 @@ export const AQColorScale = () => {
 
   return (
     <ColorScaleContainer $large={largeScreen} $open={panelState.key}>
-      <Grid container spacing={0} style={{ fontFamily: 'Lexend', fontWeight: 200 }} justifyContent={'center'}>
+      <Grid container spacing={0} style={{ fontFamily: 'Space Grotesk', fontWeight: 200 }} justifyContent={'center'}>
         <Grid justifyContent={'end'}>
           {selectedParameter === 'nowcast_aqi' && <LHeader>{t('colorScale.title.aqi')}</LHeader>}
           {selectedParameter === 'clarity_pm25' && <LHeader>{t('colorScale.title.pm25')}</LHeader>}
           {selectedParameter === 'clarity_no2' && <LHeader>{t('colorScale.title.no2')}</LHeader>}
         </Grid>
       </Grid>
-      <Grid container spacing={0} style={{ fontFamily: 'Lexend', fontWeight: 200, marginBottom: '1rem', marginTop:'0.5rem' }}>
+      <Grid container spacing={0} style={{ fontFamily: 'Space Grotesk', fontWeight: 200, marginBottom: '1rem', marginTop:'0.75rem' }}>
         {selectedParameter === 'nowcast_aqi' && <Grid size={3} style={{ textAlign: 'right' }}>
           <Tooltip arrow={true} placement={'top'} style={{ textDecoration: 'underline', textDecorationStyle: 'dotted' }} title={t('colorScale.tooltip.aqi')}>AQI-PM2.5</Tooltip>
         </Grid>}
