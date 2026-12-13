@@ -187,9 +187,9 @@ export const AQColorScale = () => {
       <Tooltip arrow placement={'right'} title={panelState.key ? t('colorScale.hideLegend') : t('colorScale.showLegend')}>
         <button onClick={handleOpenClose} id="showHideRight" aria-label={t('colorScale.legend')} aria-pressed={!!panelState.key} className={panelState.key ? 'active' : 'hidden'}><MdOutlineList size={20} /></button>
       </Tooltip>
-      <ExploreToggleButton style={largeScreen
-        ? { top: '68px', right: panelState.key ? '-18px' : '-58px', transition: '500ms all' }
-        : { top: '6px', left: 'calc(100% + 4.5em + 46px)' }} />
+      {/* Phones: the Explore Over Time button stacks under the legend button.
+          On desktop it sits at the bottom left with the Explore card (see ExploreOverTime). */}
+      {!largeScreen && <ExploreToggleButton style={{ top: '52px', left: 'calc(100% + 4.5em)' }} />}
     </ColorScaleContainer>
   );
 }

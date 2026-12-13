@@ -24,7 +24,8 @@ const TRACK_RIGHT = 88;
 const ERROR_RED = '#E4002B';
 
 // Round button that opens/closes the card (Figma: calendar icon in a 36px circle).
-// It rides on the legend's edge, under the legend's key button (see AQColorScale).
+// Desktop: at the bottom left on the card's right edge, as the old time slider's button was.
+// Phones: under the legend's key button (see AQColorScale).
 const ToggleButton = styled.button`
     position: absolute;
     z-index: 4;
@@ -47,7 +48,8 @@ const Card = styled.section`
     position: fixed;
     z-index: 7;
     left: ${({ $large }) => $large ? '2rem' : '.5em'};
-    ${({ $large }) => $large ? 'bottom: 2rem;' : 'top: 56px;'}
+    // Phones: below the stacked legend and Explore buttons
+    ${({ $large }) => $large ? 'bottom: 2rem;' : 'top: 104px;'}
     box-sizing: border-box;
     width: 500px;
     max-width: calc(100% - 1em);
@@ -289,10 +291,21 @@ export const ExploreOverTime = () => {
   }, [percent, shownDate, averageType, largeScreen]);
   const noResults = !loading && results.length === 0;
 
-  if (!open) { return null; }
+  // Desktop toggle: on the card's right edge when open; at the screen edge, in line with
+  // the legend's button, when closed
+  const desktopToggle = largeScreen && <ExploreToggleButton style={{
+    position: 'fixed',
+    zIndex: 8,
+    bottom: 'calc(2rem + 20px)',
+    left: open ? 'calc(2rem + min(500px, 100vw - 1em) - 18px)' : '22px',
+    transition: '500ms all',
+  }} />;
+
+  if (!open) { return desktopToggle || null; }
 
   return (
     <>
+      {desktopToggle}
       {<Card $large={largeScreen} aria-label={t('timeslider.exploreTitle')}>
         <HeaderRow>
           <Title>{t('timeslider.exploreTitle')}</Title>
