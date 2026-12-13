@@ -482,7 +482,7 @@ export default function Team() {
           </Grid>
         </ContentContainer>
 
-        <ContentContainer>
+      <ContentContainer style={{marginBottom: '2rem'}}>
         <CategorySection>
             <CategoryTitle $largeScreen={largeScreen}>{t('individualContributors.title')}</CategoryTitle>
         </CategorySection>
