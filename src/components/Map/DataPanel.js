@@ -28,7 +28,6 @@ import {
 import {NavLink, useNavigate} from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
 import {LastUpdatedDisplay} from "../VariablePanel/LastUpdatedDisplay";
-import {FaGripLines} from "react-icons/fa";
 import {MapLayersPanel} from "../VariablePanel/Panels/MapLayersPanel";
 import {ClickedSensorPanel} from "../VariablePanel/Panels/ClickedSensorPanel";
 import {SelectedAreaPanel} from "../VariablePanel/Panels/SelectedAreaPanel";
@@ -62,10 +61,10 @@ const DataPanelContainer = styled.div`
 
     padding: ${({ $large, $open }) => $large ? '32px 36px' : ($open ? '2em 1rem' : '0 1rem')};
 
-  .data-panel-content {
-    min-height: 0;
-    overflow-y: ${({ $large }) => $large ? 'visible' : 'auto'};
-  }
+  // .data-panel-content {
+  //   min-height: 0;
+  //   overflow-y: ${({ $large }) => $large ? 'visible' : 'auto'};
+  // }
     background: linear-gradient(180deg, #e3f4fb 0%, #ffffff 80%);
     border: ${({ $large }) => $large ? '1px solid rgba(65, 182, 230, 1)' : ''};
     border-top: ${({ $large }) => $large ? '' : '1px solid rgba(65, 182, 230, 1)'};
@@ -90,7 +89,7 @@ const DataPanelContainer = styled.div`
     color: #005899;
     box-shadow: ${({ $large }) => $large ? '2px 2px 4px 0px #1e1e1e0d' : `2px 0 2px ${colors.gray}44`};
     border: 1px solid ${({ $large }) => $large ? '#41B6E6' : colors.chicagoBlue};
-    border-radius: ${({ $large }) => $large ? '50%' : '0'};
+    border-radius: 50%;
     cursor: pointer;
     transition:500ms all;
     svg.grip {
@@ -331,7 +330,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
       {/* <Popover />     */}
       <Tooltip arrow placement={'left'} title={largeScreen ? (panelState.info ? t('dataPanel.hidePanel') : t('dataPanel.showPanel')) : ''}>
         <button onClick={handleOpenClose} id="showHideRight" aria-label={t('dataPanel.mainPanel')} aria-pressed={!!panelState.info} className={panelState.info ? 'active' : 'hidden'}>
-          {largeScreen ? <MdOutlineLayers size={20} /> : <FaGripLines className={'grip'} />}
+          {<MdOutlineLayers size={20} />}
         </button>
       </Tooltip>
     </DataPanelContainer>

@@ -8,14 +8,14 @@ import {formatValueWithUnits, getDateLabel, getRange, getRangeTextColor} from ".
 // Figma v3.2: 10px bars, 4px apart, max 105px tall, labels below every 6th bar
 const BAR_WIDTH = 10;
 const BAR_GAP = 4;
-const MAX_BAR_HEIGHT = 105;
+const MAX_BAR_HEIGHT = 65;
 const LABEL_EVERY = 6;
 
 const ChartRow = styled.div`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 35px;
+    margin-top: 10px;
 `;
 
 const PageButton = styled.button`
