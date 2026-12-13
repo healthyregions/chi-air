@@ -19,7 +19,6 @@ import InputBase from "@mui/material/InputBase";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
 import {useTranslation} from "react-i18next";
-import {FaCaretUp} from "@react-icons/all-files/fa/FaCaretUp";
 
 // Figma v3.2 "Geocoder search suggestions": search row, light-blue divider, then options in Lexend
 // with the typed text in grey and the rest of the name in blue

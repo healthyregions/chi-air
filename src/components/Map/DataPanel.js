@@ -32,15 +32,14 @@ import {FaGripLines} from "react-icons/fa";
 import {MapLayersPanel} from "../VariablePanel/Panels/MapLayersPanel";
 import {ClickedSensorPanel} from "../VariablePanel/Panels/ClickedSensorPanel";
 import {SelectedAreaPanel} from "../VariablePanel/Panels/SelectedAreaPanel";
-import {LButton, useSelectorAsState, getLocaleLabel, locales} from "../VariablePanel/common";
+import {LButton, useSelectorAsState, locales} from "../VariablePanel/common";
 import {ColorCodingAQPanel} from "../VariablePanel/Panels/ColorCodingAQPanel";
 import {Geocoder} from "./Geocoder";
 import FormControl from "@mui/material/FormControl";
 import {DesignSelect} from "../VariablePanel/DesignSelect";
 import MenuItem from "@mui/material/MenuItem";
-import {DropdownButton} from "../VariablePanel/DropdownButton";
 import {useTranslation} from "react-i18next";
-import {MdHome, MdOutlineInfo, MdOutlineLayers, MdOutlineRestartAlt, MdOutlineTranslate} from "react-icons/md";
+import {MdHome, MdOutlineInfo, MdOutlineLayers, MdOutlineRestartAlt} from "react-icons/md";
 import {NavDropdown} from "../Layout/NavDropdown";
 
 /* position: ${({ $large }) => $large ? 'fixed' : 'absolute'}; */
@@ -217,8 +216,6 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
       setBreadcrumbs([...breadcrumbs.slice(0, breadcrumbs.length-1)]);
     }
   };
-
-  const onLocaleChange = (locale) => i18n.changeLanguage(locale);
 
   const paramDisplayName = selectedParameter === 'nowcast_aqi' ? 'AQI-PM2.5' : selectedParameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
 
