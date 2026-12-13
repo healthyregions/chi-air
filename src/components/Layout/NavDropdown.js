@@ -6,6 +6,7 @@ import Popper from "@mui/material/Popper";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
 import {forwardRef, useEffect, useRef, useState} from "react";
 import styled from "styled-components";
+import {colors} from "../../config";
 
 // Figma v3.2 "Language options": nav labels are Lexend Medium 24 with a 19x9 caret.
 // The language menu is a small white box with a blue border; the page menus
@@ -126,6 +127,13 @@ const ClickMenu = ({ keyName = 'basic', label, items = [], variant = 'language',
 // Grace period for moving the pointer across the gap between label and menu
 const HOVER_CLOSE_MS = 150;
 
+const StyledMenuList = styled(MenuList)`
+    & :hover {
+        background-color: transparent;
+        color: ${colors.chicagoBlue};
+    }
+`;
+
 // Page menus: hovering the label opens the menu until the pointer leaves both;
 // clicking the label (or tapping it) keeps it open until a click elsewhere, Escape or a pick
 const HoverMenu = ({ keyName = 'basic', label, items = [], variant = 'page', dropup = false, small = false }) => {
@@ -171,10 +179,10 @@ const HoverMenu = ({ keyName = 'basic', label, items = [], variant = 'page', dro
         >
           <Paper sx={{ ...paperSx(variant, dropup, small), marginTop: 0 }}
                  style={{ [dropup ? 'marginBottom' : 'marginTop']: '8px' }}>
-            <MenuList id={`${keyName}-menu`} aria-labelledby={`${keyName}-button`}
+            <StyledMenuList id={`${keyName}-menu`} aria-labelledby={`${keyName}-button`}
                       autoFocusItem={focusFirst} onKeyDown={onMenuKeyDown} sx={listSx(variant, small)}>
               {menuItems({ keyName, items, variant, small, close })}
-            </MenuList>
+            </StyledMenuList>
           </Paper>
         </Popper>
       </span>
