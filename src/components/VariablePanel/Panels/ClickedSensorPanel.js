@@ -12,8 +12,6 @@ import styled from "styled-components";
 import FormControl from "@mui/material/FormControl";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
-import Menu from "@mui/material/Menu";
-import ListSubheader from "@mui/material/ListSubheader";
 import Tooltip from "@mui/material/Tooltip";
 import {
   MdArrowCircleLeft, MdCheckCircle, MdChevronLeft, MdChevronRight, MdLink, MdOutlineFileDownload
@@ -28,8 +26,8 @@ import {useEffect, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 import useMediaQuery from "@mui/material/useMediaQuery";
 
-const s3endpoint = process.env.REACT_APP_S3_ENDPOINT_URL;
-const bucketName = process.env.REACT_APP_S3_BUCKET_NAME;
+// const s3endpoint = process.env.REACT_APP_S3_ENDPOINT_URL;
+// const bucketName = process.env.REACT_APP_S3_BUCKET_NAME;
 
 // How long the "Copied" confirmation stays visible (Figma v3.2 note: 5 seconds)
 const COPIED_DURATION_MS = 5000;
@@ -118,31 +116,31 @@ const compactIntervalSelectSx = {
 };
 
 
-const downloadFile = (fileContents, filename) => {
-  // Create a Blob w/ a temporary URL, then click an invisible link to download it
-  const blob = new Blob([fileContents], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link); // Required for some browsers
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-};
+// const downloadFile = (fileContents, filename) => {
+//   // Create a Blob w/ a temporary URL, then click an invisible link to download it
+//   const blob = new Blob([fileContents], { type: 'application/json' });
+//   const url = URL.createObjectURL(blob);
+//   const link = document.createElement('a');
+//   link.href = url;
+//   link.download = filename;
+//   document.body.appendChild(link); // Required for some browsers
+//   link.click();
+//   document.body.removeChild(link);
+//   URL.revokeObjectURL(url);
+// };
 
-const convertGeoJsonToCsv = (geojsonData, selectedParameter, separator = ',') => {
-  const csvHeaders = ['datasourceId', 'locationLongitude', 'locationLatitude', 'period', 'date', selectedParameter];
-  let csvString = csvHeaders.join(separator) + '\n';
-  geojsonData?.features?.forEach(f => {
-    const { datasourceId, metrics, locationLongitude, locationLatitude } = f.properties;
-    metrics[selectedParameter]?.data?.forEach((reading) => {
-      const { type, date, value } = reading;
-      csvString += [datasourceId, locationLongitude, locationLatitude, type, date, value || reading[datasourceId]].join(separator) + '\n';
-    });
-  });
-  return csvString;
-};
+// const convertGeoJsonToCsv = (geojsonData, selectedParameter, separator = ',') => {
+//   const csvHeaders = ['datasourceId', 'locationLongitude', 'locationLatitude', 'period', 'date', selectedParameter];
+//   let csvString = csvHeaders.join(separator) + '\n';
+//   geojsonData?.features?.forEach(f => {
+//     const { datasourceId, metrics, locationLongitude, locationLatitude } = f.properties;
+//     metrics[selectedParameter]?.data?.forEach((reading) => {
+//       const { type, date, value } = reading;
+//       csvString += [datasourceId, locationLongitude, locationLatitude, type, date, value || reading[datasourceId]].join(separator) + '\n';
+//     });
+//   });
+//   return csvString;
+// };
 
 const CopyLinkToClipboard = () => {
   const { t } = useTranslation('panel');
@@ -177,8 +175,8 @@ const CopyLinkToClipboard = () => {
 
 const DownloadMenu = ({ selectedParameter, geojsonData, compact = false }) => {
   const { t } = useTranslation('panel');
-  const [anchorEl, setAnchorEl] = useState(null);
-  const close = () => setAnchorEl(null);
+  // const [anchorEl, setAnchorEl] = useState(null);
+  // const close = () => setAnchorEl(null);
 
   // MINIO => host="http://localhost:9000" bucket_name="chicago-aq"
   // AWS S3 => host="s3.us-east-2.amazonaws.com" bucket_name="chicago-aq"
