@@ -8,7 +8,7 @@ import Stack from "@mui/material/Stack";
 import Chip from "@mui/material/Chip";
 import {FaMagnifyingGlassArrowRight} from "react-icons/fa6";
 import {useSelector} from "react-redux";
-import {selectSensorLocations} from "../../store/slices/sensorDataSlice";
+import {selectClarityLocations} from "../../store/slices/sensorDataSlice";
 import {Alert, Checkbox, CircularProgress, FormControlLabel, FormLabel, ListItemText, Paper, Radio, RadioGroup, Switch} from "@mui/material";
 import FormControl from "@mui/material/FormControl";
 import Box from "@mui/material/Box";
@@ -70,7 +70,8 @@ const Download = () => {
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const pickerLocale = PICKER_LOCALES[i18n.resolvedLanguage] || PICKER_LOCALES.en;
 
-  const locations = useSelector(selectSensorLocations);
+  // Downloads only cover the Open Air (Clarity) metrics, whatever network the map shows
+  const locations = useSelector(selectClarityLocations) || [];
 
   const seen = new Set();
   const uniqueLocations = locations.filter(loc => {

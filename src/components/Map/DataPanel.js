@@ -24,7 +24,10 @@ import {
   setSensorParameter,
   setLegendInfoOpen,
   selectLegendInfoOpen,
+  selectSensorNetwork,
+  setSensorNetwork,
 } from "../../store/slices/sensorDataSlice";
+import {SENSOR_NETWORKS} from "../../config/sensorNetworks";
 import {NavLink, useNavigate} from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
 import {LastUpdatedDisplay} from "../VariablePanel/LastUpdatedDisplay";
@@ -164,12 +167,21 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   // New sensor data
   const selectedSensors = useSelector(selectSelectedSensors);
   const selectedParameter = useSelector(selectSensorParameter);
+  const sensorNetwork = useSelector(selectSensorNetwork);
   const geojsonData = useSelector(selectSensorGeojsonData);
   const clickedSensor = useSelector(selectClickedSensor);
   const locations = useSelector(selectSensorLocations);
   const [selections, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
 
   const setSelectedParameter = (payload) => dispatch(setSensorParameter(payload));
+  // Switching networks clears sensor/area selections, so return the panel to its root page
+  const handleNetworkChanged = (network) => {
+    if (network === sensorNetwork) { return; }
+    dispatch(setSensorNetwork(network));
+    setBreadcrumbs(['root']);
+    // A ?location= sensor ID from the old network would no longer match any sensor
+    navigate({ pathname: '/map' });
+  };
 
   // Called when Community or Zip code dropdowns change (future support for ward)
   const handleDropdownChanged = (s, key = 'community') => {
@@ -302,8 +314,10 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
                 </Tooltip>
               </DropdownHeader>
               <FormControl variant="outlined">
-                <DesignSelect id="networkSelect" width={140} sx={{ background: 'transparent', boxShadow: 'none' }} value={'open-air'}>
-                  <MenuItem value="open-air">Open Air</MenuItem>
+                <DesignSelect id="networkSelect" width={140} sx={{ background: 'transparent', boxShadow: 'none' }} value={sensorNetwork} onChange={(e) => handleNetworkChanged(e.target.value)}>
+                  {Object.entries(SENSOR_NETWORKS).map(([key, network]) =>
+                    <MenuItem key={key} value={key}>{network.label}</MenuItem>
+                  )}
                 </DesignSelect>
               </FormControl>
             </div>
