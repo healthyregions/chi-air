@@ -7,7 +7,8 @@ import { useSelector, useDispatch } from 'react-redux';
 
 // Import helper libraries
 import styled from 'styled-components';
-import {selectPanelState, setPanelState} from '../../store/slices/legacyStoreSlice';
+import {selectMapParams, selectPanelState, setMapParams, setPanelState} from '../../store/slices/legacyStoreSlice';
+import {INITIAL_STATE} from '../../constants/defaults';
 import {colors} from '../../config';
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {
@@ -154,6 +155,10 @@ const PanelDivider = styled.hr`
 `;
 
 
+// Boundary overlays the area dropdowns switch between; Reset Map puts back the default one
+const BOUNDARY_OVERLAYS = ['community_areas', 'zip_codes', 'wards'];
+const DEFAULT_BOUNDARY_OVERLAYS = INITIAL_STATE.mapParams.overlays.filter(o => BOUNDARY_OVERLAYS.includes(o));
+
 // DataPanel Function Component
 const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   const dispatch = useDispatch();
@@ -165,6 +170,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   // Legacy map controls
   const panelState = useSelector(selectPanelState);
   const legendInfoOpen = useSelector(selectLegendInfoOpen);
+  const mapParams = useSelector(selectMapParams);
 
   // New sensor data
   const selectedSensors = useSelector(selectSelectedSensors);
@@ -243,6 +249,14 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
     dispatch(setClickedSensor());
     dispatch(setSelectedSensors([]));
     setSelections({ ...selections, community: [], zip: [], ward: [] });
+    // Swap whichever boundary overlay is on (e.g. Zip or Ward from the dropdowns) back to the default,
+    // keeping any other Community Context overlays
+    dispatch(setMapParams({
+      overlays: [
+        ...(mapParams?.overlays || []).filter(o => !BOUNDARY_OVERLAYS.includes(o) && o !== 'None'),
+        ...DEFAULT_BOUNDARY_OVERLAYS,
+      ],
+    }));
     setBreadcrumbs(['root']);
     navigate({ pathname: '/map' });
     setGeocoderResetKey(k => k + 1);
