@@ -6,7 +6,7 @@ import {
 } from "../../store/slices/sensorDataSlice";
 import {useSelector} from "react-redux";
 import Tooltip from "@mui/material/Tooltip";
-import {formatLongDate, formatTime, getDateLabel, getMetadata, parseUtcTimestamp} from "./common";
+import {formatLongDate, formatTime, getDateLabel, getMetadata, isLatestTimeIndex, parseUtcTimestamp} from "./common";
 import {useTranslation} from "react-i18next";
 
 const textStyle = { fontWeight: 400, fontSize: '14px', color: '#444444', fontFamily: 'Space Grotesk' };
@@ -24,7 +24,7 @@ export const LastUpdatedDisplay = ({ timestamp, datasourceId, label, detail, too
   const { t } = useTranslation('panel');
 
   // A date chosen in "Explore Over Time" replaces the latest reading
-  const pastType = selectedTimeIndex?.index ? selectedTimeIndex.type : undefined;
+  const pastType = isLatestTimeIndex(selectedTimeIndex) ? undefined : selectedTimeIndex.type;
   if (!label && pastType) {
     const pastDate = getDateLabel(selectedTimeIndex.date, pastType).full;
     label = t(`lastUpdated.pastAverage.${pastType}`);
