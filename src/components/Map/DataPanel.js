@@ -2,6 +2,7 @@
 // and displays it in the right side panel.
 
 // Import main libraries
+import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 
 // Import helper libraries
@@ -28,7 +29,7 @@ import {
   setSensorNetwork,
 } from "../../store/slices/sensorDataSlice";
 import {SENSOR_NETWORKS} from "../../config/sensorNetworks";
-import {NavLink, useNavigate} from "react-router-dom";
+import {NavLink, useNavigate, useSearchParams} from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
 import {LastUpdatedDisplay} from "../VariablePanel/LastUpdatedDisplay";
 import {MapLayersPanel} from "../VariablePanel/Panels/MapLayersPanel";
@@ -157,6 +158,7 @@ const PanelDivider = styled.hr`
 const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const { t, i18n } = useTranslation('map');
 
@@ -232,13 +234,18 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
 
   // "Reset Map" is only enabled once the user has selected something to reset
   const hasAreaSelection = ['community', 'zip', 'ward'].some(k => selections?.[k]?.length > 0);
-  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || breadcrumbs?.length > 1;
+  // A searched address lives only in the URL (lat/lon without an area `key`), so check that too
+  const hasGeocodedAddress = !!searchParams.get('lat') && !!searchParams.get('lon') && !searchParams.get('key');
+  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || hasGeocodedAddress || breadcrumbs?.length > 1;
+  // Bumped on reset to remount the Geocoder, clearing its typed text and the area dropdowns' search/open state
+  const [geocoderResetKey, setGeocoderResetKey] = useState(0);
   const handleResetMap = () => {
     dispatch(setClickedSensor());
     dispatch(setSelectedSensors([]));
     setSelections({ ...selections, community: [], zip: [], ward: [] });
     setBreadcrumbs(['root']);
     navigate({ pathname: '/map' });
+    setGeocoderResetKey(k => k + 1);
     onResetView();
   };
 
@@ -323,7 +330,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
             </div>
           </PanelRow>
           <div style={{ marginTop: '28px', borderRadius: '8px' }}>
-            <Geocoder size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
+            <Geocoder key={geocoderResetKey} size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
           </div>
         </>}
 
