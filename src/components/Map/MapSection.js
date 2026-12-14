@@ -368,15 +368,15 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     stroked: true,
     filled: true,
     extruded: false,
-    // show value on each sensor point
-    getText: f => {
-      const data = f.properties.metrics?.[selectedParameter]?.data;
-      const value = findSelectedRow(data, selectedTimeIndex)?.value;
-      return !value? '' : Number(value)?.toFixed(selectedParameter?.includes('aqi') ? 0 : 1);
-    },
-    pointType: 'circle+text',
-    getTextSize: 12,
-    textFontFamily: 'Lexend',
+    // TODO: show value on each sensor point
+    // getText: f => {
+    //   const data = f.properties.metrics?.[selectedParameter]?.data;
+    //   const value = findSelectedRow(data, selectedTimeIndex)?.value;
+    //   return !value? '' : Number(value)?.toFixed(selectedParameter?.includes('aqi') ? 0 : 1);
+    // },
+    // pointType: 'circle+text',
+    // getTextSize: 12,
+    // textFontFamily: 'Lexend',
     getFillColor: (feature) => {
       if (selectedSensors?.length > 0) {
         return [250, 250, 250];
