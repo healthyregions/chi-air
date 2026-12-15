@@ -390,6 +390,10 @@ export const useSelectorAsState = (selector, reducer, dispatch) => {
   return [ useSelector(selector), (s) => dispatch(reducer(s)) ];
 }
 
+// A file that doesn't exist: S3 answers 403 (or 404) and hyparquet reports it as "... failed 403".
+// Retrying can't help, so callers stop right away.
+const isMissingFileError = (e) => /failed (403|404)\b/.test(e?.message || '');
+
 // Given a url, columns, & start/end index, fetch from a Parquet dataset
 const maxRetries = 5;
 export const fetchPq = async ({ url, columns, rowStart, rowEnd }) => {
@@ -405,6 +409,10 @@ export const fetchPq = async ({ url, columns, rowStart, rowEnd }) => {
         compressors
       });
     } catch (e) {
+      if (isMissingFileError(e)) {
+        console.warn(`Warning: ${url} doesn't exist (${e.message}). Not retrying.`);
+        return undefined;
+      }
       console.warn(`Warning: Failed fetching (${retries}/${maxRetries}) from ${url}. Retrying...`, e);
       retries = retries+1;
     }
@@ -417,19 +425,21 @@ export const fetchPq = async ({ url, columns, rowStart, rowEnd }) => {
 export const getParamDisplayName = (parameter) =>
   parameter === 'nowcast_aqi' ? 'AQI-PM2.5' : parameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
 
-// Column names of a Parquet dataset (reads only the file footer), or null if it can't be read.
-// S3 answers a missing file with a 403 that has no CORS headers, so the browser can't tell
-// "not published" from a network error: a dataset that still fails after a few tries is treated as missing.
+// Column names of a Parquet dataset (reads only the file footer).
+// Returns null if the file doesn't exist (e.g. no airnow_no2 is published), or undefined ("unknown")
+// if it couldn't be read for another reason, such as a network error, so a sensor isn't wrongly
+// reported as not measuring the pollutant.
 export const fetchPqColumns = async (url, tries = 3) => {
   for (let attempt = 1; attempt <= tries; attempt++) {
     try {
       const metadata = await parquetMetadataAsync(await asyncBufferFromUrl({url}));
       return parquetSchema(metadata).children.map(c => c.element.name);
     } catch (e) {
+      if (isMissingFileError(e)) { return null; }
       console.warn(`Warning: Failed reading columns (${attempt}/${tries}) from ${url}`, e);
     }
   }
-  return null;
+  return undefined;
 };
 
 export const getBoundariesPath = (key) => {
