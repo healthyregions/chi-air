@@ -3,15 +3,10 @@ import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import {asyncBufferFromUrl, cachedAsyncBuffer, parquetMetadataAsync, parquetReadObjects, parquetSchema} from 'hyparquet';
 import {compressors} from 'hyparquet-compressors';
+import {S3_PREFIX as s3prefix} from './s3Config';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
-
-// MINIO => host="http://localhost:9000" bucket_name="chicago-aq"
-// AWS S3 => host="s3.us-east-2.amazonaws.com" bucket_name="chicago-aq"
-const s3endpoint = process.env.REACT_APP_S3_ENDPOINT_URL;
-const bucketName = process.env.REACT_APP_S3_BUCKET_NAME;
-const s3prefix = `${s3endpoint}/${bucketName}/current`;
 
 export const CHICAGO_TZ = 'America/Chicago';
 
