@@ -16,6 +16,10 @@ const emptyMetrics = {
   },
 };
 
+// Sensors still being set up are published with names like "Testing AQCGXTHQ". Hide them everywhere
+// (map, area lists, search) until they're given a real name.
+const isTestingSensor = (location) => /^testing\b/i.test((location?.name || '').trim());
+
 // The locations file can list a sensor more than once (e.g. an old row is kept after its device is
 // swapped), which draws it twice and repeats it in lists. Keep one row per sensor: the row for its
 // current device, then the one with the most filled-in fields.
@@ -44,7 +48,12 @@ const withClickedSensorNetwork = (state) => {
   const isInNetwork = (network) => state.locationsByNetwork?.[network]?.some(l => l.datasourceId === state.clickedSensor);
   if (!state.clickedSensor || isInNetwork(state.sensorNetwork)) { return state; }
   const network = Object.keys(state.locationsByNetwork || {}).find(isInNetwork);
-  if (!network) { return state; }
+  if (!network) {
+    // Once locations are loaded, a sensor that isn't in any network (hidden, or an unknown id from an
+    // old link) can't be shown: clear it so the panel doesn't open empty.
+    const loaded = Object.values(state.locationsByNetwork || {}).some(l => l?.length > 0);
+    return loaded ? { ...state, clickedSensor: null } : state;
+  }
   return {
     ...state,
     sensorNetwork: network,
@@ -207,7 +216,9 @@ export const sensorDataSlice = createSlice({
     }),
     // Accepts locations for every network; only the selected network's are exposed as `locations`
     setSensorLocations: (state, action) => {
-      const locationsByNetwork = groupLocationsByNetwork(dedupeLocations(action.payload));
+      const locationsByNetwork = groupLocationsByNetwork(
+        dedupeLocations((action.payload || []).filter(l => !isTestingSensor(l)))
+      );
       return withClickedSensorNetwork({
         ...state,
         locationsByNetwork,
