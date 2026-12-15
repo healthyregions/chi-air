@@ -38,8 +38,8 @@ const ToggleButton = styled.button`
     padding: 0;
     border-radius: 50%;
     border: 1px solid #41B6E6;
-    background: ${({ $active }) => $active ? '#005899' : '#ffffff'};
-    color: ${({ $active }) => $active ? '#ffffff' : '#005899'};
+    background: #ffffff;
+    color: #005899;
     box-shadow: 2px 2px 4px 0px #1e1e1e0d;
     cursor: pointer;
 `;
