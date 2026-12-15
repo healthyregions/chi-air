@@ -270,7 +270,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   return (
     <DataPanelContainer $large={largeScreen} $open={!!panelState.info} id="data-panel">
       <div className="data-panel-content" style={{
-        maxHeight: largeScreen ? '85dvh' : '50dvh',
+        maxHeight: largeScreen ? '87dvh' : '50dvh',
         overflowY: 'auto',
         scrollbarWidth: 'thin',
         paddingRight: '10px',
