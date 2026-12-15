@@ -69,6 +69,7 @@
   "sensor": {
     "offline": "Sensor sin conexión en este momento",
     "unavailable": "No disponible",
+    "unsupportedParameter": "Este sensor no mide {{param}}",
     "linkCopied": "Enlace copiado",
     "copyLink": "Copiar enlace",
     "exploreHistorical": "Explorar tendencias históricas y descargar",

@@ -4,7 +4,7 @@ import {
   selectSelectedSensors, selectSensorGeojsonData,
   selectSensorLocations, selectSensorParameter,
   setAverageType, setClickedSensor,
-  selectSelectedTimeIndex, setSelectedTimeIndex
+  selectSelectedTimeIndex, setSelectedTimeIndex, selectMetricColumns
 } from "../../../store/slices/sensorDataSlice";
 import {setPanelState} from "../../../store/slices/legacyStoreSlice";
 import {useTranslation} from "react-i18next";
@@ -14,7 +14,7 @@ import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
 import Tooltip from "@mui/material/Tooltip";
 import {
-  MdArrowCircleLeft, MdCheckCircle, MdChevronLeft, MdChevronRight, MdLink, MdOutlineFileDownload
+  MdArrowCircleLeft, MdCheckCircle, MdChevronLeft, MdChevronRight, MdLink, MdOutlineFileDownload, MdOutlineInfo
 } from "react-icons/md";
 import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
 import {SensorValueDisplay} from "../SensorValueDisplay";
@@ -68,6 +68,16 @@ const IndentedRow = styled.div`
     justify-content: space-between;
     gap: 1rem;
     margin-left: 42px;
+`;
+
+// Shown instead of a reading when the sensor doesn't measure the selected pollutant
+const UnsupportedMessage = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: Lexend, sans-serif;
+    font-size: 16px;
+    color: #444444;
 `;
 
 const PanelLink = styled(LButton)`
@@ -218,6 +228,7 @@ export const ClickedSensorPanel = () => {
   const metricIndex = useSelector(selectMetricIndex);
   const geojsonData = useSelector(selectSensorGeojsonData);
   const averageType = useSelector(selectAverageType);
+  const metricColumns = useSelector(selectMetricColumns);
 
   // Which bar the user picked (undefined = the newest reading)
   const [selectedDate, setSelectedDate] = useState();
@@ -228,6 +239,10 @@ export const ClickedSensorPanel = () => {
   useEffect(() => { if (exploreDate) { setSelectedDate(exploreDate); } }, [exploreDate, clickedSensor]);
 
   const clickedLocation = getLocation(locations, clickedSensor);
+  // A sensor with no column in the selected dataset (or no dataset at all) doesn't report this pollutant:
+  // say so instead of showing it as offline. Until the columns are known, assume it does.
+  const parameterSupported = metricColumns === undefined || !!metricColumns?.includes(clickedSensor);
+  const paramDisplayName = selectedParameter === 'nowcast_aqi' ? 'AQI-PM2.5' : selectedParameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
   const { latestValue } = getMetadata({ parameter: selectedParameter, datasourceId: clickedSensor, geojsonData });
 
   const chartData = metricData
@@ -270,6 +285,11 @@ export const ClickedSensorPanel = () => {
         <IconButton aria-label={t('sensor.next')} onClick={() => pageSensor(1)}><MdChevronRight size={20} /></IconButton>
       </IndentedRow>}
 
+      {!parameterSupported && <IndentedRow style={{ marginTop: canPage ? '12px' : '21px' }}>
+        <UnsupportedMessage><MdOutlineInfo size={18} style={{ flexShrink: 0 }} /> {t('sensor.unsupportedParameter', { param: paramDisplayName })}</UnsupportedMessage>
+      </IndentedRow>}
+
+      {parameterSupported && <>
       <IndentedRow style={{ marginTop: canPage ? '12px' : '21px' }}>
         {showingLatestHour
           ? <LastUpdatedDisplay datasourceId={clickedSensor} style={{ margin: 0 }} />
@@ -314,6 +334,7 @@ export const ClickedSensorPanel = () => {
         }}
         showValues={averageType !== 'hour'}
       />
+      </>}
     </>
   );
 };

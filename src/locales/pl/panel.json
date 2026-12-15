@@ -69,6 +69,7 @@
   "sensor": {
     "offline": "Czujnik jest obecnie offline",
     "unavailable": "Niedostępne",
+    "unsupportedParameter": "Ten czujnik nie mierzy {{param}}",
     "linkCopied": "Link skopiowany",
     "copyLink": "Kopiuj link",
     "exploreHistorical": "Zobacz trendy historyczne i pobierz dane",

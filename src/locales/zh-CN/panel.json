@@ -69,6 +69,7 @@
   "sensor": {
     "offline": "传感器当前离线",
     "unavailable": "不可用",
+    "unsupportedParameter": "该传感器不测量 {{param}}",
     "linkCopied": "链接已复制",
     "copyLink": "复制链接",
     "exploreHistorical": "查看历史趋势并下载",

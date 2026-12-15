@@ -3,7 +3,7 @@ import Button from "@mui/material/Button";
 import {FaInfoCircle} from "react-icons/fa";
 import {useSelector} from "react-redux";
 import Grid from "@mui/material/Grid";
-import {asyncBufferFromUrl, parquetReadObjects} from "hyparquet";
+import {asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects, parquetSchema} from "hyparquet";
 import {compressors} from "hyparquet-compressors";
 import {createSearchParams} from "react-router-dom";
 import centroid from "@turf/centroid";
@@ -411,6 +411,21 @@ export const fetchPq = async ({ url, columns, rowStart, rowEnd }) => {
   }
 
   console.error(`ERROR: Failed to fetch Parquet dataset from ${url} after ${maxRetries} retries.`);
+};
+
+// Column names of a Parquet dataset (reads only the file footer), or null if it can't be read.
+// S3 answers a missing file with a 403 that has no CORS headers, so the browser can't tell
+// "not published" from a network error: a dataset that still fails after a few tries is treated as missing.
+export const fetchPqColumns = async (url, tries = 3) => {
+  for (let attempt = 1; attempt <= tries; attempt++) {
+    try {
+      const metadata = await parquetMetadataAsync(await asyncBufferFromUrl({url}));
+      return parquetSchema(metadata).children.map(c => c.element.name);
+    } catch (e) {
+      console.warn(`Warning: Failed reading columns (${attempt}/${tries}) from ${url}`, e);
+    }
+  }
+  return null;
 };
 
 export const getBoundariesPath = (key) => {

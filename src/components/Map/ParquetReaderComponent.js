@@ -8,10 +8,10 @@ import {
   selectSensorParameter,
   setMetricData,
   selectMetricData,
-  setMetricIndex, selectMetrics, selectClickedSensor, selectMetricIndex, selectAverageType,
+  setMetricIndex, setMetricColumns, selectMetricColumns, selectMetrics, selectClickedSensor, selectMetricIndex, selectAverageType,
   selectSelectedTimeIndex, setIsLoading, selectSensorNetwork,
 } from '../../store/slices/sensorDataSlice';
-import {fetchPq} from "../VariablePanel/common";
+import {fetchPq, fetchPqColumns} from "../VariablePanel/common";
 import {getDatasetName, PARAMETERS} from "../../config/sensorNetworks";
 import {S3_PREFIX as s3prefix} from "../../utils/s3Config";
 
@@ -31,6 +31,15 @@ const ParquetReaderComponent = ({ DEBUG }) => {
   const averageType = useSelector(selectAverageType);
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
   const sensorNetwork = useSelector(selectSensorNetwork);
+  const metricColumns = useSelector(selectMetricColumns);
+  // Read by the clicked-sensor fetches without re-running them when the columns arrive
+  const metricColumnsRef = useRef(metricColumns);
+  metricColumnsRef.current = metricColumns;
+  // Known not to have this sensor (no column, or no dataset at all): nothing to fetch
+  const sensorNotInDataset = useCallback((sensor) => {
+    const columns = metricColumnsRef.current;
+    return columns !== undefined && !columns?.includes(sensor);
+  }, []);
 
   // Responses that arrive after the user switched networks belong to the old
   // network and must not be stored under the new network's metrics
@@ -67,6 +76,17 @@ const ParquetReaderComponent = ({ DEBUG }) => {
         .catch(e => console.warn(`Warning: Failed fetching index for ${dataset}`, e));
     });
   }, [dispatch, setLoading, sensorNetwork, isCurrentNetwork]);
+
+  useEffect(() => {
+    // Which sensors the selected dataset has a column for. Not every sensor reports every
+    // pollutant (and some network / pollutant pairs have no dataset), so the sensor panel
+    // uses this to say "doesn't measure ..." instead of showing the sensor as offline.
+    const dataset = getDatasetName(sensorNetwork, selectedParameter);
+    fetchPqColumns(`${s3prefix}/${dataset}.parquet.brotli`).then(columns => {
+      if (!isCurrentNetwork(sensorNetwork)) { return; }
+      dispatch(setMetricColumns({ parameter: selectedParameter, columns }));
+    });
+  }, [dispatch, selectedParameter, sensorNetwork, isCurrentNetwork]);
 
   useEffect(() => {
     // Fetch the list of location id, name, coordinates for all sensors
@@ -122,8 +142,8 @@ const ParquetReaderComponent = ({ DEBUG }) => {
   }, [dispatch, selectedParameter, setLoading, sensorNetwork, isCurrentNetwork]);
 
   useEffect(() => {
-    if (!clickedSensor){
-      // No sensor clicked? No-op
+    if (!clickedSensor || sensorNotInDataset(clickedSensor)){
+      // No sensor clicked (or it doesn't report this pollutant)? No-op
       return;
     }
     /*if (metricData?.filter(r => r.type === 'hour')?.length < 20) {
@@ -146,7 +166,7 @@ const ParquetReaderComponent = ({ DEBUG }) => {
     }).finally(() => {
       setLoading(false);
     });
-  }, [dispatch, clickedSensor, selectedParameter, setLoading, sensorNetwork, isCurrentNetwork]);
+  }, [dispatch, clickedSensor, selectedParameter, setLoading, sensorNetwork, isCurrentNetwork, sensorNotInDataset]);
 
   useEffect(() => {
     // Fetch map data for the row selected on the Historical Timeslider
@@ -179,8 +199,8 @@ const ParquetReaderComponent = ({ DEBUG }) => {
 
   useEffect(() => {
     // The sensor panel's chart shows the chosen interval; hourly readings are fetched above
-    if (!clickedSensor || averageType === 'hour') {
-      // No sensor clicked? No-op
+    if (!clickedSensor || averageType === 'hour' || sensorNotInDataset(clickedSensor)) {
+      // No sensor clicked (or it doesn't report this pollutant)? No-op
       return;
     }
     // FIXME: this is volatile - data can change in between fetches, hard to keep track of by index
@@ -218,7 +238,7 @@ const ParquetReaderComponent = ({ DEBUG }) => {
     }).finally(() => {
       setLoading(false);
     });
-  }, [dispatch, clickedSensor, selectedParameter, metricIndex, averageType, setLoading, sensorNetwork, isCurrentNetwork]);
+  }, [dispatch, clickedSensor, selectedParameter, metricIndex, averageType, setLoading, sensorNetwork, isCurrentNetwork, sensorNotInDataset]);
   //
   // useEffect(() => {
   //   // FIXME: Determine row indices for target data

@@ -79,6 +79,17 @@ export const sensorDataSlice = createSlice({
         },
       }
     }),
+    // Sensor columns in the dataset (null = no dataset published for this network / pollutant)
+    setMetricColumns: (state, action) => ({
+      ...state,
+      metrics: {
+        ...state.metrics,
+        [action.payload.parameter]: {
+          ...state.metrics?.[action.payload.parameter],
+          columns: action.payload.columns
+        },
+      }
+    }),
     setMetricData: (state, action) => ({
       ...state,
       metrics: {
@@ -209,6 +220,8 @@ export const sensorDataSlice = createSlice({
     selectSensorParameter: state => state.selectedParameter,
     selectMetricIndex: state => state.metrics?.[state.selectedParameter]?.index,
     selectMetricData: state => state.metrics?.[state.selectedParameter]?.data,
+    // undefined until known; null if the dataset doesn't exist
+    selectMetricColumns: state => state.metrics?.[state.selectedParameter]?.columns,
     selectMetrics: state => state.metrics,
     selectBreadcrumbs: state => state.breadcrumbs,
     selectLegendInfoOpen: state => state.legendInfoOpen,
@@ -231,6 +244,7 @@ export const {
   setSensorNetwork,
   setMetricIndex,
   setMetricData,
+  setMetricColumns,
   setBreadcrumbs,
   setLegendInfoOpen,
   setSelectedTimeIndex,
@@ -250,6 +264,7 @@ export const {
   selectSensorParameter,
   selectMetricIndex,
   selectMetricData,
+  selectMetricColumns,
   selectMetrics,
   selectBreadcrumbs,
   selectLegendInfoOpen,
