@@ -302,10 +302,16 @@ export const ClickedSensorPanel = () => {
         <DownloadMenu selectedParameter={selectedParameter} geojsonData={geojsonData} compact={!largeScreen} />
       </IndentedRow>
 
-      {/* Wraps the interval picker onto its own line when a wide reading (e.g. a long category badge) leaves no room */}
-      <IndentedRow style={{ marginTop: largeScreen ? '30px' : '20px', flexWrap: 'wrap', rowGap: '12px' }}>
+      {/* Desktop: the interval picker stays on the reading's line and narrows (down to 110px, label
+          truncated) when a wide reading leaves no room; it gives up width well before the badge does.
+          Phones: it wraps onto its own line. */}
+      <IndentedRow style={largeScreen
+        ? { marginTop: '30px' }
+        : { marginTop: '20px', flexWrap: 'wrap', rowGap: '12px' }}>
         <SensorValueDisplay value={displayedValue} wrapBadge={!largeScreen} />
-        <FormControl variant="outlined" sx={{ marginLeft: 'auto' }}>
+        <FormControl variant="outlined" sx={largeScreen
+          ? { marginLeft: 'auto', flex: '0 1000 157px', minWidth: '110px' }
+          : { marginLeft: 'auto' }}>
           {(() => {
             const options = averageTypeOptions.map(o => (
               <MenuItem key={o.value} value={o.value} disabled={o.value !== 'hour' && !(metricIndex?.[o.value] > 0)}>
@@ -315,7 +321,7 @@ export const ClickedSensorPanel = () => {
             const onChange = (e) => dispatch(setAverageType(e.target.value));
             // Phones: a text link ("Hourly ▾"); larger screens: the boxed Figma dropdown
             return largeScreen
-              ? <DesignSelect id="averageTypeSelect" aria-label={t('timeslider.interval')} width={157} value={averageType} onChange={onChange}>{options}</DesignSelect>
+              ? <DesignSelect id="averageTypeSelect" aria-label={t('timeslider.interval')} width={157} sx={{ width: '100%' }} value={averageType} onChange={onChange}>{options}</DesignSelect>
               : <Select id="averageTypeSelect" aria-label={t('timeslider.interval')} variant={'outlined'} sx={compactIntervalSelectSx} value={averageType} onChange={onChange}>{options}</Select>;
           })()}
         </FormControl>
