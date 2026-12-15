@@ -18,8 +18,8 @@ Copy `.env.example` to `.env` (or `.env.local`) in the repo root and fill in the
 | Variable | Where it's used | Required | Description |
 | --- | --- | --- | --- |
 | `REACT_APP_MAPBOX_TOKEN` | Browser | Yes | Mapbox access token (`pk...`) for the base map and geocoder |
-| `REACT_APP_S3_ENDPOINT_URL` | Browser | Yes | Base URL of the S3 endpoint serving air quality data. Default: `https://s3.us-east-2.amazonaws.com` |
-| `REACT_APP_S3_BUCKET_NAME` | Browser | Yes | Bucket holding the air quality datasets. Default: `chicago-aq` |
+| `REACT_APP_S3_ENDPOINT_URL` | Browser | No | Base URL of the S3 endpoint serving air quality data. Default: `https://s3.us-east-2.amazonaws.com` |
+| `REACT_APP_S3_BUCKET_NAME` | Browser | No | Bucket holding the air quality datasets. Default: `chicago-aq` |
 | `REACT_APP_TURNSTILE_SITE_KEY` | Browser | For the contact form | Cloudflare Turnstile public site key |
 | `TURNSTILE_SECRET_KEY` | Netlify Function | For the contact form | Cloudflare Turnstile secret key |
 | `CONTACT_SHEET_URL` | Netlify Function | No | Google Sheet submission URL for contact messages (replaces `REACT_APP_EMAIL_FORM_URL`) |

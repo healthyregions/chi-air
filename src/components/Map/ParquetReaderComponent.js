@@ -13,12 +13,7 @@ import {
 } from '../../store/slices/sensorDataSlice';
 import {fetchPq} from "../VariablePanel/common";
 import {getDatasetName, PARAMETERS} from "../../config/sensorNetworks";
-
-// MINIO => host="http://localhost:9000" bucket_name="chicago-aq"
-// AWS S3 => host="s3.us-east-2.amazonaws.com" bucket_name="chicago-aq"
-const s3endpoint = process.env.REACT_APP_S3_ENDPOINT_URL;
-const bucketName = process.env.REACT_APP_S3_BUCKET_NAME;
-const s3prefix = `${s3endpoint}/${bucketName}/current`;
+import {S3_PREFIX as s3prefix} from "../../utils/s3Config";
 
 // Parameter keys used throughout the UI. The S3 file read for each one depends on
 // the selected sensor network (e.g. nowcast_aqi => airnow_aqi for AirNow).

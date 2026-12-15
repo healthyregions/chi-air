@@ -1164,6 +1164,9 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
         preserveDrawingBuffer={true}
         preventStyleDiffing={true}
         mapboxAccessToken={MAPBOX_ACCESS_TOKEN}
+        // react-map-gl 7.0.x supplies its default onError via Map.defaultProps, which React 19 ignores.
+        // Without this, a map init failure (missing token, no WebGL) throws "props.onError is not a function".
+        onError={(e) => console.error(e.error)}
         initialViewState={viewState}
         controller={{
           dragRotate: true,

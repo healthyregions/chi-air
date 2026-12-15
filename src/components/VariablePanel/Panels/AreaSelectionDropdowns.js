@@ -18,6 +18,7 @@ import Box from "@mui/material/Box";
 import InputBase from "@mui/material/InputBase";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import ClickAwayListener from "@mui/material/ClickAwayListener";
+import Popper from "@mui/material/Popper";
 import {useTranslation} from "react-i18next";
 
 // Figma v3.2 "Geocoder search suggestions": search row, light-blue divider, then options in Lexend
@@ -34,11 +35,11 @@ const HomeDropdownCard = styled.div`
   box-shadow: 2px 2px 4px 0 rgba(30, 30, 30, 0.05);
   text-align: left;
 
-  position: ${({ $largeScreen, $isHomeVariant }) => ($largeScreen || !$isHomeVariant) ? 'absolute' : 'relative'};
-  // In the map panel the card floats under the "Find your" row, so the row's layout never shifts.
-  // On phones the panel is a bottom sheet with no room below the row, so it opens above instead.
-  top: ${({ $isHomeVariant, $largeScreen }) => (!$isHomeVariant && $largeScreen) ? 'calc(100% + 8px)' : 'auto'};
-  bottom: ${({ $isHomeVariant, $largeScreen }) => (!$isHomeVariant && !$largeScreen) ? 'calc(100% + 8px)' : 'auto'};
+  // In the map panel the card is rendered in a Popper (portal), which positions it next to its button,
+  // so it can't be clipped by the DataPanel's scroll area.
+  position: ${({ $largeScreen, $isHomeVariant }) => !$isHomeVariant ? 'static' : ($largeScreen ? 'absolute' : 'relative')};
+  top: auto;
+  bottom: auto;
   left: ${({ $isHomeVariant, $largeScreen, $type }) => {
       if (!$isHomeVariant || !$largeScreen) return 0;
       if ($type === 'community') return 0;
@@ -145,6 +146,15 @@ const ASDHeader = styled(SGBody)`
 
     strong { font-weight: ${({ $variant }) => $variant === 'home' ? 700 : 600}; }
 `;
+
+// Map panel: render the card in a portal anchored to its button, so the DataPanel's scroll area can't clip it.
+// The home page has no scroll area, so it keeps rendering the card inline.
+const DropdownPopper = ({ enabled, anchorEl, placement, children }) => enabled
+  ? <Popper open={!!anchorEl} anchorEl={anchorEl} placement={placement} style={{ zIndex: 1300 }}
+            modifiers={[{ name: 'offset', options: { offset: [0, 8] } }]}>
+      {children}
+    </Popper>
+  : children;
 
 export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, size, variant = 'default' }) => {
   const dispatch = useDispatch();
@@ -292,7 +302,7 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
             {prettyTypeName(key)} <FaCaretDown style={{ marginLeft: '4px', rotate: type === key ? '-180deg' : '', transition: 'rotate 0.3s ease-in-out', fontSize: isHomeVariant ? undefined : '12px' }} />
           </LButton>
 
-          {type === key && <>
+          {type === key && <DropdownPopper enabled={!isHomeVariant} anchorEl={anchorEl} placement={largeScreen ? 'bottom-start' : 'top-start'}>
             <ClickAwayListener onClickAway={handleClose}>
               <HomeDropdownCard $type={type} $isHomeVariant={isHomeVariant} $largeScreen={largeScreen}>
                 <HomeDropdownSearchRow>
@@ -331,7 +341,7 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
                 </HomeDropdownOptions>
               </HomeDropdownCard>
             </ClickAwayListener>
-          </>}
+          </DropdownPopper>}
         </Grid>)}
       </Grid>}
 

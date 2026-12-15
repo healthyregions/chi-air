@@ -4,13 +4,8 @@ import AccordionDetails from "@mui/material/AccordionDetails";
 import AccordionSummary from "@mui/material/AccordionSummary";
 import {FaCaretDown, FaCaretRight} from "react-icons/fa";
 import {CHICAGO_TZ} from "../../utils/dataDownload";
+import {S3_PREFIX as s3prefix} from "../../utils/s3Config";
 import { useTranslation, Trans } from 'react-i18next';
-
-// MINIO => host="http://localhost:9000" bucket_name="chicago-aq"
-// AWS S3 => host="s3.us-east-2.amazonaws.com" bucket_name="chicago-aq"
-const s3endpoint = process.env.REACT_APP_S3_ENDPOINT_URL;
-const bucketName = process.env.REACT_APP_S3_BUCKET_NAME;
-const s3prefix = `${s3endpoint}/${bucketName}/current`;
 
 const FRONTEND_REPO = 'https://github.com/healthyregions/chi-air';
 const PIPELINE_REPO = 'https://github.com/healthyregions/clarity-aq-pipeline';
