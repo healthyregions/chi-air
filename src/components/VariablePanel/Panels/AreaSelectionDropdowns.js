@@ -147,11 +147,11 @@ const ASDHeader = styled(SGBody)`
     strong { font-weight: ${({ $variant }) => $variant === 'home' ? 700 : 600}; }
 `;
 
-// Map panel: render the card in a portal anchored to its button, so the DataPanel's scroll area can't clip it.
+// Map panel: render the card in a portal anchored to its button, so the DataPanel's scroll area can't clip it. The card is centered on that button.
 // The home page has no scroll area, so it keeps rendering the card inline.
 const DropdownPopper = ({ enabled, anchorEl, placement, children }) => enabled
   ? <Popper open={!!anchorEl} anchorEl={anchorEl} placement={placement} style={{ zIndex: 1300 }}
-            modifiers={[{ name: 'offset', options: { offset: [0, 8] } }]}>
+            modifiers={[{ name: 'offset', options: { offset: [0, 8] } }, { name: 'preventOverflow', options: { padding: 16 } }]}>
       {children}
     </Popper>
   : children;
@@ -302,7 +302,7 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
             {prettyTypeName(key)} <FaCaretDown style={{ marginLeft: '4px', rotate: type === key ? '-180deg' : '', transition: 'rotate 0.3s ease-in-out', fontSize: isHomeVariant ? undefined : '12px' }} />
           </LButton>
 
-          {type === key && <DropdownPopper enabled={!isHomeVariant} anchorEl={anchorEl} placement={largeScreen ? 'bottom-start' : 'top-start'}>
+          {type === key && <DropdownPopper enabled={!isHomeVariant} anchorEl={anchorEl} placement={largeScreen ? 'bottom' : 'top'}>
             <ClickAwayListener onClickAway={handleClose}>
               <HomeDropdownCard $type={type} $isHomeVariant={isHomeVariant} $largeScreen={largeScreen}>
                 <HomeDropdownSearchRow>
