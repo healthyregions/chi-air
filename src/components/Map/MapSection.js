@@ -528,10 +528,11 @@ function MapSection({ mapRef, handlePanMap: handlePanMapProp = (viewState) => {}
     id: "clicked-sensor",
     data: {
       ...geojsonData,
+      // Empty until the clicked sensor's feature is loaded (e.g. right after a ?location= link switches networks)
       features: clickedSensor ? [
         geojsonData?.features?.find(f =>
           f.properties['datasourceId'] && f.properties['datasourceId'] === clickedSensor)
-      ] : []
+      ].filter(Boolean) : []
     },
     pickable: true,
     stroked: true,

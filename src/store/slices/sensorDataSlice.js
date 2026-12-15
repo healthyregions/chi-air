@@ -23,6 +23,25 @@ const groupLocationsByNetwork = (locations = []) =>
     [network]: locations.filter(l => l?.sourceType === SENSOR_NETWORKS[network].sourceType),
   }), {});
 
+// A shared link (?location=...) can name a sensor from another network (e.g. AirNow). Whichever arrives
+// last (the sensor or the locations list), switch to that sensor's network so its data is shown.
+// A sensor clicked in the UI is always in the selected network, so this is a no-op for clicks.
+const withClickedSensorNetwork = (state) => {
+  const isInNetwork = (network) => state.locationsByNetwork?.[network]?.some(l => l.datasourceId === state.clickedSensor);
+  if (!state.clickedSensor || isInNetwork(state.sensorNetwork)) { return state; }
+  const network = Object.keys(state.locationsByNetwork || {}).find(isInNetwork);
+  if (!network) { return state; }
+  return {
+    ...state,
+    sensorNetwork: network,
+    locations: state.locationsByNetwork[network],
+    // Anything loaded so far belongs to the previous network
+    metrics: emptyMetrics,
+    geojsonData: { type: 'FeatureCollection', features: [] },
+    selectedTimeIndex: null,
+  };
+};
+
 const initialState = {
   // Fetch / cached server data
   sensorNetwork: DEFAULT_SENSOR_NETWORK,
@@ -149,7 +168,7 @@ export const sensorDataSlice = createSlice({
       ...state,
       legendInfoOpen: action.payload
     }),
-    setClickedSensor: (state, action) => ({
+    setClickedSensor: (state, action) => withClickedSensorNetwork({
       ...state,
       clickedSensor: action.payload
     }),
@@ -175,11 +194,11 @@ export const sensorDataSlice = createSlice({
     // Accepts locations for every network; only the selected network's are exposed as `locations`
     setSensorLocations: (state, action) => {
       const locationsByNetwork = groupLocationsByNetwork(action.payload);
-      return {
+      return withClickedSensorNetwork({
         ...state,
         locationsByNetwork,
         locations: locationsByNetwork[state.sensorNetwork] || [],
-      };
+      });
     },
     setSensorGeojsonData: (state, action) => {
       const missingRows = (action.payload?.features || [])?.filter(newFeature =>
