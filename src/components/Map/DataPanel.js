@@ -269,7 +269,14 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
 
   return (
     <DataPanelContainer $large={largeScreen} $open={!!panelState.info} id="data-panel">
-      <div className="data-panel-content">
+      <div className="data-panel-content" style={{
+        maxHeight: largeScreen ? '85dvh' : '50dvh',
+        overflowY: 'auto',
+        scrollbarWidth: 'thin',
+        paddingRight: '10px',
+        overflowX: 'hidden',
+        scrollbarColor: '#888888 transparent'
+      }}>
       <PanelRow>
         <img src={'/icons/chiair-logo.svg'} alt={t('dataPanel.logoAlt')} width={largeScreen ? 200 : 140} height={largeScreen ? 32 : 23}/>
         <PanelRow style={{ gap: largeScreen ? '24px' : '16px' }}>
