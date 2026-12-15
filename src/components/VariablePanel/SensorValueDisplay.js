@@ -9,7 +9,8 @@ import {getRange, getRangeTextColor, getUnits} from "./common";
 const Container = styled.div`
     font-family: Lexend, sans-serif;
     display: grid;
-    grid-template-columns: 32px auto;
+    grid-template-columns: 32px minmax(0, auto);
+    min-width: 0;
     column-gap: 6px;
     row-gap: 10px;
     align-items: center;
@@ -49,7 +50,8 @@ const CategoryBadge = styled.div`
     justify-self: start;
     box-sizing: border-box;
     min-height: 30px;
-    max-width: ${({ $wrap }) => $wrap ? '170px' : 'none'};
+    // Phones wrap at 170px; larger screens stay on one line unless the badge would leave the panel
+    max-width: ${({ $wrap }) => $wrap ? '170px' : '100%'};
     display: flex;
     align-items: center;
     padding: ${({ $wrap }) => $wrap ? '2px 12px' : '0 12px'};
@@ -60,7 +62,7 @@ const CategoryBadge = styled.div`
     letter-spacing: 4px;
     text-transform: uppercase;
     color: ${({ $color }) => $color};
-    white-space: ${({ $wrap }) => $wrap ? 'normal' : 'nowrap'};
+    white-space: normal;
     line-height: ${({ $wrap }) => $wrap ? '24px' : 'normal'};
 `;
 

@@ -302,9 +302,10 @@ export const ClickedSensorPanel = () => {
         <DownloadMenu selectedParameter={selectedParameter} geojsonData={geojsonData} compact={!largeScreen} />
       </IndentedRow>
 
-      <IndentedRow style={{ marginTop: largeScreen ? '30px' : '20px' }}>
+      {/* Wraps the interval picker onto its own line when a wide reading (e.g. a long category badge) leaves no room */}
+      <IndentedRow style={{ marginTop: largeScreen ? '30px' : '20px', flexWrap: 'wrap', rowGap: '12px' }}>
         <SensorValueDisplay value={displayedValue} wrapBadge={!largeScreen} />
-        <FormControl variant="outlined">
+        <FormControl variant="outlined" sx={{ marginLeft: 'auto' }}>
           {(() => {
             const options = averageTypeOptions.map(o => (
               <MenuItem key={o.value} value={o.value} disabled={o.value !== 'hour' && !(metricIndex?.[o.value] > 0)}>
