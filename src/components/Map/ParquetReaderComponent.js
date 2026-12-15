@@ -298,7 +298,9 @@ const ParquetReaderComponent = ({ DEBUG }) => {
                   .map(d => ({
                     type: d.type,
                     date: d.date,
-                    value: Number(d[location.datasourceId]),
+                    // null = no reading for this hour: keep it null so it shows as offline
+                    // (Number(null) is 0, which would display as "0 AQI / Good")
+                    value: d[location.datasourceId] === null ? null : Number(d[location.datasourceId]),
                   }))
               }
             }), {}),
