@@ -4,13 +4,13 @@ import {MdArrowCircleLeft} from "react-icons/md";
 import {useDispatch, useSelector} from "react-redux";
 import {
   removeSensorsFromSelection,
-  selectMetricData, selectSelectedAreas, selectSelectedSensors, selectSelectedTimeIndex,
-  selectSensorGeojsonData, selectSensorParameter,
+  selectMetricColumns, selectMetricData, selectSelectedAreas, selectSelectedSensors, selectSelectedTimeIndex,
+  selectSensorGeojsonData, selectSensorLocations, selectSensorParameter,
   setClickedSensor, setSelectedAreas
 } from "../../../store/slices/sensorDataSlice";
 import {useTranslation} from "react-i18next";
 import {
-  formatLongDate, formatTime, getDateLabel, getMetadata, getRange, getRangeTextColor, parseUtcTimestamp, useSelectorAsState
+  formatLongDate, formatTime, getDateLabel, getLocation, getMetadata, getParamDisplayName, getRange, getRangeTextColor, parseUtcTimestamp, useSelectorAsState
 } from "../common";
 import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
 
@@ -146,13 +146,17 @@ export const SelectedAreaPanel = () => {
   const selectedParameter = useSelector(selectSensorParameter);
   const metricData = useSelector(selectMetricData);
   const geojsonData = useSelector(selectSensorGeojsonData);
+  const locations = useSelector(selectSensorLocations);
+  // null = no dataset for this network / pollutant (e.g. AirNow NO2)
+  const metricColumns = useSelector(selectMetricColumns);
   // A date chosen in "Explore Over Time" replaces the latest readings
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
   const rowType = selectedTimeIndex ? selectedTimeIndex.type : 'hour';
 
   // Readings for every sensor arrive with the first hourly row
   const firstHourlyRow = metricData?.find((r) => r.type === 'hour');
-  const loading = !firstHourlyRow || Object.keys(firstHourlyRow).length <= 2;
+  // ...unless there's no dataset at all, in which case nothing will arrive
+  const loading = metricColumns !== null && (!firstHourlyRow || Object.keys(firstHourlyRow).length <= 2);
 
   const goBack = () => {
     setSelections({ community: [], zip: [], ward: [] });
@@ -185,18 +189,20 @@ export const SelectedAreaPanel = () => {
             <tbody>
               {selectedSensors?.map((s) => {
                 const { feature, latestRow, latestValue } = getMetadata({ parameter: selectedParameter, geojsonData, datasourceId: s, selectedTimeIndex });
+                // Not in the dataset: the sensor doesn't measure this pollutant (not "offline")
+                const unsupported = metricColumns === null || (Array.isArray(metricColumns) && !metricColumns.includes(s));
                 const offline = isOffline(latestValue);
                 const range = offline ? undefined : getRange(Number(latestValue), selectedParameter);
                 const textColor = offline ? OFFLINE_COLOR : getRangeTextColor(range);
-                const display = offline ? '?' : (selectedParameter === 'nowcast_aqi' ? Math.round(Number(latestValue)) : Number(latestValue).toFixed(1));
+                const display = unsupported ? '–' : offline ? '?' : (selectedParameter === 'nowcast_aqi' ? Math.round(Number(latestValue)) : Number(latestValue).toFixed(1));
                 const utc = parseUtcTimestamp(latestRow?.date);
                 const updated = rowType !== 'hour' ? getDateLabel(latestRow?.date, rowType).full
                   : utc && !Number.isNaN(utc.getTime()) ? `${formatTime(utc)}, ${formatLongDate(utc)}` : '';
-                const name = feature?.properties?.name || s;
+                const name = feature?.properties?.name || getLocation(locations, s)?.name || s;
                 return (
                   <tr key={`selected-sensor-${s}`} onClick={() => dispatch(setClickedSensor(s))}>
                     <td><Dot $color={offline ? OFFLINE_DOT : range?.color} $border={offline ? OFFLINE_DOT : range?.border} /></td>
-                    <td><Value $color={textColor} title={offline ? t('sensor.offline') : undefined}>{display}</Value></td>
+                    <td><Value $color={textColor} title={unsupported ? t('sensor.unsupportedParameter', { param: getParamDisplayName(selectedParameter) }) : offline ? t('sensor.offline') : undefined}>{display}</Value></td>
                     <td><NameLink onClick={(e) => { e.stopPropagation(); dispatch(setClickedSensor(s)); }}>{name}</NameLink></td>
                     <td><Updated>{updated}</Updated></td>
                   </tr>
