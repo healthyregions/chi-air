@@ -16,6 +16,20 @@ const emptyMetrics = {
   },
 };
 
+// The locations file can list a sensor more than once (e.g. an old row is kept after its device is
+// swapped), which draws it twice and repeats it in lists. Keep one row per sensor: the row for its
+// current device, then the one with the most filled-in fields.
+const dedupeLocations = (locations = []) => {
+  const filled = (l) => Object.values(l || {}).filter(v => v !== null && v !== undefined && v !== '').length;
+  const score = (l) => (l?.sourceId === l?.currentSourceId ? 1000 : 0) + filled(l);
+  const byId = new Map();
+  locations.forEach(l => {
+    const kept = byId.get(l?.datasourceId);
+    if (!kept || score(l) > score(kept)) { byId.set(l?.datasourceId, l); }
+  });
+  return [...byId.values()];
+};
+
 // Split the full locations list into one list per sensor network
 const groupLocationsByNetwork = (locations = []) =>
   Object.keys(SENSOR_NETWORKS).reduce((acc, network) => ({
@@ -193,7 +207,7 @@ export const sensorDataSlice = createSlice({
     }),
     // Accepts locations for every network; only the selected network's are exposed as `locations`
     setSensorLocations: (state, action) => {
-      const locationsByNetwork = groupLocationsByNetwork(action.payload);
+      const locationsByNetwork = groupLocationsByNetwork(dedupeLocations(action.payload));
       return withClickedSensorNetwork({
         ...state,
         locationsByNetwork,
