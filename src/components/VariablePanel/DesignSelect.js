@@ -47,10 +47,10 @@ export const fieldSx = (width = 222) => ({
 });
 
 const scrollbarSx = {
-  scrollbarColor: '#888888 transparent',
+  scrollbarColor: 'rgba(170, 170, 170, 0.75) transparent',
   scrollbarWidth: 'thin',
   '&::-webkit-scrollbar': { width: '2px' },
-  '&::-webkit-scrollbar-track': { background: 'rgba(170, 170, 170, 0.25)' },
+  '&::-webkit-scrollbar-track': { background: 'transparent' },
   '&::-webkit-scrollbar-thumb': { background: 'rgba(170, 170, 170, 0.75)' },
 };
 

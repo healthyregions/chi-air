@@ -275,7 +275,7 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
         scrollbarWidth: 'thin',
         paddingRight: '10px',
         overflowX: 'hidden',
-        scrollbarColor: '#888888 transparent'
+        scrollbarColor: 'rgba(170, 170, 170, 0.75) transparent'
       }}>
       <PanelRow>
         <img src={'/icons/chiair-logo.svg'} alt={t('dataPanel.logoAlt')} width={largeScreen ? 200 : 140} height={largeScreen ? 32 : 23}/>

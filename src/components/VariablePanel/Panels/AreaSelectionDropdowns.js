@@ -318,7 +318,7 @@ export const AreaSelectionDropdowns = ({ showSelectedAreas = true, onChange, siz
                   </LButton>
                 </HomeDropdownSearchRow>
                 <HomeDropdownDivider />
-                <HomeDropdownOptions style={{ scrollbarWidth: 'thin', marginRight: '18px', scrollbarColor: '#888888 transparent' }}>
+                <HomeDropdownOptions style={{ scrollbarWidth: 'thin', marginRight: '18px', scrollbarColor: 'rgba(170, 170, 170, 0.75) transparent' }}>
                   {filteredOptions.length > 0 ? filteredOptions.map(({ raw, label }) => {
                     const matches = match(label, searchTerm, { insideWords: true });
                     const parts = parse(label, matches);

@@ -46,7 +46,7 @@ const InfoBody = styled.div`
     overflow-y: auto;
     padding-right: 6px;
     scrollbar-width: thin;
-    scrollbar-color: #888888 transparent;
+    scrollbar-color: rgba(170, 170, 170, 0.75) transparent;
 `;
 
 //// Styled components CSS
