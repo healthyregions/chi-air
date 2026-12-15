@@ -58,10 +58,12 @@ const TableScroller = styled.div`
     padding-bottom: 14px;
 
     // Figma: 4px bar, #AAAAAA at 25% (track) / 75% (thumb)
-    scrollbar-color: rgba(170, 170, 170, 0.75) rgba(170, 170, 170, 0.25);
+    scrollbar-color: rgba(170, 170, 170, 0.75) transparent;
     &::-webkit-scrollbar { height: 4px; }
-    &::-webkit-scrollbar-track { background: rgba(170, 170, 170, 0.25); border-radius: 2px; }
+    &::-webkit-scrollbar-track { background: transparent; border-radius: 2px; }
     &::-webkit-scrollbar-thumb { background: rgba(170, 170, 170, 0.75); border-radius: 2px; }
+
+    scrollbar-width: thin;
 `;
 
 const Table = styled.table`
