@@ -246,13 +246,18 @@ export const getLocation = (locations, datasourceId) => {
 // Given a feature's per-metric rows, find the row for the time selected on the slider
 // (or the most recent row if nothing is selected). Rows are matched by date/type rather
 // than position, since a feature only holds rows that have been fetched for it.
-// NOTE: index 0 is the app-wide "latest" sentinel (e.g. SensorBarChart resets to it)
+// NOTE: index 0 is a real selection (the newest hourly row), not "nothing selected"
 export const findSelectedRow = (data, selectedTimeIndex) => {
-  if (!selectedTimeIndex?.index) {
+  if (!selectedTimeIndex) {
     return data?.[0];
   }
   return data?.find(r => r?.date === selectedTimeIndex.date && r?.type === selectedTimeIndex.type);
 };
+
+// True when nothing is chosen in "Explore Over Time", or the newest hourly reading is
+// (row 0 of the Parquet file), so views can say "updated ..." instead of "past average"
+export const isLatestTimeIndex = (selectedTimeIndex) =>
+  !selectedTimeIndex || (selectedTimeIndex.type === 'hour' && selectedTimeIndex.index === 0);
 
 // Given a sensorId + related datasets, extract basic fragments needed by a few different views
 export const getMetadata = ({ geojsonData, parameter, datasourceId, selectedTimeIndex }) => {

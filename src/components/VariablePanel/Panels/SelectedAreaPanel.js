@@ -148,7 +148,7 @@ export const SelectedAreaPanel = () => {
   const geojsonData = useSelector(selectSensorGeojsonData);
   // A date chosen in "Explore Over Time" replaces the latest readings
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
-  const rowType = selectedTimeIndex?.index ? selectedTimeIndex.type : 'hour';
+  const rowType = selectedTimeIndex ? selectedTimeIndex.type : 'hour';
 
   // Readings for every sensor arrive with the first hourly row
   const firstHourlyRow = metricData?.find((r) => r.type === 'hour');

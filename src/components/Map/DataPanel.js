@@ -2,11 +2,13 @@
 // and displays it in the right side panel.
 
 // Import main libraries
+import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 
 // Import helper libraries
 import styled from 'styled-components';
-import {selectPanelState, setPanelState} from '../../store/slices/legacyStoreSlice';
+import {selectMapParams, selectPanelState, setMapParams, setPanelState} from '../../store/slices/legacyStoreSlice';
+import {INITIAL_STATE} from '../../constants/defaults';
 import {colors} from '../../config';
 import useMediaQuery from "@mui/material/useMediaQuery";
 import {
@@ -24,8 +26,11 @@ import {
   setSensorParameter,
   setLegendInfoOpen,
   selectLegendInfoOpen,
+  selectSensorNetwork,
+  setSensorNetwork,
 } from "../../store/slices/sensorDataSlice";
-import {NavLink, useNavigate} from "react-router-dom";
+import {SENSOR_NETWORKS} from "../../config/sensorNetworks";
+import {NavLink, useNavigate, useSearchParams} from "react-router-dom";
 import Tooltip from "@mui/material/Tooltip";
 import {LastUpdatedDisplay} from "../VariablePanel/LastUpdatedDisplay";
 import {MapLayersPanel} from "../VariablePanel/Panels/MapLayersPanel";
@@ -150,26 +155,41 @@ const PanelDivider = styled.hr`
 `;
 
 
+// Boundary overlays the area dropdowns switch between; Reset Map puts back the default one
+const BOUNDARY_OVERLAYS = ['community_areas', 'zip_codes', 'wards'];
+const DEFAULT_BOUNDARY_OVERLAYS = INITIAL_STATE.mapParams.overlays.filter(o => BOUNDARY_OVERLAYS.includes(o));
+
 // DataPanel Function Component
 const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const largeScreen = useMediaQuery('(min-width: 600px)');
   const { t, i18n } = useTranslation('map');
 
   // Legacy map controls
   const panelState = useSelector(selectPanelState);
   const legendInfoOpen = useSelector(selectLegendInfoOpen);
+  const mapParams = useSelector(selectMapParams);
 
   // New sensor data
   const selectedSensors = useSelector(selectSelectedSensors);
   const selectedParameter = useSelector(selectSensorParameter);
+  const sensorNetwork = useSelector(selectSensorNetwork);
   const geojsonData = useSelector(selectSensorGeojsonData);
   const clickedSensor = useSelector(selectClickedSensor);
   const locations = useSelector(selectSensorLocations);
   const [selections, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
 
   const setSelectedParameter = (payload) => dispatch(setSensorParameter(payload));
+  // Switching networks clears sensor/area selections, so return the panel to its root page
+  const handleNetworkChanged = (network) => {
+    if (network === sensorNetwork) { return; }
+    dispatch(setSensorNetwork(network));
+    setBreadcrumbs(['root']);
+    // A ?location= sensor ID from the old network would no longer match any sensor
+    navigate({ pathname: '/map' });
+  };
 
   // Called when Community or Zip code dropdowns change (future support for ward)
   const handleDropdownChanged = (s, key = 'community') => {
@@ -220,13 +240,26 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
 
   // "Reset Map" is only enabled once the user has selected something to reset
   const hasAreaSelection = ['community', 'zip', 'ward'].some(k => selections?.[k]?.length > 0);
-  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || breadcrumbs?.length > 1;
+  // A searched address lives only in the URL (lat/lon without an area `key`), so check that too
+  const hasGeocodedAddress = !!searchParams.get('lat') && !!searchParams.get('lon') && !searchParams.get('key');
+  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || hasGeocodedAddress || breadcrumbs?.length > 1;
+  // Bumped on reset to remount the Geocoder, clearing its typed text and the area dropdowns' search/open state
+  const [geocoderResetKey, setGeocoderResetKey] = useState(0);
   const handleResetMap = () => {
     dispatch(setClickedSensor());
     dispatch(setSelectedSensors([]));
     setSelections({ ...selections, community: [], zip: [], ward: [] });
+    // Swap whichever boundary overlay is on (e.g. Zip or Ward from the dropdowns) back to the default,
+    // keeping any other Community Context overlays
+    dispatch(setMapParams({
+      overlays: [
+        ...(mapParams?.overlays || []).filter(o => !BOUNDARY_OVERLAYS.includes(o) && o !== 'None'),
+        ...DEFAULT_BOUNDARY_OVERLAYS,
+      ],
+    }));
     setBreadcrumbs(['root']);
     navigate({ pathname: '/map' });
+    setGeocoderResetKey(k => k + 1);
     onResetView();
   };
 
@@ -302,14 +335,16 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
                 </Tooltip>
               </DropdownHeader>
               <FormControl variant="outlined">
-                <DesignSelect id="networkSelect" width={140} sx={{ background: 'transparent', boxShadow: 'none' }} value={'open-air'}>
-                  <MenuItem value="open-air">Open Air</MenuItem>
+                <DesignSelect id="networkSelect" width={140} sx={{ background: 'transparent', boxShadow: 'none' }} value={sensorNetwork} onChange={(e) => handleNetworkChanged(e.target.value)}>
+                  {Object.entries(SENSOR_NETWORKS).map(([key, network]) =>
+                    <MenuItem key={key} value={key}>{network.label}</MenuItem>
+                  )}
                 </DesignSelect>
               </FormControl>
             </div>
           </PanelRow>
           <div style={{ marginTop: '28px', borderRadius: '8px' }}>
-            <Geocoder size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
+            <Geocoder key={geocoderResetKey} size={'small'} pop={popPage} onDropdownChange={handleDropdownChanged} />
           </div>
         </>}
 

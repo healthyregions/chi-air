@@ -1,22 +1,36 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { DEFAULT_SENSOR_NETWORK, SENSOR_NETWORKS } from '../../config/sensorNetworks';
+
+const emptyMetrics = {
+  clarity_no2: {
+    index: { hour: -1, day: -1, week: -1, month: -1, season: -1, year: -1 },
+    data: []
+  },
+  clarity_pm25: {
+    index: { hour: -1, day: -1, week: -1, month: -1, season: -1, year: -1 },
+    data: []
+  },
+  nowcast_aqi: {
+    index: { hour: -1, day: -1, week: -1, month: -1, season: -1, year: -1 },
+    data: []
+  },
+};
+
+// Split the full locations list into one list per sensor network
+const groupLocationsByNetwork = (locations = []) =>
+  Object.keys(SENSOR_NETWORKS).reduce((acc, network) => ({
+    ...acc,
+    [network]: locations.filter(l => l?.sourceType === SENSOR_NETWORKS[network].sourceType),
+  }), {});
 
 const initialState = {
   // Fetch / cached server data
+  sensorNetwork: DEFAULT_SENSOR_NETWORK,
+  locationsByNetwork: groupLocationsByNetwork([]),
+  // Locations for the selected sensor network
   locations: [],
-  metrics: {
-    clarity_no2: {
-      index: { hour: -1, day: -1, week: -1, month: -1, season: -1, year: -1 },
-      data: []
-    },
-    clarity_pm25: {
-      index: { hour: -1, day: -1, week: -1, month: -1, season: -1, year: -1 },
-      data: []
-    },
-    nowcast_aqi: {
-      index: { hour: -1, day: -1, week: -1, month: -1, season: -1, year: -1 },
-      data: []
-    },
-  },
+  // Metrics for the selected sensor network, keyed by parameter (see config/sensorNetworks.js)
+  metrics: emptyMetrics,
   geojsonData: {
     type: 'FeatureCollection',
     features: []
@@ -88,6 +102,24 @@ export const sensorDataSlice = createSlice({
         },
       }
     }),
+    setSensorNetwork: (state, action) => {
+      if (!SENSOR_NETWORKS[action.payload] || action.payload === state.sensorNetwork) {
+        return state;
+      }
+      // Sensor IDs, metric rows and row indices all differ between networks,
+      // so drop everything tied to the previous network
+      return {
+        ...state,
+        sensorNetwork: action.payload,
+        locations: state.locationsByNetwork?.[action.payload] || [],
+        metrics: emptyMetrics,
+        geojsonData: { type: 'FeatureCollection', features: [] },
+        selectedTimeIndex: null,
+        selectedSensors: [],
+        clickedSensor: undefined,
+        selectedAreas: { community: [], zip: [], ward: [] },
+      };
+    },
     setSensorParameter: (state, action) => ({
       ...state,
       selectedParameter: action.payload,
@@ -129,10 +161,15 @@ export const sensorDataSlice = createSlice({
         ...state.selectedSensors.filter(s => !action.payload?.includes(s))
       ]
     }),
-    setSensorLocations: (state, action) => ({
+    // Accepts locations for every network; only the selected network's are exposed as `locations`
+    setSensorLocations: (state, action) => {
+      const locationsByNetwork = groupLocationsByNetwork(action.payload);
+      return {
         ...state,
-        locations: action.payload,
-    }),
+        locationsByNetwork,
+        locations: locationsByNetwork[state.sensorNetwork] || [],
+      };
+    },
     setSensorGeojsonData: (state, action) => {
       const missingRows = (action.payload?.features || [])?.filter(newFeature =>
         !state.geojsonData.features.find(existingFeature =>
@@ -162,6 +199,8 @@ export const sensorDataSlice = createSlice({
   selectors: {
     selectSelectedTimeIndex: state => state.selectedTimeIndex,
     selectSensorLocations: state => state.locations,
+    selectClarityLocations: state => state.locationsByNetwork?.clarity,
+    selectSensorNetwork: state => state.sensorNetwork,
     selectSelectedSensors: state => state.selectedSensors,
     selectSensorGeojsonData: state => state.geojsonData,
     selectClickedSensor: state => state.clickedSensor,
@@ -189,6 +228,7 @@ export const {
   setAverageType,
   setSelectedAreas,
   setSensorParameter,
+  setSensorNetwork,
   setMetricIndex,
   setMetricData,
   setBreadcrumbs,
@@ -200,6 +240,8 @@ export const {
 // useSelector + a selector to read the state
 export const {
   selectSensorLocations,
+  selectClarityLocations,
+  selectSensorNetwork,
   selectSelectedSensors,
   selectSensorGeojsonData,
   selectClickedSensor,

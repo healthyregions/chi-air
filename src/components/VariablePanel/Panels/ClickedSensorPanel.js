@@ -224,7 +224,7 @@ export const ClickedSensorPanel = () => {
   useEffect(() => setSelectedDate(undefined), [clickedSensor, averageType, selectedParameter]);
   // While exploring over time, the chart highlights the date shown on the map (and vice versa)
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
-  const exploreDate = selectedTimeIndex?.index && selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
+  const exploreDate = selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
   useEffect(() => { if (exploreDate) { setSelectedDate(exploreDate); } }, [exploreDate, clickedSensor]);
 
   const clickedLocation = getLocation(locations, clickedSensor);
@@ -236,7 +236,7 @@ export const ClickedSensorPanel = () => {
   const selectedRow = selectedDate ? chartData.find(d => d.date === selectedDate) : undefined;
 
   // The latest hourly reading shows "updated ..."; anything else describes the reading shown
-  const showingLatestHour = averageType === 'hour' && !selectedRow;
+  const showingLatestHour = averageType === 'hour' && (!selectedRow || selectedRow.date === chartData[0]?.date);
   const displayedRow = selectedRow || chartData[0];
   const displayedValue = showingLatestHour ? latestValue : displayedRow?.value;
   const displayedLabel = getDateLabel(displayedRow?.date, averageType);
