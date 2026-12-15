@@ -88,6 +88,7 @@
     "updating": "aktualizowanie",
     "loading": "Ładowanie",
     "pleaseWait": "Proszę czekać...",
+    "noData": "Brak danych {{param}} dla tej sieci czujników",
     "pastAverage": {
       "hour": "wcześniejsza średnia godzinowa",
       "day": "wcześniejsza średnia dzienna",

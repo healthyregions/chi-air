@@ -413,6 +413,10 @@ export const fetchPq = async ({ url, columns, rowStart, rowEnd }) => {
   console.error(`ERROR: Failed to fetch Parquet dataset from ${url} after ${maxRetries} retries.`);
 };
 
+// Short pollutant name for UI text, e.g. "What is NO₂?"
+export const getParamDisplayName = (parameter) =>
+  parameter === 'nowcast_aqi' ? 'AQI-PM2.5' : parameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
+
 // Column names of a Parquet dataset (reads only the file footer), or null if it can't be read.
 // S3 answers a missing file with a 403 that has no CORS headers, so the browser can't tell
 // "not published" from a network error: a dataset that still fails after a few tries is treated as missing.

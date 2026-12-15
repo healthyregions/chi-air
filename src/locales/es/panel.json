@@ -88,6 +88,7 @@
     "updating": "actualizando",
     "loading": "Cargando",
     "pleaseWait": "Espere por favor...",
+    "noData": "No hay datos de {{param}} para esta red de sensores",
     "pastAverage": {
       "hour": "promedio por hora anterior",
       "day": "promedio diario anterior",

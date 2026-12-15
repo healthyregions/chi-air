@@ -88,6 +88,7 @@
     "updating": "正在更新",
     "loading": "正在加载",
     "pleaseWait": "请稍候...",
+    "noData": "此传感器网络没有 {{param}} 数据",
     "pastAverage": {
       "hour": "过去的每小时平均值",
       "day": "过去的每日平均值",

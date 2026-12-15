@@ -20,7 +20,7 @@ import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
 import {SensorValueDisplay} from "../SensorValueDisplay";
 import {SensorBarChart} from "../SensorBarChart";
 import {DesignSelect} from "../DesignSelect";
-import {averageTypeOptions, getDateLabel, getLocation, getMetadata, LButton} from "../common";
+import {averageTypeOptions, getDateLabel, getLocation, getMetadata, getParamDisplayName, LButton} from "../common";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import {useEffect, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
@@ -242,7 +242,7 @@ export const ClickedSensorPanel = () => {
   // A sensor with no column in the selected dataset (or no dataset at all) doesn't report this pollutant:
   // say so instead of showing it as offline. Until the columns are known, assume it does.
   const parameterSupported = metricColumns === undefined || !!metricColumns?.includes(clickedSensor);
-  const paramDisplayName = selectedParameter === 'nowcast_aqi' ? 'AQI-PM2.5' : selectedParameter === 'clarity_pm25' ? 'PM2.5' : 'NO₂';
+  const paramDisplayName = getParamDisplayName(selectedParameter);
   const { latestValue } = getMetadata({ parameter: selectedParameter, datasourceId: clickedSensor, geojsonData });
 
   const chartData = metricData

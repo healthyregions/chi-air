@@ -88,6 +88,7 @@
     "updating": "updating",
     "loading": "Loading",
     "pleaseWait": "Please Wait...",
+    "noData": "No {{param}} data for this sensor network",
     "pastAverage": {
       "hour": "past hourly average",
       "day": "past daily average",
