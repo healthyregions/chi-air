@@ -176,7 +176,9 @@ export const getDateLabel = (date, averageType) => {
   return { primary: value, secondary: '', full: value };
 };
 
-const SEASON_START_MONTH = { winter: 0, spring: 2, summer: 5, fall: 8, autumn: 8 };
+// 0-based, relative to the labeled year. December counts toward the following year's winter
+// (e.g. "2027-winter" starts Dec 1 2026), matching clarity-aq-pipeline and utils/dataDownload.js
+const SEASON_START_MONTH = { winter: -1, spring: 2, summer: 5, fall: 8, autumn: 8 };
 
 /**
  * The calendar day (YYYY-MM-DD) a reading's period starts on, in the UI's timezone
