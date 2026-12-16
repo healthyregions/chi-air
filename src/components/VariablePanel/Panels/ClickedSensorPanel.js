@@ -4,7 +4,7 @@ import {
   selectSelectedSensors, selectSensorGeojsonData,
   selectSensorLocations, selectSensorParameter,
   setAverageType, setClickedSensor,
-  selectSelectedTimeIndex, setSelectedTimeIndex, selectMetricColumns
+  selectSelectedTimeIndex, setSelectedTimeIndex, selectMetricColumns, selectMetricRows, rowKey
 } from "../../../store/slices/sensorDataSlice";
 import {setPanelState} from "../../../store/slices/legacyStoreSlice";
 import {useTranslation} from "react-i18next";
@@ -20,7 +20,9 @@ import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
 import {SensorValueDisplay} from "../SensorValueDisplay";
 import {SensorBarChart} from "../SensorBarChart";
 import {DesignSelect} from "../DesignSelect";
-import {averageTypeOptions, getDateLabel, getLocation, getMetadata, getParamDisplayName, getPeriodStartDay, LButton} from "../common";
+import {
+  averageTypeOptions, getDateLabel, getLocation, getMetadata, getParamDisplayName, getPeriodStartDay, HOURLY_CHART_ROWS, LButton, toTimeIndex
+} from "../common";
 import {useNavigate, useSearchParams} from "react-router-dom";
 import {useEffect, useMemo, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
@@ -230,13 +232,12 @@ export const ClickedSensorPanel = () => {
   const averageType = useSelector(selectAverageType);
   const metricColumns = useSelector(selectMetricColumns);
 
-  // Which bar the user picked (undefined = the newest reading)
-  const [selectedDate, setSelectedDate] = useState();
-  useEffect(() => setSelectedDate(undefined), [clickedSensor, averageType, selectedParameter]);
-  // While exploring over time, the chart highlights the date shown on the map (and vice versa)
+  const metricRows = useSelector(selectMetricRows);
+
+  // The highlighted bar is the reading shown on the map (undefined = the newest reading);
+  // clicking a bar shows that reading on the map, the slider and LastUpdatedDisplay too
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
-  const exploreDate = selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
-  useEffect(() => { if (exploreDate) { setSelectedDate(exploreDate); } }, [exploreDate, clickedSensor]);
+  const selectedDate = selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
 
   const clickedLocation = getLocation(locations, clickedSensor);
   // A sensor with no column in the selected dataset (or no dataset at all) doesn't report this pollutant:
@@ -247,11 +248,14 @@ export const ClickedSensorPanel = () => {
 
   // Newest first, by when each period starts: SensorBarChart and the reading shown above it assume
   // this order, and season labels don't sort chronologically as text ("2027-winter" starts Dec 2026)
+  // Hourly bars are only the rows fetched for this chart: the map's fetch for a chosen reading
+  // also fills in this sensor's value for that row, which mustn't add a bar to the chart
   const chartData = useMemo(() => (metricData || [])
     .filter(d => d.type === averageType)
+    .filter(d => averageType !== 'hour' || !metricRows || metricRows[rowKey(d.type, d.date)] < HOURLY_CHART_ROWS)
     .map(r => ({ date: r.date, value: r[clickedSensor], start: getPeriodStartDay(r.date, averageType) }))
     .sort((a, b) => String(b.start).localeCompare(String(a.start)) || String(b.date).localeCompare(String(a.date)))
-    .map(({ date, value }) => ({ date, value })), [metricData, averageType, clickedSensor]);
+    .map(({ date, value }) => ({ date, value })), [metricData, metricRows, averageType, clickedSensor]);
   const selectedRow = selectedDate ? chartData.find(d => d.date === selectedDate) : undefined;
 
   // The latest hourly reading shows "updated ..."; anything else describes the reading shown
@@ -337,10 +341,9 @@ export const ClickedSensorPanel = () => {
         selectedParameter={selectedParameter}
         selectedDate={selectedDate}
         onSelect={(row) => {
-          setSelectedDate(row.date);
-          // Show the same date on the map (index = the row in the Parquet file)
-          const index = metricData?.findIndex(r => r.type === averageType && r.date === row.date);
-          if (index >= 0) { dispatch(setSelectedTimeIndex({ index, date: row.date, type: averageType })); }
+          // Show the same reading on the map (index = its row in the Parquet file)
+          const timeIndex = toTimeIndex({ type: averageType, date: row.date }, metricRows);
+          if (timeIndex) { dispatch(setSelectedTimeIndex(timeIndex)); }
           dispatch(setPanelState({ history: true }));
         }}
         showValues={averageType !== 'hour'}

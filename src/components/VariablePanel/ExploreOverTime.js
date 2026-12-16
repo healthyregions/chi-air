@@ -10,12 +10,12 @@ import useMediaQuery from "@mui/material/useMediaQuery";
 import {MdOutlineCalendarMonth, MdOutlineCalendarToday} from "react-icons/md";
 import {useTranslation} from "react-i18next";
 import {
-  selectAverageType, selectMetricData, selectMetricIndex, selectSelectedTimeIndex,
+  selectAverageType, selectMetricData, selectMetricIndex, selectMetricRows, selectSelectedTimeIndex,
   setAverageType, setSelectedTimeIndex
 } from "../../store/slices/sensorDataSlice";
 import {selectPanelState, setPanelState} from "../../store/slices/legacyStoreSlice";
 import {
-  averageTypeOptions, formatDayLabel, getDateLabel, getDefaultExploreRange, getPeriodStartDay
+  averageTypeOptions, formatDayLabel, getDateLabel, getDefaultExploreRange, getPeriodStartDay, sortReadings, toTimeIndex
 } from "./common";
 
 // Figma v3.2: "Change Over Time - Default" / "Change Over Time - No results" (500x232)
@@ -200,15 +200,11 @@ const getThumbLabel = (date, averageType, lng) => {
   return getDateLabel(date, averageType).full;
 };
 
-// The map shows the latest readings unless a date is chosen here (selectedTimeIndex)
+// Opening/closing only shows or hides the card: the reading chosen here (selectedTimeIndex) stays on the map
 const useExploreOpen = () => {
   const dispatch = useDispatch();
   const open = !!useSelector(selectPanelState)?.history;
-  const setOpen = (value) => {
-    dispatch(setPanelState({ history: value }));
-    // Closing returns the map to the latest readings
-    if (!value) { dispatch(setSelectedTimeIndex(null)); }
-  };
+  const setOpen = (value) => dispatch(setPanelState({ history: value }));
   return [open, setOpen];
 };
 
@@ -239,43 +235,59 @@ export const ExploreOverTime = () => {
   const averageType = useSelector(selectAverageType);
   const metricIndex = useSelector(selectMetricIndex);
   const metricData = useSelector(selectMetricData);
+  const metricRows = useSelector(selectMetricRows);
 
-  // This interval's readings, oldest -> newest. `index` is the row in the Parquet file,
-  // which ParquetReaderComponent fetches for every sensor when a date is chosen.
-  const rows = useMemo(() => (metricData || [])
-    .map((r, index) => ({ date: r.date, type: r.type, index }))
-    .filter(r => r.type === averageType)
-    .map(r => ({ ...r, day: getPeriodStartDay(r.date, averageType) }))
-    // Sort by period start first: season labels don't sort chronologically as text
-    // ("2026-winter" > "2026-autumn"), then by the label (e.g. hours within a day)
-    .sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.date).localeCompare(String(b.date))),
-    [metricData, averageType]);
+  // This interval's readings, oldest -> newest (`day` = the day each period starts)
+  const rows = useMemo(() => sortReadings(metricData, averageType), [metricData, averageType]);
 
   // Start/end dates (YYYY-MM-DD); undefined uses a default range for the interval
   const [storedRange, setRange] = useState();
   useEffect(() => setRange(undefined), [averageType]);
   const latestDay = rows[rows.length - 1]?.day;
   const range = useMemo(() => storedRange || getDefaultExploreRange(averageType, latestDay), [storedRange, averageType, latestDay]);
+  const readingsIn = (r) => rows.filter(row => row.day >= r.start && row.day <= r.end);
   const results = useMemo(() => rows.filter(r => r.day >= range.start && r.day <= range.end), [rows, range]);
   const loading = open && rows.length === 0;
 
-  const selectedDate = selectedTimeIndex?.type === averageType ? selectedTimeIndex?.date : undefined;
-  const choose = (row) => row && dispatch(setSelectedTimeIndex({ index: row.index, date: row.date, type: row.type }));
+  // The reading shown on the map (kept in step with the interval by ParquetReaderComponent);
+  // nothing chosen means the newest reading
+  const selectedDate = selectedTimeIndex?.type === averageType ? selectedTimeIndex.date : undefined;
+  const shownByMap = selectedDate ?? rows[rows.length - 1]?.date;
+  const selectedDay = selectedDate ? getPeriodStartDay(selectedDate, averageType) : undefined;
+  const choose = (row) => {
+    const timeIndex = toTimeIndex(row, metricRows);
+    if (timeIndex) { dispatch(setSelectedTimeIndex(timeIndex)); }
+  };
 
-  // Keep the chosen date inside the results (newest by default)
+  // A reading chosen elsewhere (e.g. a bar in the sensor's chart) widens the range to include it;
+  // going back to the latest reading (e.g. Reset Map) restores the default range
+  const prevSelection = useRef();
   useEffect(() => {
-    if (!open) { return; }
-    if (!results.length) {
-      if (selectedTimeIndex) { dispatch(setSelectedTimeIndex(null)); }
-    } else if (!results.find(r => r.date === selectedDate)) {
-      const newest = results[results.length - 1];
-      dispatch(setSelectedTimeIndex({ index: newest.index, date: newest.date, type: newest.type }));
+    const prev = prevSelection.current;
+    prevSelection.current = selectedTimeIndex;
+    if (prev === selectedTimeIndex) { return; }
+    if (!selectedTimeIndex) {
+      if (prev) { setRange(undefined); }
+    } else if (selectedDay && (selectedDay < range.start || selectedDay > range.end)) {
+      setRange({
+        start: selectedDay < range.start ? selectedDay : range.start,
+        end: selectedDay > range.end ? selectedDay : range.end,
+      });
     }
-  }, [dispatch, open, results, selectedDate, selectedTimeIndex]);
+  }, [selectedTimeIndex, selectedDay, range]);
+
+  // Changing the range here moves the map to the newest reading in it, if the shown one is outside it
+  const changeRange = (next) => {
+    setRange(next);
+    const inRange = readingsIn(next);
+    if (inRange.length && !inRange.find(r => r.date === shownByMap)) {
+      choose(inRange[inRange.length - 1]);
+    }
+  };
 
   // While dragging, only the label moves; the map's readings are fetched on release
   const [dragIndex, setDragIndex] = useState(null);
-  const shownDate = dragIndex !== null ? results[dragIndex]?.date : selectedDate;
+  const shownDate = dragIndex !== null ? results[dragIndex]?.date : shownByMap;
   const index = Math.max(0, results.findIndex(r => r.date === shownDate));
   const percent = results.length > 1 ? index / (results.length - 1) : 0.5;
   // Centered over the thumb, but kept inside the card near either end of the track
@@ -342,10 +354,10 @@ export const ExploreOverTime = () => {
 
         <BottomRow>
           <DatePicker label={t('timeslider.startDate')} value={range.start}
-                      onChange={(start) => setRange({ ...range, start })} />
+                      onChange={(start) => changeRange({ ...range, start })} />
           <Results $error={noResults} role={'status'}>{loading ? t('timeslider.loading') : t('timeslider.results', { count: results.length })}</Results>
           <DatePicker label={t('timeslider.endDate')} value={range.end}
-                      onChange={(end) => setRange({ ...range, end })} />
+                      onChange={(end) => changeRange({ ...range, end })} />
         </BottomRow>
 
         <Message>{noResults && t('timeslider.changeRange')}</Message>

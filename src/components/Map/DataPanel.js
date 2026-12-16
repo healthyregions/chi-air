@@ -28,6 +28,10 @@ import {
   selectLegendInfoOpen,
   selectSensorNetwork,
   setSensorNetwork,
+  selectAverageType,
+  setAverageType,
+  selectSelectedTimeIndex,
+  setSelectedTimeIndex,
 } from "../../store/slices/sensorDataSlice";
 import {SENSOR_NETWORKS} from "../../config/sensorNetworks";
 import {NavLink, useNavigate, useSearchParams} from "react-router-dom";
@@ -36,7 +40,7 @@ import {LastUpdatedDisplay} from "../VariablePanel/LastUpdatedDisplay";
 import {MapLayersPanel} from "../VariablePanel/Panels/MapLayersPanel";
 import {ClickedSensorPanel} from "../VariablePanel/Panels/ClickedSensorPanel";
 import {SelectedAreaPanel} from "../VariablePanel/Panels/SelectedAreaPanel";
-import {getParamDisplayName, LButton, useSelectorAsState, locales} from "../VariablePanel/common";
+import {getParamDisplayName, isLatestTimeIndex, LButton, useSelectorAsState, locales} from "../VariablePanel/common";
 import {ColorCodingAQPanel} from "../VariablePanel/Panels/ColorCodingAQPanel";
 import {Geocoder} from "./Geocoder";
 import FormControl from "@mui/material/FormControl";
@@ -179,6 +183,8 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   const geojsonData = useSelector(selectSensorGeojsonData);
   const clickedSensor = useSelector(selectClickedSensor);
   const locations = useSelector(selectSensorLocations);
+  const averageType = useSelector(selectAverageType);
+  const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
   const [selections, setSelections] = useSelectorAsState(selectSelectedAreas, setSelectedAreas, dispatch);
 
   const setSelectedParameter = (payload) => dispatch(setSensorParameter(payload));
@@ -242,10 +248,15 @@ const DataPanel = ({ mapRef, onResetView = () => {} }) => {
   const hasAreaSelection = ['community', 'zip', 'ward'].some(k => selections?.[k]?.length > 0);
   // A searched address lives only in the URL (lat/lon without an area `key`), so check that too
   const hasGeocodedAddress = !!searchParams.get('lat') && !!searchParams.get('lon') && !searchParams.get('key');
-  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || hasGeocodedAddress || breadcrumbs?.length > 1;
+  // ...including a time other than the latest hourly reading
+  const hasPastTime = averageType !== 'hour' || !isLatestTimeIndex(selectedTimeIndex);
+  const canReset = !!clickedSensor || selectedSensors?.length > 0 || hasAreaSelection || hasGeocodedAddress || breadcrumbs?.length > 1 || hasPastTime;
   // Bumped on reset to remount the Geocoder, clearing its typed text and the area dropdowns' search/open state
   const [geocoderResetKey, setGeocoderResetKey] = useState(0);
   const handleResetMap = () => {
+    // Back to the latest hourly readings (map, sensor chart and "Explore Over Time" slider)
+    dispatch(setAverageType('hour'));
+    dispatch(setSelectedTimeIndex(null));
     dispatch(setClickedSensor());
     dispatch(setSelectedSensors([]));
     setSelections({ ...selections, community: [], zip: [], ward: [] });
