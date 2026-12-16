@@ -246,7 +246,10 @@ export const ExploreOverTime = () => {
     .map((r, index) => ({ date: r.date, type: r.type, index }))
     .filter(r => r.type === averageType)
     .map(r => ({ ...r, day: getPeriodStartDay(r.date, averageType) }))
-    .sort((a, b) => String(a.date).localeCompare(String(b.date))), [metricData, averageType]);
+    // Sort by period start first: season labels don't sort chronologically as text
+    // ("2026-winter" > "2026-autumn"), then by the label (e.g. hours within a day)
+    .sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.date).localeCompare(String(b.date))),
+    [metricData, averageType]);
 
   // Start/end dates (YYYY-MM-DD); undefined uses a default range for the interval
   const [storedRange, setRange] = useState();
