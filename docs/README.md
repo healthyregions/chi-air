@@ -2,6 +2,8 @@
 
 Our Air is a React application (Create React App) built on [WebGeoDa](https://docs.webgeoda.org/) and forked from [ChiVes](https://github.com/healthyregions/chicago-environment-explorer). Air quality data is read directly in the browser from public Parquet files produced by [clarity-aq-pipeline](https://github.com/healthyregions/clarity-aq-pipeline).
 
+The sensor networks in the map's network dropdown are defined in [`src/config/sensorNetworks.js`](../src/config/sensorNetworks.js). Each network maps the three pollutant keys (`nowcast_aqi`, `clarity_pm25`, `clarity_no2`) to the dataset files it reads from S3 (for example, `nowcast_aqi` → `airnow_aqi` for AirNow), and its `sourceType` selects its sensors from `locations.parquet.brotli`. If a network doesn't publish a pollutant's dataset, the app says so instead of loading forever. The S3 location is set in [`src/utils/s3Config.js`](../src/utils/s3Config.js).
+
 ![](./chives-architecture.png "Architecture diagram")
 
 *Dev note: regenerate this diagram with `d2 docs/chives-architecture.d2 docs/chives-architecture.png -s -t 104 --pad 20`. [Learn more about D2](https://d2lang.com/).*
