@@ -20,9 +20,9 @@ import {LastUpdatedDisplay} from "../LastUpdatedDisplay";
 import {SensorValueDisplay} from "../SensorValueDisplay";
 import {SensorBarChart} from "../SensorBarChart";
 import {DesignSelect} from "../DesignSelect";
-import {averageTypeOptions, getDateLabel, getLocation, getMetadata, getParamDisplayName, LButton} from "../common";
+import {averageTypeOptions, getDateLabel, getLocation, getMetadata, getParamDisplayName, getPeriodStartDay, LButton} from "../common";
 import {useNavigate, useSearchParams} from "react-router-dom";
-import {useEffect, useRef, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {useDispatch, useSelector} from "react-redux";
 import useMediaQuery from "@mui/material/useMediaQuery";
 
@@ -245,9 +245,13 @@ export const ClickedSensorPanel = () => {
   const paramDisplayName = getParamDisplayName(selectedParameter);
   const { latestValue } = getMetadata({ parameter: selectedParameter, datasourceId: clickedSensor, geojsonData });
 
-  const chartData = metricData
-    ?.filter(d => d.type === averageType)
-    ?.map(r => ({ date: r.date, value: r[clickedSensor] })) || [];
+  // Newest first, by when each period starts: SensorBarChart and the reading shown above it assume
+  // this order, and season labels don't sort chronologically as text ("2027-winter" starts Dec 2026)
+  const chartData = useMemo(() => (metricData || [])
+    .filter(d => d.type === averageType)
+    .map(r => ({ date: r.date, value: r[clickedSensor], start: getPeriodStartDay(r.date, averageType) }))
+    .sort((a, b) => String(b.start).localeCompare(String(a.start)) || String(b.date).localeCompare(String(a.date)))
+    .map(({ date, value }) => ({ date, value })), [metricData, averageType, clickedSensor]);
   const selectedRow = selectedDate ? chartData.find(d => d.date === selectedDate) : undefined;
 
   // The latest hourly reading shows "updated ..."; anything else describes the reading shown
