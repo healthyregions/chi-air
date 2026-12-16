@@ -15,7 +15,16 @@ The site is available in English, Spanish, Simplified Chinese and Polish (see [T
 Read more about the projects and people involved on the site's **About** and **Team** pages.
 
 ## Data
-Sensor measurements come from the [Clarity](https://www.clarity.io/) sensors of the Open Air Chicago network. They are fetched, quality-checked, averaged (hourly through yearly) and published as public Parquet datasets by the companion [clarity-aq-pipeline](https://github.com/healthyregions/clarity-aq-pipeline) repository. Environmental and community context layers are managed through the Google Sheets-based CMS described in the [development docs](./docs/README.md#content-management-system).
+Sensor measurements come from two networks, which you can switch between on the map:
+
+- **Open Air**: the [Clarity](https://www.clarity.io/) sensors of the Open Air Chicago network
+- **AirNow**: US EPA regulatory monitors in Chicago, from the [AirNow API](https://docs.airnowapi.org/), for comparison
+
+The companion [clarity-aq-pipeline](https://github.com/healthyregions/clarity-aq-pipeline) repository fetches both, quality-checks them, averages them (hourly through yearly) and publishes them as public Parquet datasets. The map shows AQI, PM2.5 and NO2 where a network publishes them.
+
+The site's **Download** page exports sensor data as CSV or GeoJSON, filtered by metric, sensor, time granularity and date range.
+
+Environmental and community context layers are managed through the Google Sheets-based CMS described in the [development docs](./docs/README.md#content-management-system).
 
 ## Citation
 The formal citation for the **Our Air** project will be managed through *Zenodo* when the first official release is published. Check back here for the DOI.
