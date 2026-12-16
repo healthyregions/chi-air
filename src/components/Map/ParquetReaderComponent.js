@@ -10,8 +10,9 @@ import {
   selectMetricData,
   setMetricIndex, setMetricColumns, selectMetricColumns, selectMetrics, selectClickedSensor, selectMetricIndex, selectAverageType,
   selectSelectedTimeIndex, setIsLoading, selectSensorNetwork,
+  setMetricRows, selectMetricRows, setSelectedTimeIndex, rowKey,
 } from '../../store/slices/sensorDataSlice';
-import {fetchPq, fetchPqColumns} from "../VariablePanel/common";
+import {fetchPq, fetchPqColumns, HOURLY_CHART_ROWS, sortReadings, toTimeIndex} from "../VariablePanel/common";
 import {getDatasetName, PARAMETERS} from "../../config/sensorNetworks";
 import {S3_PREFIX as s3prefix} from "../../utils/s3Config";
 
@@ -32,6 +33,7 @@ const ParquetReaderComponent = ({ DEBUG }) => {
   const selectedTimeIndex = useSelector(selectSelectedTimeIndex);
   const sensorNetwork = useSelector(selectSensorNetwork);
   const metricColumns = useSelector(selectMetricColumns);
+  const metricRows = useSelector(selectMetricRows);
   // Read by the clicked-sensor fetches without re-running them when the columns arrive
   const metricColumnsRef = useRef(metricColumns);
   metricColumnsRef.current = metricColumns;
@@ -133,6 +135,13 @@ const ParquetReaderComponent = ({ DEBUG }) => {
     }).then(data => {
       if (!isCurrentNetwork(sensorNetwork)) { return; }
       dispatch(setMetricData({ parameter: selectedParameter, data }));
+      // This is every row of the file, in order: remember each reading's row number
+      if (data) {
+        dispatch(setMetricRows({
+          parameter: selectedParameter,
+          rows: Object.fromEntries(data.map((r, i) => [rowKey(r.type, r.date), i])),
+        }));
+      }
 
       const endTime = new Date().getTime();
       console.log(`Finished fetching historical timestamps: ${endTime - startTime}ms`);
@@ -157,7 +166,7 @@ const ParquetReaderComponent = ({ DEBUG }) => {
       url: `${s3prefix}/${getDatasetName(sensorNetwork, selectedParameter)}.parquet.brotli`,
       columns: ['type', 'date', clickedSensor],
       rowStart: 0,
-      rowEnd: 30
+      rowEnd: HOURLY_CHART_ROWS
     }).then(data => {
       if (!isCurrentNetwork(sensorNetwork)) { return; }
       dispatch(setMetricData({ parameter: selectedParameter, data }));
@@ -169,33 +178,56 @@ const ParquetReaderComponent = ({ DEBUG }) => {
   }, [dispatch, clickedSensor, selectedParameter, setLoading, sensorNetwork, isCurrentNetwork, sensorNotInDataset]);
 
   useEffect(() => {
-    // Fetch map data for the row selected on the Historical Timeslider
-    // IMPORTANT: without a valid index, rowStart/rowEnd would be undefined/NaN and
-    // hyparquet would read *every row and every sensor column* of every metric file
-    const index = selectedTimeIndex?.index;
-    if (!Number.isInteger(index) || index < 0) {
+    // Keep the time shown on the map in step with the chosen interval (averageType), so the map,
+    // the "Explore Over Time" slider, the sensor bar chart and LastUpdatedDisplay all agree:
+    //  - hourly with nothing chosen shows the latest reading (selectedTimeIndex = null)
+    //  - any other interval shows its newest reading until another one is chosen
+    //  - a chosen reading keeps its date when the pollutant changes; its row number is looked up
+    //    again, since every Parquet file has its own rows (or falls back to the newest reading)
+    if (!metricRows) {
+      // Type/date listing not loaded yet - this effect re-runs when it arrives
+      return;
+    }
+    const current = selectedTimeIndex?.type === averageType ? toTimeIndex(selectedTimeIndex, metricRows) : undefined;
+    if (current) {
+      if (current.index !== selectedTimeIndex.index) { dispatch(setSelectedTimeIndex(current)); }
+      return;
+    }
+    if (averageType === 'hour') {
+      if (selectedTimeIndex) { dispatch(setSelectedTimeIndex(null)); }
+      return;
+    }
+    const readings = sortReadings(metricData, averageType);
+    const newest = toTimeIndex(readings[readings.length - 1], metricRows);
+    if (newest) { dispatch(setSelectedTimeIndex(newest)); }
+  }, [dispatch, averageType, selectedTimeIndex, metricRows, metricData]);
+
+  // Row (in the selected pollutant's file) of the reading shown on the map, once it is known
+  const selectedRow = selectedTimeIndex ? metricRows?.[rowKey(selectedTimeIndex.type, selectedTimeIndex.date)] : undefined;
+  useEffect(() => {
+    // Fetch every sensor's value for the reading shown on the map. Exactly one row: the map and
+    // charts only ever show readings that were asked for, never neighbouring rows fetched along with them.
+    // IMPORTANT: without a valid row, rowStart/rowEnd would be undefined/NaN and
+    // hyparquet would read *every row and every sensor column* of the file
+    if (!Number.isInteger(selectedRow) || selectedRow < 0) {
       return;
     }
 
     const startTime = new Date().getTime();
     setLoading(true);
-    allMetrics?.forEach(parameter => {
-      fetchPq({
-        url: `${s3prefix}/${getDatasetName(sensorNetwork, parameter)}.parquet.brotli`,
-        rowStart: index,
-        rowEnd: index + 2,
-      }).then(data => {
-        if (!isCurrentNetwork(sensorNetwork)) { return; }
-        dispatch(setMetricData({ parameter, data }));
-        const checkDate = data?.find(() => true)?.date;
-        const endTime = new Date().getTime();
-        console.log(`Finished fetching ${parameter} map data for index=${index}: ${endTime - startTime}ms`);
-        console.log(`Checksum: requestedDate=${selectedTimeIndex?.date}  receivedDate=${checkDate}`);
-      }).finally(() => {
-        setLoading(false);
-      });
+    fetchPq({
+      url: `${s3prefix}/${getDatasetName(sensorNetwork, selectedParameter)}.parquet.brotli`,
+      rowStart: selectedRow,
+      rowEnd: selectedRow + 1,
+    }).then(data => {
+      if (!isCurrentNetwork(sensorNetwork)) { return; }
+      dispatch(setMetricData({ parameter: selectedParameter, data }));
+      const endTime = new Date().getTime();
+      console.log(`Finished fetching ${selectedParameter} map data for row ${selectedRow} (${data?.[0]?.date}): ${endTime - startTime}ms`);
+    }).finally(() => {
+      setLoading(false);
     });
-  }, [dispatch, selectedTimeIndex, setLoading, sensorNetwork, isCurrentNetwork]);
+  }, [dispatch, selectedRow, selectedParameter, setLoading, sensorNetwork, isCurrentNetwork]);
 
   useEffect(() => {
     // The sensor panel's chart shows the chosen interval; hourly readings are fetched above

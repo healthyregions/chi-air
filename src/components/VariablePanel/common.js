@@ -8,6 +8,7 @@ import {compressors} from "hyparquet-compressors";
 import {createSearchParams} from "react-router-dom";
 import centroid from "@turf/centroid";
 import {pm2_5Ranges} from "../../config";
+import {rowKey} from "../../store/slices/sensorDataSlice";
 
 export const platformName = 'Open Air Chicago';
 export const productName = 'OurAir';
@@ -260,6 +261,30 @@ export const findSelectedRow = (data, selectedTimeIndex) => {
 // (row 0 of the Parquet file), so views can say "updated ..." instead of "past average"
 export const isLatestTimeIndex = (selectedTimeIndex) =>
   !selectedTimeIndex || (selectedTimeIndex.type === 'hour' && selectedTimeIndex.index === 0);
+
+/*
+ * The time shown on the map ("selectedTimeIndex" in the store) is shared by the map, the
+ * "Explore Over Time" slider, the sensor bar chart and LastUpdatedDisplay:
+ *   null                  -> the latest hourly reading (the default)
+ *   { index, date, type } -> one reading; `index` is its row in the selected pollutant's Parquet file
+ * Its type always matches the chosen interval (averageType); kept in step by ParquetReaderComponent.
+ */
+
+// Hourly readings fetched for a clicked sensor's bar chart (rows 0..N-1 of the file)
+export const HOURLY_CHART_ROWS = 30;
+
+// A selectedTimeIndex for one { type, date } reading, or undefined if its row isn't known (yet)
+export const toTimeIndex = (row, rows) => {
+  const index = row ? rows?.[rowKey(row.type, row.date)] : undefined;
+  return Number.isInteger(index) ? { index, date: row.date, type: row.type } : undefined;
+};
+
+// Readings of one interval in the dataset's type/date listing, oldest -> newest by when each period
+// starts (season labels don't sort chronologically as text: "2027-winter" starts Dec 2026)
+export const sortReadings = (metricData, averageType) => (metricData || [])
+  .filter(r => r.type === averageType)
+  .map(r => ({ date: r.date, type: r.type, day: getPeriodStartDay(r.date, averageType) }))
+  .sort((a, b) => String(a.day).localeCompare(String(b.day)) || String(a.date).localeCompare(String(b.date)));
 
 // Given a sensorId + related datasets, extract basic fragments needed by a few different views
 export const getMetadata = ({ geojsonData, parameter, datasourceId, selectedTimeIndex }) => {

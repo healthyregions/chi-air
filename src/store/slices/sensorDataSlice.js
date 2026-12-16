@@ -1,6 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { DEFAULT_SENSOR_NETWORK, SENSOR_NETWORKS } from '../../config/sensorNetworks';
 
+// Key for one reading (row) of a metric dataset: rows are unique by type + date
+export const rowKey = (type, date) => `${type}_${date}`;
+
 const emptyMetrics = {
   clarity_no2: {
     index: { hour: -1, day: -1, week: -1, month: -1, season: -1, year: -1 },
@@ -118,6 +121,18 @@ export const sensorDataSlice = createSlice({
         [action.payload.parameter]: {
           ...state.metrics[action.payload.parameter],
           index: action.payload.index
+        },
+      }
+    }),
+    // Row number of every reading in the dataset, keyed by rowKey(type, date) (see rowKey below).
+    // Built from the full type/date listing, so it doesn't depend on the order rows were fetched in.
+    setMetricRows: (state, action) => ({
+      ...state,
+      metrics: {
+        ...state.metrics,
+        [action.payload.parameter]: {
+          ...state.metrics?.[action.payload.parameter],
+          rows: action.payload.rows
         },
       }
     }),
@@ -264,6 +279,8 @@ export const sensorDataSlice = createSlice({
     selectSensorParameter: state => state.selectedParameter,
     selectMetricIndex: state => state.metrics?.[state.selectedParameter]?.index,
     selectMetricData: state => state.metrics?.[state.selectedParameter]?.data,
+    // undefined until the dataset's type/date listing has loaded
+    selectMetricRows: state => state.metrics?.[state.selectedParameter]?.rows,
     // undefined until known; null if the dataset doesn't exist
     selectMetricColumns: state => state.metrics?.[state.selectedParameter]?.columns,
     selectMetrics: state => state.metrics,
@@ -288,6 +305,7 @@ export const {
   setSensorNetwork,
   setMetricIndex,
   setMetricData,
+  setMetricRows,
   setMetricColumns,
   setBreadcrumbs,
   setLegendInfoOpen,
@@ -308,6 +326,7 @@ export const {
   selectSensorParameter,
   selectMetricIndex,
   selectMetricData,
+  selectMetricRows,
   selectMetricColumns,
   selectMetrics,
   selectBreadcrumbs,

@@ -133,6 +133,19 @@ export const SensorBarChart = ({ data = [], averageType, selectedParameter, sele
   const readings = useMemo(() => data?.filter(d => d?.value !== undefined && d?.value !== null && !Number.isNaN(Number(d?.value))) || [], [data]);
   const numPages = Math.max(1, Math.ceil(readings.length / pageSize));
 
+  // When the highlighted bar changes (e.g. chosen on the "Explore Over Time" slider), show its page.
+  // Only on a change, so paging through older readings isn't undone; it waits for the bar's data if needed.
+  const pendingSelection = useRef();
+  useEffect(() => { pendingSelection.current = selectedDate; }, [selectedDate]);
+  useEffect(() => {
+    if (!pendingSelection.current) { return; }
+    const i = readings.findIndex(d => d.date === pendingSelection.current);
+    if (i >= 0) {
+      pendingSelection.current = undefined;
+      setPage(Math.floor(i / pageSize));
+    }
+  }, [selectedDate, readings, pageSize]);
+
   // Page 0 is the newest page; display oldest -> newest, left to right
   const pageData = useMemo(() => readings.slice(page * pageSize, (page + 1) * pageSize).reverse(), [readings, page, pageSize]);
   const maxValue = useMemo(() => pageData.reduce((max, d) => Math.max(max, Number(d.value)), 0), [pageData]);
