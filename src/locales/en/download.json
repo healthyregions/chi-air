@@ -1,0 +1,173 @@
+{
+  "title": "Data Download",
+  "intro": "The air quality data behind <b>{{productName}}</b> is open to everyone. Choose the pollutants, sensors, and time range you need, and take the data into your own research, reporting, or advocacy.",
+  "form": {
+    "header": {
+      "top": "Customize your",
+      "bottomBlack": "Data",
+      "bottomRed": "Download"
+    },
+    "aboutFormat": "About the Format",
+    "title": "Air Quality Data Export",
+    "metrics": "Metrics (AQI checked by default)",
+    "sensors": "Sensors / Locations",
+    "allSensors": "All Sensors (Default)",
+    "addSensor": "Add sensor...",
+    "granularity": "Data Granularity Type",
+    "format": "Download Format",
+    "timeframe": "Timeframe Filter",
+    "start": "Start Date & Time",
+    "end": "End Date & Time",
+    "localize": "Localize downloaded data to {{timezone}} timezone (handles Daylight Saving Time)",
+    "export": "Export Data",
+    "preparing": "Preparing download..."
+  },
+  "granularity": {
+    "hour": "Hour",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "season": "Season",
+    "year": "Year"
+  },
+  "status": {
+    "noMetric": "Please select at least one metric.",
+    "noGranularity": "Please select at least one data granularity type.",
+    "endBeforeStart": "End date/time cannot be before start date/time.",
+    "locationsLoading": "Sensor locations are still loading. Please try again in a moment.",
+    "noData": "No data matched your selection. Try widening the timeframe or choosing other options.",
+    "failed": "Failed to download data. Please try again.",
+    "exported_one": "Exported {{count}} reading.",
+    "exported_other": "Exported {{count}} readings."
+  },
+  "dataFormat": {
+    "header": {
+      "top": "Downloaded",
+      "bottomBlack": "Data",
+      "bottomRed": "Format"
+    },
+    "expandAll": "Expand all",
+    "collapseAll": "Collapse all",
+    "table": {
+      "column": "Column",
+      "description": "Description",
+      "metric": "Metric",
+      "units": "Units",
+      "type": "Type",
+      "averageOf": "Average of",
+      "minimum": "Minimum to be included",
+      "example": "Example",
+      "meaning": "Meaning"
+    },
+    "topics": {
+      "columns": {
+        "question": "What columns are in my CSV download?",
+        "intro": "Each row of the CSV is one reading from one sensor location for one time period. When you select more than one metric, they are combined into the same row, with one column per metric.",
+        "rows": {
+          "datasourceId": "Unique, stable ID for the physical sensor location (e.g. DACZY2913). Use this to join with other downloads.",
+          "name": "Human-readable sensor name, usually the community area followed by a number (e.g. \"Rogers Park 2\").",
+          "community": "Name of the Chicago community area the sensor is in.",
+          "comarea": "Number (1-77) of that community area. <code>community</code> and <code>comarea</code> always refer to the same area.",
+          "ward": "Chicago city council ward the sensor is in (2023 ward boundaries).",
+          "zip": "ZIP code the sensor is in.",
+          "latitude": "Sensor latitude (WGS 84).",
+          "longitude": "Sensor longitude (WGS 84).",
+          "period": "Granularity of the reading: <code>hour</code>, <code>day</code>, <code>week</code>, <code>month</code>, <code>season</code>, or <code>year</code>.",
+          "date": "The time period the reading covers. The format depends on the period (see \"How are dates formatted?\").",
+          "nowcast_aqi": "NowCast AQI value, if AQI was selected.",
+          "clarity_pm25": "PM2.5 concentration in μg/m³, if PM2.5 was selected.",
+          "clarity_no2": "NO₂ concentration in ppb, if NO2 was selected."
+        },
+        "empty": "A metric column is left empty when that sensor has no valid reading for that metric in that period."
+      },
+      "geojson": {
+        "question": "How is the GeoJSON download structured?",
+        "structure": "The GeoJSON download is a <code>FeatureCollection</code> with one <code>Point</code> feature per sensor location. Each feature's <code>properties</code> contain the same location fields as the CSV (<code>datasourceId</code>, <code>name</code>, <code>community</code>, <code>comarea</code>, <code>ward</code>, <code>zip</code>) and a <code>readings</code> list. Each reading has a <code>period</code>, a <code>date</code>, and one value per selected metric.",
+        "why": "This keeps the file small while still letting you put the sensors on a map in tools such as QGIS or ArcGIS. If you want one row per reading for a spreadsheet or statistics package, choose CSV instead."
+      },
+      "metrics": {
+        "question": "What do the metrics measure, and in what units?",
+        "aqiUnits": "Index (no units)",
+        "aqi": "NowCast Air Quality Index for PM2.5, computed by Clarity following EPA guidelines. The NowCast uses a weighted average of the past 12 hours, so it responds to sudden changes faster than a 24-hour AQI. See <aqiLink>AirNow's AQI basics</aqiLink> for how to read the values.",
+        "pm25": "Concentration of fine particulate matter (2.5 microns or smaller), after Clarity's QA/QC and calibration.",
+        "no2": "Concentration of nitrogen dioxide, after Clarity's QA/QC and calibration.",
+        "lowCost": "These are low-cost sensors that indicate how air quality varies across neighborhoods. They are not regulatory reference monitors, so they cannot be used to judge compliance with EPA air quality standards."
+      },
+      "granularity": {
+        "question": "What do the granularity types mean?",
+        "intro": "Hourly values come straight from Clarity. Longer periods are averages of the valid shorter periods inside them. A period is only included when enough of it has valid data:",
+        "averageOf": {
+          "hour": "Measurements within the hour",
+          "validHours": "Valid hours",
+          "validDays": "Valid days"
+        },
+        "minimum": {
+          "hour": "At least 75% complete",
+          "day": "More than 20 valid hours",
+          "week": "More than 5 valid days",
+          "month": "More than 21 valid days",
+          "season": "More than 60 valid days",
+          "year": "More than 220 valid days"
+        },
+        "gaps": "Because of these minimums, a period can be missing for one sensor even when other sensors have it (for example, if that sensor was offline for maintenance). Season and year averages only appear once a full season or year of data has been collected."
+      },
+      "dates": {
+        "question": "How are dates formatted?",
+        "hour": "The hour <b>starting</b> at this time, so this example covers 18:00 to 19:00 UTC. Shown in UTC (ending in <code>Z</code>), or with a UTC offset such as <code>-06:00</code> when converted to Chicago time.",
+        "day": "A calendar day.",
+        "week": "An ISO 8601 week, Monday through Sunday. Week 1 is the week that contains January 4th.",
+        "month": "A calendar month.",
+        "season": "Winter (Dec-Feb), <code>spring</code> (Mar-May), <code>summer</code> (Jun-Aug), or <code>autumn</code> (Sep-Nov). Winter includes December of the <em>previous</em> year, so <code>2026-winter</code> is December 2025 through February 2026.",
+        "year": "A calendar year."
+      },
+      "timezones": {
+        "question": "Which time zone are the timestamps in?",
+        "utc": "All data is stored in UTC (Coordinated Universal Time). UTC never changes for daylight saving time, so every hour has exactly one timestamp. In local time, one hour is skipped each spring and one hour happens twice each fall.",
+        "switchOn": "When the <b>Localize downloaded data to {{timezone}} timezone</b> switch is on (the default):",
+        "pickChicago": "The start and end times you pick are treated as Chicago time.",
+        "hourlyChicago": "Hourly timestamps are converted to Chicago time and include their UTC offset (<code>-06:00</code> for Central Standard Time, <code>-05:00</code> for Central Daylight Time). This means the two readings during the repeated fall hour can still be told apart.",
+        "switchOff": "When the switch is off, the times you pick and all hourly timestamps are in UTC.",
+        "periods": "Days, weeks, months, seasons, and years keep their original labels either way. They are calendar periods in UTC. For example, a daily value for <code>2026-11-19</code> covers midnight to midnight UTC. In Chicago during standard time, that is 6:00 PM on November 18 to 6:00 PM on November 19."
+      },
+      "locations": {
+        "question": "What is the difference between a datasourceId and a sourceId?",
+        "intro": "Clarity uses two different IDs for each sensor:",
+        "datasourceId": "<code>datasourceId</code> identifies a <b>physical location</b>, such as a particular light pole. It stays the same over time, so all downloads are organized by it.",
+        "sourceId": "<code>sourceId</code> identifies the <b>sensor hardware</b> installed there. If a sensor is replaced during maintenance, the location keeps its <code>datasourceId</code> but gets a new <code>sourceId</code>. <code>currentSourceId</code> is the hardware installed now.",
+        "otherColumns": "The source locations dataset also includes <code>sourceType</code> (only <code>CLARITY_NODE</code> sensors are offered here), <code>group</code>, and <code>tags</code> (for example, sensors hosted by <code>ComEd</code>). The <code>community</code>, <code>comarea</code>, <code>ward</code>, and <code>zip</code> columns are not provided by Clarity. The data pipeline adds them by checking which boundary each sensor's coordinates fall within, using the same boundary files as the map:",
+        "communityFile": "<code>community</code> and <code>comarea</code>: <fileLink>Chicago community areas</fileLink>",
+        "wardFile": "<code>ward</code>: <fileLink>Chicago wards (2023 boundaries)</fileLink>",
+        "zipFile": "<code>zip</code>: <fileLink>Chicago ZIP codes</fileLink>"
+      },
+      "parquet": {
+        "question": "Where does this data come from, and why Parquet?",
+        "intro": "This page reads the same public datasets that power the map. They are stored as <parquetLink>Apache Parquet</parquetLink> files with <brotliLink>Brotli compression</brotliLink>:",
+        "locationsFile": "<fileLink><code>locations.parquet.brotli</code></fileLink>: one row per sensor location.",
+        "metricFiles": "<aqiFile><code>nowcast_aqi.parquet.brotli</code></aqiFile>, <pm25File><code>clarity_pm25.parquet.brotli</code></pm25File>, and <no2File><code>clarity_no2.parquet.brotli</code></no2File>: one file per metric.",
+        "layout": "In the metric files, each row is one time period, identified by its <code>type</code> (<code>hour</code>, <code>day</code>, etc.) and <code>date</code>. There is one column per sensor, named by its <code>datasourceId</code>. Newer rows come first. This page reshapes the data into one row per sensor and period for your download.",
+        "why": "Parquet stores data by column and compresses it well. A browser can request just the columns it needs, such as one sensor's readings, instead of the whole file. That is what keeps the map fast on phones and slower connections. Many tools can open the Parquet files directly, including Python (pandas, Polars), R (arrow), and DuckDB."
+      },
+      "pipeline": {
+        "question": "How is the data collected and processed?",
+        "intro": "An automated <pipelineLink>data pipeline</pipelineLink> runs on GitHub Actions:",
+        "fetch": "<b>Fetch:</b> New hourly measurements and sensor details are requested from the Clarity API about once an hour.",
+        "clean": "<b>Clean:</b> Only Clarity's cloud-computed QA/QC values are used. Readings Clarity marks as invalid are dropped. Hourly values are then averaged into longer periods using the minimums listed above.",
+        "merge": "<b>Merge:</b> The cleaned values are merged into the Parquet datasets, which this page and the map read.",
+        "changes": "Data that has already been published only changes if we change how it is processed and reprocess past periods. You can see recent runs on the <actionsLink>pipeline's Actions page</actionsLink>."
+      },
+      "limitations": {
+        "question": "Are there known issues with the data?",
+        "intro": "We are working on a few known issues:",
+        "olderData": "Some older readings were collected before we switched to Clarity's QA/QC values and may include unrealistically high values. We plan to reprocess all older data (<issueLink>clarity-aq-pipeline#80</issueLink>).",
+        "duplicates": "The locations dataset may contain duplicate entries for a sensor that was swapped during maintenance (<issueLink>clarity-aq-pipeline#79</issueLink>).",
+        "gaps": "There can be gaps in the data when sensors are offline or when readings don't meet the minimums described above."
+      },
+      "sourceCode": {
+        "question": "Where can I find the source code?",
+        "intro": "Both parts of this project are open source:",
+        "frontend": "<repoLink>healthyregions/chi-air</repoLink>: this website, including this download page.",
+        "pipeline": "<repoLink>healthyregions/clarity-aq-pipeline</repoLink>: the pipeline that fetches, cleans, and publishes the data."
+      }
+    }
+  }
+}

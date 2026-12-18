@@ -1,0 +1,29 @@
+{
+  "nav": {
+    "mapsAndMore": "地图及更多",
+    "productMap": "{{productName}} 地图",
+    "allResources": "所有资源",
+    "about": "关于",
+    "team": "团队",
+    "infoFaq": "信息与常见问题",
+    "contactUs": "联系我们",
+    "logoAlt": "芝加哥空气质量",
+    "home": "首页",
+    "mainLabel": "主导航",
+    "footerLabel": "页脚导航"
+  },
+  "footer": {
+    "home": "首页",
+    "map": "地图",
+    "about": "关于"
+  },
+  "errorPage": {
+    "title": "找不到页面",
+    "body": "错误 404 - 抱歉，我们找不到您要查找的页面。<br/><br/>让我们回到正轨。浏览地图查看您所在社区的空气质量，或搜索芝加哥地址、社区区域、邮政编码或选区以开始使用。",
+    "homepage": "首页",
+    "exploreMap": "浏览地图 →"
+  },
+  "loading": {
+    "message": "加载中..."
+  }
+}

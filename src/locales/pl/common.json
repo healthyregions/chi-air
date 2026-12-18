@@ -1,0 +1,29 @@
+{
+  "nav": {
+    "mapsAndMore": "Mapy i więcej",
+    "productMap": "Mapa {{productName}}",
+    "allResources": "Wszystkie zasoby",
+    "about": "O nas",
+    "team": "Zespół",
+    "infoFaq": "Informacje i FAQ",
+    "contactUs": "Kontakt",
+    "logoAlt": "Jakość powietrza w Chicago",
+    "home": "Strona główna",
+    "mainLabel": "Główna",
+    "footerLabel": "Stopka"
+  },
+  "footer": {
+    "home": "Strona główna",
+    "map": "Mapa",
+    "about": "O nas"
+  },
+  "errorPage": {
+    "title": "Nie znaleziono strony",
+    "body": "Błąd 404 – przepraszamy, nie możemy znaleźć strony, której szukasz.<br/><br/>Wróćmy na właściwą drogę. Sprawdź jakość powietrza w swojej okolicy, przeglądając mapę, lub wyszukaj adres w Chicago, dzielnicę, kod pocztowy albo okręg wyborczy, aby zacząć.",
+    "homepage": "Strona główna",
+    "exploreMap": "Przeglądaj mapę →"
+  },
+  "loading": {
+    "message": "ładowanie..."
+  }
+}
